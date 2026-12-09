@@ -1,0 +1,47 @@
+{
+  "key": "secretaria_aranjuez:6522",
+  "value": {
+    "event_id": "ac0415d6-d2d8-5b23-827f-799dbe31daf8",
+    "event_type": "telemetry.vehicle-position",
+    "schema_version": 1,
+    "event_ts": "2026-12-09T12:05:00Z",
+    "trace_id": "fixture:1",
+    "ingestion": {
+      "source_id": "secretaria_aranjuez",
+      "source_mode": "REPLAY",
+      "replay_run_id": "fixture",
+      "ingest_ts": "2026-12-09T12:05:30Z",
+      "original_event_ts": "2026-03-19T12:05:00Z",
+      "gtfs_version": "041-kml-2026.12.0",
+      "source_record_ref": "8909119066EQR88719032026070012#1",
+      "source_trip_ref": "8909119066EQR88719032026070012",
+      "source_route_code": "041 I",
+      "passenger_counts": {
+        "boarded": 2,
+        "alighted": 1
+      }
+    },
+    "vehicle_position": {
+      "trip": {
+        "trip_id": "90210_CIRCULAR",
+        "start_time": "07:00:00",
+        "start_date": "20261209",
+        "schedule_relationship": "SCHEDULED",
+        "route_id": "90210",
+        "direction_id": 0
+      },
+      "position": {
+        "latitude": 6.285937,
+        "longitude": -75.55,
+        "speed": 5.0
+      },
+      "timestamp": "1796817900",
+      "vehicle": {
+        "id": "secretaria_aranjuez:6522",
+        "label": "EQR887",
+        "license_plate": "EQR887",
+        "wheelchair_accessible": "WHEELCHAIR_ACCESSIBLE"
+      }
+    }
+  }
+}

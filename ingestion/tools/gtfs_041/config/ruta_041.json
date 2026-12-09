@@ -1,0 +1,78 @@
+{
+  "_comentario": "Configuracion de una ruta para construir_gtfs.py. Solo fuentes oficiales; lo que no esta en ellas va en 'supuestos' con data_class ASSUMED y debe reemplazarse cuando exista una fuente oficial.",
+
+  "feed": {
+    "feed_id": "alimentadoras",
+    "version": "041-kml-2026.12.0",
+    "publisher_name": "MOBI - plataforma de movilidad accesible (prueba de concepto)",
+    "publisher_url": "https://www.medellin.gov.co",
+    "lang": "es",
+    "start_date": "20260101",
+    "end_date": "20271231"
+  },
+
+  "fuente_oficial": {
+    "kml": "raw/red/RUTA_041.kml",
+    "source_id": "kml_ruta_041",
+    "descripcion": "Exportacion KML del shapefile de paraderos y trazado de la ruta 041 (Google My Maps)",
+    "campos_paradero": {
+      "stop_id": "ID_PARADER",
+      "orden": "NRO_PARADA",
+      "direccion": "DIRECCION",
+      "orientacion": "ORIENTACIO",
+      "route_id": "ID_RUTA",
+      "id_flota": "ID_GFLOTA"
+    }
+  },
+
+  "agency": {
+    "agency_id": "TASC",
+    "agency_name": "Transportes Aranjuez Santa Cruz S.A.",
+    "agency_timezone": "America/Bogota",
+    "agency_lang": "es"
+  },
+
+  "route": {
+    "route_short_name": "041",
+    "route_type": 3,
+    "service_category": "ALIMENTADORA",
+    "es_circular": true
+  },
+
+  "supuestos": {
+    "agency_url": {
+      "valor": "https://www.medellin.gov.co",
+      "motivo": "GTFS exige agency_url y la fuente oficial no la trae"
+    },
+    "route_long_name": {
+      "valor": "Aranjuez (circular)",
+      "motivo": "El KML solo trae 'RUTA 041'"
+    },
+    "trip_headsign": {
+      "valor": "Aranjuez - Circular",
+      "motivo": "Sin rotulo oficial del destino"
+    },
+    "calendario": {
+      "valor": {"service_id": "DIARIO", "dias": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]},
+      "motivo": "Sin calendario oficial; se supone operacion todos los dias"
+    },
+    "frecuencias": {
+      "valor": [
+        {"start_time": "05:00:00", "end_time": "23:00:00", "headway_secs": 600}
+      ],
+      "motivo": "Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo"
+    },
+    "velocidad_comercial_kmh": {
+      "valor": 15,
+      "motivo": "Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado"
+    },
+    "tiempo_detenido_s": {
+      "valor": 20,
+      "motivo": "Tiempo supuesto de parada en cada paradero"
+    },
+    "paraderos_sin_id": {
+      "valor": "prefijo 'KML-' + nombre normalizado",
+      "motivo": "Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado"
+    }
+  }
+}

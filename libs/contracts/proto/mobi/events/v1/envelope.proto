@@ -1,0 +1,73 @@
+// Sobre comun de los eventos de MOBI en Kafka (seccion 6.4.1 de la propuesta de arquitectura).
+//
+// Lenguaje publicado: lo usan la ingesta (Python) y Monitoreo (NestJS). Cambios
+// compatibles solamente: no reutilizar numeros de campo; agregar campos nuevos con
+// numeros nuevos y subir schema_version cuando cambie la semantica.
+//
+// Topic -> payload:
+//   telemetry.vehicle-position     vehicle_position
+//   telemetry.trip-update          trip_update
+//   monitoring.operational-event   (pendiente, campo 30)
+//   journey.lifecycle              (pendiente, campo 31)
+//   incident.report                (pendiente, campo 32)
+// Clave de particion de telemetria: vehicle_key = "<source_id>:<source_vehicle_id>",
+// igual a VehiclePosition.vehicle.id.
+
+syntax = "proto3";
+
+package mobi.events.v1;
+
+import "google/protobuf/timestamp.proto";
+import "gtfs-realtime.proto";
+
+enum SourceMode {
+  SOURCE_MODE_UNSPECIFIED = 0;
+  LIVE = 1;       // fuente en vivo
+  REPLAY = 2;     // reproduccion de historicos con reloj simulado
+  SIMULATED = 3;  // datos sinteticos
+}
+
+message EventEnvelope {
+  // Comunes a todos los topics.
+  string event_id = 1;           // UUID; deterministico en la ingesta para que un reintento
+                                 // produzca el mismo id y el consumidor lo descarte
+  string event_type = 2;         // p. ej. "telemetry.vehicle-position"
+  int32 schema_version = 3;
+  google.protobuf.Timestamp event_ts = 4;  // instante del hecho; en REPLAY, en reloj simulado
+  string trace_id = 5;
+
+  // Solo telemetria (vacio en eventos de dominio).
+  IngestionInfo ingestion = 6;
+
+  oneof payload {
+    transit_realtime.VehiclePosition vehicle_position = 20;
+    transit_realtime.TripUpdate trip_update = 21;
+  }
+
+  // OperationalEvent, JourneyEvent y ReportEvent: se definiran con sus servicios.
+  reserved 30, 31, 32;
+}
+
+message IngestionInfo {
+  // Campos de la propuesta (6.4.1).
+  string source_id = 1;
+  SourceMode source_mode = 2;
+  string replay_run_id = 3;
+  google.protobuf.Timestamp ingest_ts = 4;
+  google.protobuf.Timestamp original_event_ts = 5;  // instante en la fuente (UTC)
+  string gtfs_version = 6;   // version del GTFS estatico contra la que se mapeo
+
+  // Extension propuesta por la prueba de concepto (por confirmar con el equipo):
+  // trazabilidad hacia el dato original y senales de calidad.
+  string source_record_ref = 7;   // registro de origen, p. ej. "<nombrearchivo>#<consecutivo>"
+  string source_trip_ref = 8;     // ejecucion del viaje en la fuente (despacho: nombrearchivo)
+  string source_route_code = 9;   // codigo de ruta en la fuente, p. ej. "041 I"
+  repeated string quality_flags = 10;  // p. ej. OUT_OF_ORDER, NO_DISPATCH, ROUTE_NOT_IN_GTFS
+  PassengerCounts passenger_counts = 11;
+}
+
+// Conteo del sensor de puertas en el registro. Sujeto a errores de lectura (seccion 6.1).
+message PassengerCounts {
+  int32 boarded = 1;
+  int32 alighted = 2;
+}

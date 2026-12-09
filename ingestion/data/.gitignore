@@ -1,0 +1,4 @@
+# Generado al ejecutar los diagnosticos y la ingesta local (se puede borrar y regenerar)
+cache/
+diagnosticos/
+trabajo/

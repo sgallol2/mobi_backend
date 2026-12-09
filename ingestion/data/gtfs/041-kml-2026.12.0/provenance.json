@@ -1,0 +1,127 @@
+{
+  "feed_version": {
+    "feed_id": "alimentadoras",
+    "version": "041-kml-2026.12.0",
+    "checksum_sha256": "1792fef5e4d6a701e5cf8760cef1ec3868813e525d8a372dd85a1a1840f29d43",
+    "generado_en": "2026-12-09T19:02:59+00:00"
+  },
+  "data_provenance": [
+    {
+      "provenance_id": "989371b8-e8e8-5dbb-9cb6-f1e316eb380a",
+      "source_id": "kml_ruta_041",
+      "source_ref": "raw/red/RUTA_041.kml",
+      "data_class": "OFFICIAL",
+      "method": "GEOJSON_DERIVED",
+      "confidence": "HIGH",
+      "notes": "Exportacion KML del shapefile de paraderos y trazado de la ruta 041 (Google My Maps)"
+    },
+    {
+      "provenance_id": "59751772-7b47-5e23-b9c6-ef6eba052316",
+      "source_id": "supuestos_configuracion",
+      "source_ref": "config/ruta_041.json",
+      "data_class": "ASSUMED",
+      "method": "EXPERT_ESTIMATE",
+      "confidence": "LOW",
+      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; route_long_name: El KML solo trae 'RUTA 041'; trip_headsign: Sin rotulo oficial del destino; calendario: Sin calendario oficial; se supone operacion todos los dias; frecuencias: Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo; velocidad_comercial_kmh: Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado; tiempo_detenido_s: Tiempo supuesto de parada en cada paradero; paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado"
+    }
+  ],
+  "aplica_a": {
+    "989371b8-e8e8-5dbb-9cb6-f1e316eb380a": [
+      "stop:54409",
+      "stop:54374",
+      "stop:54321",
+      "stop:54155",
+      "stop:54116",
+      "stop:54047",
+      "stop:53826",
+      "stop:53584",
+      "stop:53456",
+      "stop:KML-PARQUE-SAN-ANTONIO-I",
+      "stop:KML-IGLESIA-SAN-JOSE-II",
+      "stop:53625",
+      "stop:KML-ANT-CLINICA-SALUDCOOP-3",
+      "stop:KML-BOULEVAR-DE-LOS-PUENTES",
+      "stop:53461",
+      "stop:53543",
+      "stop:KML-PANADERIA",
+      "stop:53667",
+      "stop:53679",
+      "stop:53663",
+      "stop:53652",
+      "stop:53646",
+      "stop:53570",
+      "stop:53613",
+      "stop:53680",
+      "stop:53660",
+      "stop:53648",
+      "stop:53745",
+      "stop:53834",
+      "stop:53951",
+      "stop:53982",
+      "stop:KML-CONJ-RESID-ARANJUEZ-I",
+      "stop:54039",
+      "stop:54102",
+      "stop:54163",
+      "stop:54222",
+      "stop:54278",
+      "stop:54286",
+      "stop:54319",
+      "shape:90210_KML"
+    ],
+    "59751772-7b47-5e23-b9c6-ef6eba052316": [
+      "trip:90210_CIRCULAR",
+      "frequency:90210_CIRCULAR@05:00:00"
+    ]
+  },
+  "supuestos": {
+    "agency_url": {
+      "valor": "https://www.medellin.gov.co",
+      "motivo": "GTFS exige agency_url y la fuente oficial no la trae"
+    },
+    "route_long_name": {
+      "valor": "Aranjuez (circular)",
+      "motivo": "El KML solo trae 'RUTA 041'"
+    },
+    "trip_headsign": {
+      "valor": "Aranjuez - Circular",
+      "motivo": "Sin rotulo oficial del destino"
+    },
+    "calendario": {
+      "valor": {
+        "service_id": "DIARIO",
+        "dias": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ]
+      },
+      "motivo": "Sin calendario oficial; se supone operacion todos los dias"
+    },
+    "frecuencias": {
+      "valor": [
+        {
+          "start_time": "05:00:00",
+          "end_time": "23:00:00",
+          "headway_secs": 600
+        }
+      ],
+      "motivo": "Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo"
+    },
+    "velocidad_comercial_kmh": {
+      "valor": 15,
+      "motivo": "Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado"
+    },
+    "tiempo_detenido_s": {
+      "valor": 20,
+      "motivo": "Tiempo supuesto de parada en cada paradero"
+    },
+    "paraderos_sin_id": {
+      "valor": "prefijo 'KML-' + nombre normalizado",
+      "motivo": "Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado"
+    }
+  }
+}

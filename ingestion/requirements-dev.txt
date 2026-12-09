@@ -1,0 +1,4 @@
+-r requirements.txt
+boto3==1.44.21
+grpcio-tools==1.86.0
+pytest==9.2.0

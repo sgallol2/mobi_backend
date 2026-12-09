@@ -1,0 +1,4 @@
+# Dependencias del paquete de Lambda (boto3 ya viene en el runtime de Lambda).
+protobuf==7.37.0
+kafka-python==3.0.13
+tzdata==2026.6
