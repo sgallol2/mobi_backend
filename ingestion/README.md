@@ -98,13 +98,14 @@ local es `ingestion/data/trabajo/` (no versionada).
 - Runtime Python 3.13, handlers `ingestion.infrastructure.entrypoints.lambda_handler.handler_tick` y
   `...handler_preparar`. Variables: `CONFIG_URI` (s3://...) y `KAFKA_BOOTSTRAP` (IP privada del
   broker). En la VPC del broker, con su security group (seccion 6.3, paso 4).
-- Paquete: dependencias para Linux y el codigo generado.
+- Paquete `ingestion/build/lambda.zip` (~1,4 MB): dependencias compiladas para Linux, el paquete
+  sin datos ni herramientas y el codigo generado de los contratos.
 
 ```cmd
-ingestion\.venv\Scripts\python -m pip install -r ingestion\requirements.txt --target build\lambda ^
-  --platform manylinux2014_x86_64 --only-binary=:all: --python-version 3.13
-robocopy ingestion build\lambda\ingestion /E /XD .venv tests config scripts tools data __pycache__ .pytest_cache
+ingestion\.venv\Scripts\python ingestion\scripts\build_lambda.py
 ```
+
+El despliegue (S3, EventBridge, Lambda, Kafka en EC2) esta en `infra/ingestion/`.
 
 ## Resultado con datos reales
 
@@ -124,8 +125,8 @@ replay (`replay.inicio` / `fin`) segun la variante que se quiera mostrar; por de
 
 ## Pendiente
 
-- Terraform: bucket S3 (raw + trabajo), Lambda, regla de EventBridge, Kafka en EC2, red privada.
-- Prueba de punta a punta con Kafka y Postgres locales (`docker compose`); el consumidor de
-  Monitoreo esta en `src/modules/transport-monitoring`.
+- Desplegar `infra/ingestion` en el Learner Lab y repetir la prueba de punta a punta contra AWS
+  (la local esta en `src/modules/transport-monitoring/README.md`).
+- Paso 7 de la seccion 6.3: consumidor historico a S3/Parquet.
 - Confirmar con el equipo la extension de `IngestionInfo` (campos 7-11) y la lista de flota
   accesible con el operador.

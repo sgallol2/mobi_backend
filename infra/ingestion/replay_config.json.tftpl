@@ -1,0 +1,28 @@
+{
+  "source_id": "${source_id}",
+  "zona_horaria": "America/Bogota",
+  "fuente": {
+    "tipo": "secretaria_csv",
+    "pasajeros": "s3://${bucket}/raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv",
+    "recorridos": "s3://${bucket}/raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv",
+    "rutas": null
+  },
+  "trabajo_uri": "s3://${bucket}/trabajo",
+  "gtfs": {
+    "uri": "s3://${bucket}/raw/gtfs/041-kml-2026.12.0/gtfs.zip",
+    "regla_codigo_ruta": "^([0-9]+)"
+  },
+  "replay": {
+    "run_id": "${replay.run_id}",
+    "inicio": "${replay.inicio}",
+    "fin": "${replay.fin}",
+    "modo": "${replay.modo}",
+    "velocidad": ${replay.velocidad},
+    "max_atraso_min": ${replay.max_atraso_min},
+    "repetir": true
+  },
+  "kafka": {"topic": "telemetry.vehicle-position"},
+  "flota": {
+    "placas_accesibles_uri": "s3://${bucket}/raw/flota/placas_accesibles.csv"
+  }
+}
