@@ -2,7 +2,7 @@
 
 Paso 6 del flujo de ingesta 6.3: consume `telemetry.vehicle-position` y mantiene en PostgreSQL
 el estado operacional mas reciente de cada vehiculo (seccion 3.3). Modulo del monolito NestJS
-con estructura hexagonal y esquema propio (`transport_monitoring`).
+con la misma estructura plana que los demas modulos y esquema propio (`transport_monitoring`).
 
 ```
 Kafka telemetry.vehicle-position ──► VehiclePositionConsumer (lotes por particion)
@@ -18,11 +18,20 @@ GET /monitoring/vehicles                  GET /monitoring/gtfs-rt/vehicle-positi
 (admin, reviewer)                         (publico, FeedMessage GTFS-RT)
 ```
 
-| Capa | Archivos |
+| Archivo | Contenido |
 |---|---|
-| Dominio | `domain/vehicle-state.ts`, `network-match.ts`, `geo.ts`, `freshness.ts` |
-| Aplicacion | `application/ports.ts`, `process-vehicle-positions.service.ts`, `vehicle-query.service.ts` |
-| Infraestructura | `infrastructure/kafka`, `persistence`, `network`, `http`, `contracts` |
+| `transport-monitoring.module.ts` | Registro del modulo y configuracion (variables de entorno) |
+| `monitoring.controller.ts`, `dto/` | Endpoints HTTP |
+| `vehicle-positions.service.ts` | Aplica lotes de posiciones y responde consultas |
+| `vehicle-position.consumer.ts` | Consumidor Kafka |
+| `vehicle-state.entity.ts`, `vehicle-state.repository.ts` | Tablas y SQL (deduplicacion y proteccion de orden) |
+| `network-match.ts` | Reglas puras: distancia al trazado, emparejamiento con el GTFS, frescura |
+| `gtfs-catalog.ts` | Lee el GTFS de disco (reemplazable por el servicio de Red) |
+| `proto-contracts.ts` | Decodifica `EventEnvelope` y arma el feed GTFS-RT |
+| `monitoring.types.ts` | Tipos e interfaces del modulo |
+
+Las reglas de `network-match.ts` no dependen de NestJS ni de la base, y el servicio depende de
+interfaces (`VehicleStateStore`, `NetworkReference`): asi se prueban sin infraestructura.
 
 ## Reglas
 
@@ -67,10 +76,10 @@ igual. Sin `MONITORING_GTFS_DIR` todas las posiciones quedan `UNMATCHED`.
 npx jest src/modules/transport-monitoring
 ```
 
-- `domain/network-match.spec.ts`: distancia al trazado, emparejamiento, frescura.
-- `application/process-vehicle-positions.service.spec.ts`: idempotencia, fuera de orden,
+- `network-match.spec.ts`: distancia al trazado, emparejamiento, frescura.
+- `vehicle-positions.service.spec.ts`: idempotencia, fuera de orden,
   reintento tras fallo de la base, feed.
-- `infrastructure/contracts/contract.spec.ts`: **prueba de contrato con la ingesta**. Decodifica
+- `proto-contracts.spec.ts`: **prueba de contrato con la ingesta**. Decodifica
   los mensajes que produce el codificador de Python (`libs/contracts/fixtures`), verifica que los
   39 paraderos oficiales queden `MATCHED` contra el GTFS de la 041 y que el feed GTFS-RT se
   pueda volver a leer.

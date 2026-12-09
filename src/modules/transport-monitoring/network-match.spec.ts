@@ -1,6 +1,5 @@
-import { freshnessOf } from './freshness';
-import { distanceToPolylineM, isValidCoordinate, LatLon } from './geo';
-import { matchToNetwork, NetworkCatalog } from './network-match';
+import { LatLon, NetworkCatalog } from './monitoring.types';
+import { distanceToPolylineM, freshnessOf, isValidCoordinate, matchToNetwork } from './network-match';
 
 // Trazado recto de ~1.1 km hacia el norte sobre la longitud -75.55.
 const SHAPE: LatLon[] = [[6.28, -75.55], [6.29, -75.55]];

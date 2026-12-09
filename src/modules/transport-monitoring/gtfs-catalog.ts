@@ -1,8 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { LatLon } from '../../domain/geo';
-import { NetworkCatalog } from '../../domain/network-match';
-import { NetworkReference } from '../../application/ports';
+import { LatLon, NetworkCatalog, NetworkReference } from './monitoring.types';
 
 /** CSV de GTFS (RFC 4180: comillas dobles, comas y saltos de linea dentro de campos). */
 export function parseCsv(text: string): Record<string, string>[] {

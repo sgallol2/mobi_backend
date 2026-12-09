@@ -1,11 +1,10 @@
-import { NetworkCatalog } from '../domain/network-match';
-import { VehiclePositionEvent, VehicleState } from '../domain/vehicle-state';
-import { BatchOutcome, NetworkReference, StateUpdate, VehicleStateRepository } from './ports';
-import { ProcessVehiclePositionsService } from './process-vehicle-positions.service';
-import { VehicleQueryService } from './vehicle-query.service';
+import {
+  BatchOutcome, NetworkCatalog, NetworkReference, StateUpdate, VehiclePositionEvent, VehicleState, VehicleStateStore,
+} from './monitoring.types';
+import { VehiclePositionsService } from './vehicle-positions.service';
 
 /** Repositorio en memoria con la misma semantica que el de PostgreSQL. */
-class InMemoryRepo implements VehicleStateRepository {
+class InMemoryRepo implements VehicleStateStore {
   processed = new Set<string>();
   states = new Map<string, VehicleState>();
   failNext = false;
@@ -71,12 +70,12 @@ function ev(o: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent {
   };
 }
 
-describe('ProcessVehiclePositionsService', () => {
+describe('VehiclePositionsService', () => {
   let repo: InMemoryRepo;
-  let svc: ProcessVehiclePositionsService;
+  let svc: VehiclePositionsService;
   beforeEach(() => {
     repo = new InMemoryRepo();
-    svc = new ProcessVehiclePositionsService(repo, network, settings);
+    svc = new VehiclePositionsService(repo, network, settings);
   });
 
   it('guarda el estado emparejado con el GTFS', async () => {
@@ -140,7 +139,7 @@ describe('ProcessVehiclePositionsService', () => {
       ev({ vehicleKey: 's:2', sourceVehicleId: '2', routeId: null, tripId: null }),
       ev({ vehicleKey: 's:3', sourceVehicleId: '3', eventTs: new Date('2026-12-09T11:00:00Z') }),
     ], NOW);
-    const q = new VehicleQueryService(repo, settings);
+    const q = svc;
     const later = new Date('2026-12-09T12:10:00Z');
     expect((await q.get('s:3', later))!.freshnessStatus).toBe('OFFLINE');
     expect((await q.forRealtimeFeed(later)).map((s) => s.vehicleKey)).toEqual(['secretaria_aranjuez:6522']);

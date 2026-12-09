@@ -26,5 +26,5 @@ Generacion de codigo:
 
 `fixtures/*.bin` son `EventEnvelope{VehiclePosition}` producidos por el codificador real de la
 ingesta (`ingestion/scripts/gen_contract_fixture.py`); el `.json` de al lado es su version
-legible. La prueba `contract.spec.ts` de Monitoreo los decodifica: si un lado cambia el contrato
+legible. La prueba `proto-contracts.spec.ts` de Monitoreo los decodifica: si un lado cambia el contrato
 de forma incompatible, falla. Regenerarlos despues de cambiar el codificador o los `.proto`.

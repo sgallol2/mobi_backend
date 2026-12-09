@@ -1,17 +1,16 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { ProcessVehiclePositionsService } from '../../application/process-vehicle-positions.service';
-import { StateUpdate } from '../../application/ports';
-import { GtfsDirectoryReference, parseCsv } from '../network/gtfs-directory.reference';
-import { buildVehiclePositionsFeed, encodeFeed } from './gtfs-rt-feed';
-import { decodeVehiclePosition, InvalidEventError, ProtoContracts } from './proto-contracts';
+import { GtfsDirectoryReference, parseCsv } from './gtfs-catalog';
+import { StateUpdate } from './monitoring.types';
+import { buildVehiclePositionsFeed, decodeVehiclePosition, encodeFeed, InvalidEventError, ProtoContracts } from './proto-contracts';
+import { VehiclePositionsService } from './vehicle-positions.service';
 
 /**
  * Prueba de contrato entre la ingesta (Python) y Monitoreo (NestJS): los .bin de
  * libs/contracts/fixtures los produce el codificador real de la ingesta
  * (ingestion/scripts/gen_contract_fixture.py) y aqui se decodifican con los mismos .proto.
  */
-const BACKEND = resolve(__dirname, '../../../../..');
+const BACKEND = resolve(__dirname, '../../..');
 const contracts = new ProtoContracts(resolve(BACKEND, 'libs/contracts/proto'));
 const fixture = (name: string) => readFileSync(resolve(BACKEND, 'libs/contracts/fixtures', name));
 const TOPIC = 'telemetry.vehicle-position';
@@ -73,7 +72,7 @@ describe('GTFS de la ingesta como catalogo de la red', () => {
       list: async () => saved.map((u) => u.state),
       get: async () => null,
     };
-    const svc = new ProcessVehiclePositionsService(repo, network, { shapeToleranceM: 50, freshS: 180, staleS: 900 });
+    const svc = new VehiclePositionsService(repo, network, { shapeToleranceM: 50, freshS: 180, staleS: 900 });
     const base = decodeVehiclePosition(contracts, fixture('vehicle_position_041.bin'), TOPIC);
     await svc.handle(stops.map((s, i) => ({
       ...base, eventId: `${base.eventId.slice(0, -4)}${String(i).padStart(4, '0')}`,

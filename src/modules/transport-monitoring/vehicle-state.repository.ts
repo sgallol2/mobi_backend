@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, FindOptionsWhere } from 'typeorm';
-import { BatchOutcome, StateUpdate, VehicleStateFilter, VehicleStateRepository } from '../../application/ports';
-import { VehicleState } from '../../domain/vehicle-state';
+import { BatchOutcome, StateUpdate, VehicleState, VehicleStateStore } from './monitoring.types';
 import { MONITORING_SCHEMA, VehicleStateEntity } from './vehicle-state.entity';
 
 const COLS = [
@@ -65,7 +64,7 @@ export function toDomain(e: VehicleStateEntity): VehicleState {
 }
 
 @Injectable()
-export class TypeOrmVehicleStateRepository implements VehicleStateRepository {
+export class VehicleStateRepository implements VehicleStateStore {
   constructor(@InjectDataSource() private readonly ds: DataSource) {}
 
   async applyBatch(updates: StateUpdate[]): Promise<BatchOutcome> {
@@ -97,7 +96,7 @@ export class TypeOrmVehicleStateRepository implements VehicleStateRepository {
     });
   }
 
-  async list(filter: VehicleStateFilter): Promise<VehicleState[]> {
+  async list(filter: { routeId?: string; matchStatus?: string }): Promise<VehicleState[]> {
     const where: FindOptionsWhere<VehicleStateEntity> = {};
     if (filter.routeId) where.routeId = filter.routeId;
     if (filter.matchStatus) where.matchStatus = filter.matchStatus;

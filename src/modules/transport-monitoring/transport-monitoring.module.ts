@@ -1,16 +1,15 @@
 import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { MONITORING_SETTINGS, MonitoringSettings, NETWORK_REFERENCE, VEHICLE_STATE_REPOSITORY } from './application/ports';
-import { ProcessVehiclePositionsService } from './application/process-vehicle-positions.service';
-import { VehicleQueryService } from './application/vehicle-query.service';
-import { DEFAULT_FRESHNESS } from './domain/freshness';
-import { ProtoContracts } from './infrastructure/contracts/proto-contracts';
-import { MonitoringController } from './infrastructure/http/monitoring.controller';
-import { VehiclePositionConsumer } from './infrastructure/kafka/vehicle-position.consumer';
-import { GtfsDirectoryReference } from './infrastructure/network/gtfs-directory.reference';
-import { ProcessedEventEntity, VehicleStateEntity } from './infrastructure/persistence/vehicle-state.entity';
-import { TypeOrmVehicleStateRepository } from './infrastructure/persistence/typeorm-vehicle-state.repository';
+import { GtfsDirectoryReference } from './gtfs-catalog';
+import { MonitoringController } from './monitoring.controller';
+import { MONITORING_SETTINGS, MonitoringSettings, NETWORK_REFERENCE, VEHICLE_STATE_STORE } from './monitoring.types';
+import { DEFAULT_FRESHNESS } from './network-match';
+import { ProtoContracts } from './proto-contracts';
+import { VehiclePositionConsumer } from './vehicle-position.consumer';
+import { VehiclePositionsService } from './vehicle-positions.service';
+import { ProcessedEventEntity, VehicleStateEntity } from './vehicle-state.entity';
+import { VehicleStateRepository } from './vehicle-state.repository';
 
 const num = (config: ConfigService, key: string, fallback: number) => {
   const v = Number(config.get<string>(key, String(fallback)));
@@ -20,10 +19,7 @@ const num = (config: ConfigService, key: string, fallback: number) => {
 
 /**
  * Monitoreo del Transporte (seccion 3.3): consume telemetry.vehicle-position, mantiene una fila
- * de estado por vehiculo y expone el estado y un feed GTFS-Realtime.
- *
- * Estructura hexagonal: domain (reglas puras), application (casos de uso y puertos) e
- * infrastructure (Kafka, PostgreSQL, GTFS en disco, HTTP, contratos protobuf).
+ * de estado por vehiculo y expone el estado y un feed GTFS-Realtime. Ver README.md.
  */
 @Module({
   imports: [TypeOrmModule.forFeature([VehicleStateEntity, ProcessedEventEntity])],
@@ -57,9 +53,8 @@ const num = (config: ConfigService, key: string, fallback: number) => {
         return ref;
       },
     },
-    { provide: VEHICLE_STATE_REPOSITORY, useClass: TypeOrmVehicleStateRepository },
-    ProcessVehiclePositionsService,
-    VehicleQueryService,
+    { provide: VEHICLE_STATE_STORE, useClass: VehicleStateRepository },
+    VehiclePositionsService,
     VehiclePositionConsumer,
   ],
 })

@@ -1,18 +1,19 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { freshnessOf } from '../domain/freshness';
-import { isValidCoordinate } from '../domain/geo';
-import { matchToNetwork } from '../domain/network-match';
-import { MonitoringFlag, VehiclePositionEvent, VehicleState } from '../domain/vehicle-state';
 import {
   BatchOutcome,
   MONITORING_SETTINGS,
+  MonitoringFlag,
   MonitoringSettings,
   NETWORK_REFERENCE,
+  NetworkCatalog,
   NetworkReference,
   StateUpdate,
-  VEHICLE_STATE_REPOSITORY,
-  VehicleStateRepository,
-} from './ports';
+  VEHICLE_STATE_STORE,
+  VehiclePositionEvent,
+  VehicleState,
+  VehicleStateStore,
+} from './monitoring.types';
+import { freshnessOf, isValidCoordinate, matchToNetwork } from './network-match';
 
 export interface ProcessOutcome extends BatchOutcome {
   /** Eventos descartados antes de persistir (coordenada invalida). */
@@ -20,17 +21,18 @@ export interface ProcessOutcome extends BatchOutcome {
 }
 
 /**
- * Caso de uso (flujo 6.3, paso 6): actualizar el estado operacional con un lote de posiciones.
- * Idempotente por event_id y protegido contra eventos fuera de orden (los aplica el repositorio
- * de forma atomica).
+ * Estado operacional de la flota (seccion 3.3):
+ * - handle(): aplica un lote de posiciones de Kafka (flujo 6.3, paso 6). Idempotente por
+ *   event_id y protegido contra eventos fuera de orden (los aplica el repositorio de forma atomica).
+ * - list() / get() / forRealtimeFeed(): consultas; la frescura se recalcula al leer.
  */
 @Injectable()
-export class ProcessVehiclePositionsService {
-  private readonly log = new Logger(ProcessVehiclePositionsService.name);
-  private warnedVersions = new Set<string>();
+export class VehiclePositionsService {
+  private readonly log = new Logger(VehiclePositionsService.name);
+  private readonly warnedVersions = new Set<string>();
 
   constructor(
-    @Inject(VEHICLE_STATE_REPOSITORY) private readonly repo: VehicleStateRepository,
+    @Inject(VEHICLE_STATE_STORE) private readonly store: VehicleStateStore,
     @Inject(NETWORK_REFERENCE) private readonly network: NetworkReference,
     @Inject(MONITORING_SETTINGS) private readonly settings: MonitoringSettings,
   ) {}
@@ -53,11 +55,32 @@ export class ProcessVehiclePositionsService {
       }
       updates.push({ event: ev, state: this.toState(ev, net, now) });
     }
-    const outcome = updates.length ? await this.repo.applyBatch(updates) : { applied: 0, duplicates: 0, stale: 0 };
+    const outcome = updates.length ? await this.store.applyBatch(updates) : { applied: 0, duplicates: 0, stale: 0 };
     return { ...outcome, rejected };
   }
 
-  private toState(ev: VehiclePositionEvent, net: ReturnType<NetworkReference['current']>, now: Date): VehicleState {
+  async list(filter: { routeId?: string; matchStatus?: string; freshness?: string }, now = new Date()): Promise<VehicleState[]> {
+    const rows = (await this.store.list(filter)).map((s) => this.withFreshness(s, now));
+    return filter.freshness ? rows.filter((s) => s.freshnessStatus === filter.freshness) : rows;
+  }
+
+  async get(vehicleKey: string, now = new Date()): Promise<VehicleState | null> {
+    const s = await this.store.get(vehicleKey);
+    return s ? this.withFreshness(s, now) : null;
+  }
+
+  /** Vehiculos para el feed GTFS-RT: con ruta del GTFS y que no esten OFFLINE. */
+  async forRealtimeFeed(now = new Date()): Promise<VehicleState[]> {
+    return (await this.list({}, now)).filter(
+      (s) => s.matchStatus !== 'UNMATCHED' && s.freshnessStatus !== 'OFFLINE',
+    );
+  }
+
+  private withFreshness(s: VehicleState, now: Date): VehicleState {
+    return { ...s, freshnessStatus: freshnessOf(s.lastSeenAt, now, this.settings) };
+  }
+
+  private toState(ev: VehiclePositionEvent, net: NetworkCatalog | null, now: Date): VehicleState {
     const m = matchToNetwork(ev, net, this.settings.shapeToleranceM);
     const flags = [...new Set([...ev.qualityFlags, ...m.flags])];
     if (!net && ev.routeId) flags.push(MonitoringFlag.NETWORK_UNAVAILABLE);

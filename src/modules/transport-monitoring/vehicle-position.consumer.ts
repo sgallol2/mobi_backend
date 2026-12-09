@@ -1,9 +1,9 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Consumer, EachBatchPayload, Kafka, logLevel } from 'kafkajs';
-import { ProcessVehiclePositionsService } from '../../application/process-vehicle-positions.service';
-import { VehiclePositionEvent } from '../../domain/vehicle-state';
-import { decodeVehiclePosition, InvalidEventError, ProtoContracts } from '../contracts/proto-contracts';
+import { VehiclePositionEvent } from './monitoring.types';
+import { decodeVehiclePosition, InvalidEventError, ProtoContracts } from './proto-contracts';
+import { VehiclePositionsService } from './vehicle-positions.service';
 
 /**
  * Adaptador de entrada: consumidor del topic telemetry.vehicle-position.
@@ -21,7 +21,7 @@ export class VehiclePositionConsumer implements OnApplicationBootstrap, OnApplic
   constructor(
     private readonly config: ConfigService,
     private readonly contracts: ProtoContracts,
-    private readonly process: ProcessVehiclePositionsService,
+    private readonly positions: VehiclePositionsService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -65,7 +65,7 @@ export class VehiclePositionConsumer implements OnApplicationBootstrap, OnApplic
         this.log.warn(`Mensaje descartado (${batch.topic}/${batch.partition}@${m.offset}): ${e.message}`);
       }
     }
-    const r = await this.process.handle(events); // si lanza, el lote se reentrega
+    const r = await this.positions.handle(events); // si lanza, el lote se reentrega
     const last = batch.messages[batch.messages.length - 1];
     if (last) resolveOffset(last.offset);
     await commitOffsetsIfNecessary();

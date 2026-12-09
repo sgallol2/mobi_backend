@@ -1,12 +1,11 @@
 import { Controller, Get, Header, NotFoundException, Param, Query, StreamableFile } from '@nestjs/common';
-import { Public } from '../../../auth/decorators/public.decorator';
-import { Roles } from '../../../auth/decorators/roles.decorator';
-import { Role } from '../../../users/role.enum';
-import { VehicleQueryService } from '../../application/vehicle-query.service';
-import { VehicleState } from '../../domain/vehicle-state';
-import { buildVehiclePositionsFeed, encodeFeed } from '../contracts/gtfs-rt-feed';
-import { ProtoContracts } from '../contracts/proto-contracts';
-import { VehicleQueryDto } from './vehicle-query.dto';
+import { Public } from '../auth/decorators/public.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../users/role.enum';
+import { VehicleQueryDto } from './dto/vehicle-query.dto';
+import { VehicleState } from './monitoring.types';
+import { buildVehiclePositionsFeed, encodeFeed, ProtoContracts } from './proto-contracts';
+import { VehiclePositionsService } from './vehicle-positions.service';
 
 function toDto(s: VehicleState) {
   return {
@@ -36,7 +35,7 @@ function toDto(s: VehicleState) {
 @Controller('monitoring')
 export class MonitoringController {
   constructor(
-    private readonly query: VehicleQueryService,
+    private readonly positions: VehiclePositionsService,
     private readonly contracts: ProtoContracts,
   ) {}
 
@@ -44,13 +43,13 @@ export class MonitoringController {
   @Roles(Role.Admin, Role.Reviewer)
   @Get('vehicles')
   async vehicles(@Query() q: VehicleQueryDto) {
-    return (await this.query.list(q)).map(toDto);
+    return (await this.positions.list(q)).map(toDto);
   }
 
   @Roles(Role.Admin, Role.Reviewer)
   @Get('vehicles/:vehicleKey')
   async vehicle(@Param('vehicleKey') vehicleKey: string) {
-    const s = await this.query.get(vehicleKey);
+    const s = await this.positions.get(vehicleKey);
     if (!s) throw new NotFoundException();
     return toDto(s);
   }
@@ -65,7 +64,7 @@ export class MonitoringController {
   @Header('Cache-Control', 'no-cache')
   async feed() {
     const now = new Date();
-    const feed = buildVehiclePositionsFeed(await this.query.forRealtimeFeed(now), now);
+    const feed = buildVehiclePositionsFeed(await this.positions.forRealtimeFeed(now), now);
     return new StreamableFile(Buffer.from(encodeFeed(this.contracts, feed)));
   }
 
@@ -74,6 +73,6 @@ export class MonitoringController {
   @Get('gtfs-rt/vehicle-positions.json')
   async feedJson() {
     const now = new Date();
-    return buildVehiclePositionsFeed(await this.query.forRealtimeFeed(now), now);
+    return buildVehiclePositionsFeed(await this.positions.forRealtimeFeed(now), now);
   }
 }
