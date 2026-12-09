@@ -1,0 +1,26 @@
+{
+  "kml": {
+    "nombre": "RUTA 041",
+    "descripcion": "Transportes Aranjuez Santa Cruz S.A."
+  },
+  "route_id": "90210",
+  "shape_id": "90210_KML",
+  "trip_id": "90210_CIRCULAR",
+  "longitud_trazado_m": 13604.2,
+  "cierre_trazado_m": 2.4,
+  "paraderos": 39,
+  "paraderos_id_generado": [
+    "KML-PARQUE-SAN-ANTONIO-I",
+    "KML-IGLESIA-SAN-JOSE-II",
+    "KML-ANT-CLINICA-SALUDCOOP-3",
+    "KML-BOULEVAR-DE-LOS-PUENTES",
+    "KML-PANADERIA",
+    "KML-CONJ-RESID-ARANJUEZ-I"
+  ],
+  "dist_paradero_trazado_m": {
+    "max": 7.3,
+    "mediana": 2.6
+  },
+  "duracion_vuelta_supuesta_min": 67.4,
+  "advertencias": []
+}

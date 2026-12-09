@@ -1,0 +1,28 @@
+{
+  "source_id": "secretaria_aranjuez",
+  "zona_horaria": "America/Bogota",
+  "fuente": {
+    "tipo": "secretaria_csv",
+    "pasajeros": "../data/raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv",
+    "recorridos": "../data/raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv",
+    "rutas": null
+  },
+  "trabajo_uri": "../data/trabajo",
+  "gtfs": {
+    "uri": "../data/gtfs/041-kml-2026.12.0/gtfs.zip",
+    "regla_codigo_ruta": "^([0-9]+)"
+  },
+  "replay": {
+    "run_id": "replay-20260319",
+    "inicio": "2026-03-19T00:00:00",
+    "fin": "2026-03-19T23:59:59",
+    "modo": "alineado",
+    "velocidad": 1,
+    "max_atraso_min": 10,
+    "repetir": true
+  },
+  "kafka": {"topic": "telemetry.vehicle-position"},
+  "flota": {
+    "placas_accesibles_uri": "../data/raw/flota/placas_accesibles.csv"
+  }
+}

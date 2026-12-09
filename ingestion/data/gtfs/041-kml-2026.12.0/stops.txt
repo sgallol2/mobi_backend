@@ -1,0 +1,40 @@
+stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon,location_type,wheelchair_boarding
+54409,54409,"CR 42B 94-57, Medellin","Parada 1, orientacion W",6.285937,-75.550006,0,0
+54374,54374,"CR 43 88-45, Medellin","Parada 2, orientacion W",6.28055,-75.550506,0,0
+54321,54321,"CR 43A 84-35, Medellin","Parada 3, orientacion W",6.276371,-75.551918,0,0
+54155,54155,"CL 83 46-04, Medellin","Parada 4, orientacion W",6.275608,-75.554717,0,0
+54116,54116,"CL 79 46-04, Medellin","Parada 5, orientacion W",6.272158,-75.555331,0,0
+54047,54047,"CL 71A 46-03, Medellin","Parada 6, orientacion W",6.266517,-75.556322,0,0
+53826,53826,"CR 48 63A-123, Medellin","Parada 7, orientacion W",6.260406,-75.559511,0,0
+53584,53584,"CL 55 54-75, Medellin","Parada 8, orientacion W",6.251757,-75.563438,0,0
+53456,53456,"CR 46 x CL 50, Medellin","Parada 9, orientacion W",6.248721,-75.565151,0,0
+KML-PARQUE-SAN-ANTONIO-I,,Parque San Antonio I,Parque San Antonio I,6.245831,-75.567258,0,0
+KML-IGLESIA-SAN-JOSE-II,,Iglesia San Jose - II,Iglesia San Jose - II,6.248011,-75.565217,0,0
+53625,53625,"CR 46 x CL 56  , Medellin","Parada 12, orientacion E",6.252318,-75.562711,0,0
+KML-ANT-CLINICA-SALUDCOOP-3,,Ant Clinica Saludcoop 3,Ant Clinica Saludcoop 3,6.2554,-75.563164,0,0
+KML-BOULEVAR-DE-LOS-PUENTES,,Boulevar de los Puentes,Boulevar de los Puentes,6.256975,-75.565631,0,0
+53461,53461,"CR 51 60-32, Medellin","Parada 14, orientacion E",6.258893,-75.565104,0,0
+53543,53543,"CR 51 64-22, Medellin","Parada 15, orientacion E",6.261746,-75.563949,0,0
+KML-PANADERIA,,Panaderia,Panaderia,6.264714,-75.562828,0,0
+53667,53667,"CR 51 68-14, Medellin","Parada 17, orientacion E",6.266203,-75.562043,0,0
+53679,53679,"CR 51 x CL 73, Medellin","Parada 18, orientacion E",6.268709,-75.561871,0,0
+53663,53663,"CR 51 x CL 77, Medellin","Parada 19, orientacion E",6.271805,-75.562164,0,0
+53652,53652,"CR 51 79-54, Medellin","Parada 20, orientacion E",6.273869,-75.562334,0,0
+53646,53646,"CR 51 x CL 81, Medellin","Parada 21, orientacion E",6.27546,-75.562382,0,0
+53570,53570,"CL 82B 51-166, Medellin","Parada 22, orientacion E",6.277481,-75.563583,0,0
+53613,53613,"CL 85 51B-11, Medellin","Parada 23, orientacion S",6.278434,-75.562897,0,0
+53680,53680,"CR 51B 86-54, Medellin","Parada 24, orientacion E",6.279514,-75.56187,0,0
+53660,53660,"CR 51B 88-64, Medellin","Parada 25, orientacion E",6.280802,-75.562187,0,0
+53648,53648,"CR 51B 89-22, Medellin","Parada 26, orientacion E",6.281534,-75.562378,0,0
+53745,53745,"CL 91 50D-49, Medellin","Parada 27, orientacion S",6.282807,-75.560716,0,0
+53834,53834,"CL 91 50B-21, Medellin","Parada 28, orientacion S",6.282955,-75.559439,0,0
+53951,53951,"CL 92 49B-23, Medellin","Parada 29, orientacion S",6.283293,-75.557617,0,0
+53982,53982,"CL 93 49A-37, Medellin","Parada 30, orientacion S",6.284528,-75.557159,0,0
+KML-CONJ-RESID-ARANJUEZ-I,,Conj. Resid. Aranjuez I,Conj. Resid. Aranjuez I,6.284236,-75.556767,0,0
+54039,54039,"CL 92 49-21, Medellin","Parada 31, orientacion S",6.283244,-75.556392,0,0
+54102,54102,"CR 48 90-67, Medellin","Parada 32, orientacion W",6.282647,-75.555597,0,0
+54163,54163,"CL 92 46A-07, Medellin","Parada 33, orientacion S",6.283178,-75.554686,0,0
+54222,54222,"CR 46 92-54, Medellin","Parada 34, orientacion E",6.283764,-75.553644,0,0
+54278,54278,"CR 45A x CL 93, Medellin","Parada 35, orientacion E",6.28461,-75.552691,0,0
+54286,54286,"CR 45A 93-210, Medellin","Parada 36, orientacion E",6.28622,-75.552624,0,0
+54319,54319,"CL 95B 44A-59, Medellin","Parada 37, orientacion S",6.287393,-75.551974,0,0

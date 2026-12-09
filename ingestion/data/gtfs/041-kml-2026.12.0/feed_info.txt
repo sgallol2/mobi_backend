@@ -1,0 +1,2 @@
+feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version
+MOBI - plataforma de movilidad accesible (prueba de concepto),https://www.medellin.gov.co,es,20260101,20271231,041-kml-2026.12.0

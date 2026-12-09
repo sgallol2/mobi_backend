@@ -1,0 +1,39 @@
+{
+  "key": "secretaria_aranjuez:placa-ZZZ999",
+  "value": {
+    "event_id": "ab192a31-ed5e-51a6-bb00-a77e087d326b",
+    "event_type": "telemetry.vehicle-position",
+    "schema_version": 1,
+    "event_ts": "2026-12-09T13:01:00Z",
+    "trace_id": "fixture:1",
+    "ingestion": {
+      "source_id": "secretaria_aranjuez",
+      "source_mode": "REPLAY",
+      "replay_run_id": "fixture",
+      "ingest_ts": "2026-12-09T12:05:30Z",
+      "original_event_ts": "2026-03-19T13:01:00Z",
+      "gtfs_version": "041-kml-2026.12.0",
+      "source_record_ref": "8909119066ZZZ99919032026080000#1",
+      "source_trip_ref": "8909119066ZZZ99919032026080000",
+      "source_route_code": "022",
+      "quality_flags": [
+        "NO_DISPATCH",
+        "UNKNOWN_VEHICLE",
+        "ROUTE_NOT_IN_GTFS"
+      ]
+    },
+    "vehicle_position": {
+      "position": {
+        "latitude": 6.27,
+        "longitude": -75.56
+      },
+      "timestamp": "1796821260",
+      "vehicle": {
+        "id": "secretaria_aranjuez:placa-ZZZ999",
+        "label": "ZZZ999",
+        "license_plate": "ZZZ999",
+        "wheelchair_accessible": "UNKNOWN"
+      }
+    }
+  }
+}
