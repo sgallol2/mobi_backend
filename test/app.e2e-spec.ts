@@ -1,0 +1,307 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { InitUsers1765200000000 } from '../src/database/migrations/1765200000000-InitUsers';
+import { JWKS_PROVIDER } from '../src/modules/auth/token-verifier.service';
+import { SignOptions, TestKeys, createTestKeys, signToken } from './helpers/tokens';
+
+/**
+ * Pruebas de integracion: requieren Postgres (docker compose up -d).
+ * Usan la base user_incidents_test (TEST_DATABASE_URL para cambiarla) y la
+ * DESTRUYEN y recrean al empezar.
+ */
+describe('MOBI backend (e2e)', () => {
+  let app: INestApplication;
+  let ds: DataSource;
+  let keys: TestKeys;
+
+  const api = () => request(app.getHttpServer());
+  const bearer = async (sub: string, o: Partial<SignOptions> = {}) =>
+    `Bearer ${await signToken(keys.privateKey, { sub, ...o })}`;
+  const count = async (table: string): Promise<number> =>
+    (await ds.query(`SELECT count(*)::int AS n FROM ${table}`))[0].n;
+
+  async function me(sub: string) {
+    const res = await api().get('/me').set('Authorization', await bearer(sub));
+    expect(res.status).toBe(200);
+    return res.body as { userId: string; role: string };
+  }
+  async function withRole(sub: string, role: string): Promise<string> {
+    const { userId } = await me(sub);
+    await ds.query('UPDATE user_profile SET role = $2 WHERE user_id = $1', [userId, role]);
+    return userId;
+  }
+
+  beforeAll(async () => {
+    const mig = new DataSource({
+      type: 'postgres',
+      url: process.env.DATABASE_URL,
+      migrations: [InitUsers1765200000000],
+    });
+    await mig.initialize();
+    await mig.dropDatabase();
+    await mig.runMigrations();
+    await mig.destroy();
+
+    keys = await createTestKeys();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(JWKS_PROVIDER)
+      .useValue(keys.jwks)
+      .compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    ds = app.get(DataSource);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  beforeEach(async () => {
+    await ds.query('TRUNCATE consent_record, accessibility_profile, user_profile CASCADE');
+  });
+
+  describe('autenticacion', () => {
+    it('/health es publico', async () => {
+      await api().get('/health').expect(200, { status: 'ok' });
+    });
+
+    it('sin token -> 401', async () => {
+      await api().get('/me').expect(401);
+    });
+
+    it('token vencido -> 401', async () => {
+      const exp = Math.floor(Date.now() / 1000) - 60;
+      await api().get('/me').set('Authorization', await bearer('s1', { exp })).expect(401);
+    });
+
+    it('ID token en lugar de access token -> 401', async () => {
+      await api().get('/me').set('Authorization', await bearer('s1', { tokenUse: 'id' })).expect(401);
+    });
+
+    it('client_id distinto -> 401', async () => {
+      await api().get('/me').set('Authorization', await bearer('s1', { clientId: 'otro' })).expect(401);
+    });
+
+    it('el rol NO se toma del token: grupos o claims de rol no elevan privilegios', async () => {
+      const extraClaims = { 'cognito:groups': ['admin'], 'custom:role': 'admin', role: 'admin' };
+      const auth = await bearer('s1', { extraClaims });
+      const res = await api().get('/me').set('Authorization', auth).expect(200);
+      expect(res.body.role).toBe('citizen');
+      await api()
+        .patch(`/users/${res.body.userId}/role`)
+        .set('Authorization', auth)
+        .send({ role: 'admin' })
+        .expect(403);
+    });
+  });
+
+  describe('aprovisionamiento perezoso', () => {
+    it('la primera peticion crea el perfil como citizen y las siguientes lo reutilizan', async () => {
+      const first = await me('sub-new');
+      expect(first.role).toBe('citizen');
+      const second = await me('sub-new');
+      expect(second.userId).toBe(first.userId);
+      expect(await count('user_profile')).toBe(1);
+    });
+
+    it('peticiones simultaneas con el mismo sub nuevo crean una sola fila', async () => {
+      const auth = await bearer('sub-race');
+      const results = await Promise.all(
+        Array.from({ length: 10 }, () => api().get('/me').set('Authorization', auth)),
+      );
+      expect(results.every((r) => r.status === 200)).toBe(true);
+      expect(new Set(results.map((r) => r.body.userId)).size).toBe(1);
+      expect(await count('user_profile')).toBe(1);
+    });
+  });
+
+  describe('/me', () => {
+    it('permite cambiar el idioma y valida el valor', async () => {
+      const auth = await bearer('s1');
+      await api().patch('/me').set('Authorization', auth).send({ language: 'en' }).expect(200);
+      expect((await api().get('/me').set('Authorization', auth)).body.language).toBe('en');
+      await api().patch('/me').set('Authorization', auth).send({ language: 'xx' }).expect(400);
+    });
+
+    it('rechaza intentos de escribir el rol por /me', async () => {
+      const auth = await bearer('s1');
+      await api().patch('/me').set('Authorization', auth).send({ role: 'admin' }).expect(400);
+      expect((await api().get('/me').set('Authorization', auth)).body.role).toBe('citizen');
+    });
+  });
+
+  describe('cambio de rol', () => {
+    it('un citizen no puede cambiar roles (403)', async () => {
+      const { userId } = await me('citizen-1');
+      await api()
+        .patch(`/users/${userId}/role`)
+        .set('Authorization', await bearer('citizen-1'))
+        .send({ role: 'admin' })
+        .expect(403);
+    });
+
+    it('un admin cambia el rol y queda rastro de quien y cuando', async () => {
+      const adminId = await withRole('admin-1', 'admin');
+      const { userId } = await me('target');
+      const res = await api()
+        .patch(`/users/${userId}/role`)
+        .set('Authorization', await bearer('admin-1'))
+        .send({ role: 'reviewer' })
+        .expect(200);
+      expect(res.body.role).toBe('reviewer');
+      const [row] = await ds.query(
+        'SELECT role_updated_by, role_updated_at FROM user_profile WHERE user_id = $1',
+        [userId],
+      );
+      expect(row.role_updated_by).toBe(adminId);
+      expect(row.role_updated_at).not.toBeNull();
+    });
+
+    it('valida id y rol', async () => {
+      await withRole('admin-1', 'admin');
+      const auth = await bearer('admin-1');
+      await api().patch('/users/no-es-uuid/role').set('Authorization', auth).send({ role: 'admin' }).expect(400);
+      const { userId } = await me('t');
+      await api().patch(`/users/${userId}/role`).set('Authorization', auth).send({ role: 'superuser' }).expect(400);
+      await api()
+        .patch('/users/00000000-0000-4000-8000-000000000000/role')
+        .set('Authorization', auth)
+        .send({ role: 'citizen' })
+        .expect(404);
+    });
+
+    it('no se puede quitar el rol al ultimo admin', async () => {
+      const adminId = await withRole('admin-1', 'admin');
+      await api()
+        .patch(`/users/${adminId}/role`)
+        .set('Authorization', await bearer('admin-1'))
+        .send({ role: 'citizen' })
+        .expect(409);
+    });
+
+    it('con dos admins se puede degradar a uno, pero no al que queda', async () => {
+      const a = await withRole('admin-a', 'admin');
+      const b = await withRole('admin-b', 'admin');
+      await api().patch(`/users/${b}/role`).set('Authorization', await bearer('admin-a')).send({ role: 'citizen' }).expect(200);
+      await api().patch(`/users/${a}/role`).set('Authorization', await bearer('admin-a')).send({ role: 'citizen' }).expect(409);
+    });
+
+    it('dos admins que se degradan a la vez no dejan el sistema sin admins', async () => {
+      const a = await withRole('admin-a', 'admin');
+      const b = await withRole('admin-b', 'admin');
+      const [r1, r2] = await Promise.all([
+        api().patch(`/users/${b}/role`).set('Authorization', await bearer('admin-a')).send({ role: 'citizen' }),
+        api().patch(`/users/${a}/role`).set('Authorization', await bearer('admin-b')).send({ role: 'citizen' }),
+      ]);
+      expect([r1.status, r2.status].filter((s) => s === 200)).toHaveLength(1);
+      const [{ n }] = await ds.query("SELECT count(*)::int AS n FROM user_profile WHERE role = 'admin'");
+      expect(n).toBe(1);
+    });
+  });
+
+  describe('perfil de accesibilidad y consentimiento', () => {
+    const profile = {
+      mobilityMode: 'wheelchair',
+      stepFreeRequired: true,
+      maxSlopePct: 6,
+      maxWalkM: 300,
+      transferTimeFactor: 1.5,
+      audioGuidance: false,
+      highContrast: true,
+    };
+    const put = async (sub: string, body: object) =>
+      api().put('/me/accessibility-profile').set('Authorization', await bearer(sub)).send(body);
+
+    it('sin perfil declarado, GET responde 404', async () => {
+      await api().get('/me/accessibility-profile').set('Authorization', await bearer('c1')).expect(404);
+    });
+
+    it('sin aceptar la politica no se crea perfil ni consentimiento (422)', async () => {
+      const res = await put('c1', profile);
+      expect(res.status).toBe(422);
+      expect(res.body.code).toBe('CONSENT_REQUIRED');
+      expect(res.body.currentPolicyVersion).toBe(1);
+      expect(await count('accessibility_profile')).toBe(0);
+      expect(await count('consent_record')).toBe(0);
+    });
+
+    it('con una version de politica distinta tampoco (422)', async () => {
+      expect((await put('c1', { ...profile, acceptedPolicyVersion: 99 })).status).toBe(422);
+      expect(await count('consent_record')).toBe(0);
+    });
+
+    it('aceptando la politica crea consentimiento y perfil juntos', async () => {
+      const res = await put('c1', { ...profile, acceptedPolicyVersion: 1 });
+      expect(res.status).toBe(200);
+      const [consent] = await ds.query('SELECT purpose, policy_version, revoked_at FROM consent_record');
+      expect(consent).toMatchObject({ purpose: 'accessibility_profile', policy_version: 1, revoked_at: null });
+      const got = await api().get('/me/accessibility-profile').set('Authorization', await bearer('c1')).expect(200);
+      expect(got.body).toMatchObject(profile);
+    });
+
+    it('actualizar el perfil existente no vuelve a pedir ni duplica el consentimiento', async () => {
+      await put('c1', { ...profile, acceptedPolicyVersion: 1 });
+      const res = await put('c1', { mobilityMode: 'walking' });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ mobilityMode: 'walking', stepFreeRequired: false, maxSlopePct: null, transferTimeFactor: 1 });
+      expect(await count('consent_record')).toBe(1);
+    });
+
+    it('valida los campos', async () => {
+      const base = { ...profile, acceptedPolicyVersion: 1 };
+      expect((await put('c1', { ...base, mobilityMode: 'volando' })).status).toBe(400);
+      expect((await put('c1', { ...base, maxSlopePct: 99 })).status).toBe(400);
+      expect((await put('c1', { ...base, transferTimeFactor: 0.5 })).status).toBe(400);
+      expect((await put('c1', { ...base, campoExtra: true })).status).toBe(400);
+      expect(await count('accessibility_profile')).toBe(0);
+    });
+
+    it('revocar borra el perfil, conserva el consentimiento con revoked_at y es idempotente', async () => {
+      await put('c1', { ...profile, acceptedPolicyVersion: 1 });
+      const auth = await bearer('c1');
+      await api().delete('/me/accessibility-profile').set('Authorization', auth).expect(204);
+      await api().get('/me/accessibility-profile').set('Authorization', auth).expect(404);
+      expect(await count('accessibility_profile')).toBe(0);
+      const [consent] = await ds.query('SELECT revoked_at FROM consent_record');
+      expect(consent.revoked_at).not.toBeNull();
+      await api().delete('/me/accessibility-profile').set('Authorization', auth).expect(204);
+    });
+
+    it('tras revocar hay que consentir de nuevo y se conserva el historial', async () => {
+      await put('c1', { ...profile, acceptedPolicyVersion: 1 });
+      await api().delete('/me/accessibility-profile').set('Authorization', await bearer('c1')).expect(204);
+      expect((await put('c1', profile)).status).toBe(422);
+      expect((await put('c1', { ...profile, acceptedPolicyVersion: 1 })).status).toBe(200);
+      const list = await api().get('/me/consents').set('Authorization', await bearer('c1')).expect(200);
+      expect(list.body).toHaveLength(2);
+      expect(list.body.filter((c: any) => c.revokedAt === null)).toHaveLength(1);
+    });
+
+    it('reviewer y admin no pueden tener perfil de accesibilidad (403)', async () => {
+      await withRole('rev', 'reviewer');
+      await withRole('adm', 'admin');
+      expect((await put('rev', { ...profile, acceptedPolicyVersion: 1 })).status).toBe(403);
+      expect((await put('adm', { ...profile, acceptedPolicyVersion: 1 })).status).toBe(403);
+      expect(await count('consent_record')).toBe(0);
+    });
+
+    it('creaciones simultaneas dejan un solo consentimiento vigente', async () => {
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () => put('c1', { ...profile, acceptedPolicyVersion: 1 })),
+      );
+      expect(results.every((r) => r.status === 200)).toBe(true);
+      expect(await count('consent_record')).toBe(1);
+      expect(await count('accessibility_profile')).toBe(1);
+    });
+
+    it('cada persona solo ve su propio perfil', async () => {
+      await put('c1', { ...profile, acceptedPolicyVersion: 1 });
+      await api().get('/me/accessibility-profile').set('Authorization', await bearer('c2')).expect(404);
+    });
+  });
+});
