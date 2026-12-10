@@ -5,7 +5,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { InitUsers1765200000000 } from '../src/database/migrations/1765200000000-InitUsers';
-import { JWKS_PROVIDER } from '../src/modules/auth/token-verifier.service';
+import { JWKS_PROVIDER } from '../src/modules/auth/infrastructure/adapters/cognito/jwks.provider';
 import { SignOptions, TestKeys, createTestKeys, signToken } from './helpers/tokens';
 
 /**

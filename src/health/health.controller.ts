@@ -1,6 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { Public } from '../modules/auth/decorators/public.decorator';
+import { Public } from '../modules/auth/presentation/decorators/public.decorator';
 
 @Controller('health')
 export class HealthController {
