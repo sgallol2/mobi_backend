@@ -1,3 +1,25 @@
+# Entorno local (ver README, "Entorno local con Docker").
+#   docker compose up -d                                         Postgres + Kafka (backend en el host)
+#   docker compose --profile app --profile ingestion up -d       flujo completo: ingesta -> Kafka -> backend
+#   --profile tools                                              Kafka UI en http://localhost:8080
+# Sin `name:` a proposito: se conserva el proyecto (y el volumen pgdata) que ya existia.
+
+x-ingestion: &ingestion
+  build:
+    context: .
+    dockerfile: ingestion/Dockerfile
+  image: mobi-ingestion:local
+  profiles: [ingestion]
+  volumes:
+    - ./ingestion/data/raw:/app/ingestion/data/raw:ro
+    - ./ingestion/data/gtfs:/app/ingestion/data/gtfs:ro
+    - ingestion-trabajo:/app/ingestion/data/trabajo
+
+x-backend-image: &backend-image
+  build: .
+  image: mobi-backend:local
+  profiles: [app]
+
 services:
   postgres:
     image: postgres:16
@@ -11,5 +33,141 @@ services:
       - pgdata:/var/lib/postgresql/data
       # Solo se ejecuta la primera vez que se crea el volumen
       - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mobi -d user_incidents"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Kafka de un nodo (KRaft), la misma imagen que en infra/ingestion. Dos listeners:
+  # kafka:29092 para los contenedores y localhost:9092 para el backend que corre en el host.
+  kafka:
+    image: apache/kafka:3.9.1
+    ports:
+      - "9092:9092"
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,HOST://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  # Crea el topic como en AWS (3 particiones) y termina.
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists
+        --topic telemetry.vehicle-position --partitions 3 --replication-factor 1
+    restart: "no"
+
+  # --- perfil app: backend en contenedor ---------------------------------------------------------
+
+  migrate:
+    <<: *backend-image
+    environment:
+      DATABASE_URL: postgres://mobi:mobi_dev@postgres:5432/user_incidents
+    command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    <<: *backend-image
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://mobi:mobi_dev@postgres:5432/user_incidents
+      # Cognito sale del .env de la raiz (compose lo lee para interpolar). Sin el, solo responden
+      # las rutas publicas (/health y el feed GTFS-RT).
+      COGNITO_REGION: ${COGNITO_REGION:-us-east-1}
+      COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:-us-east-1_SINCOGNITO}
+      COGNITO_APP_CLIENT_ID: ${COGNITO_APP_CLIENT_ID:-sin-cognito}
+      ACCESSIBILITY_POLICY_VERSION: ${ACCESSIBILITY_POLICY_VERSION:-1}
+      KAFKA_BROKERS: kafka:29092
+      MONITORING_TOPIC: telemetry.vehicle-position
+      MONITORING_CONSUMER_GROUP: transport-monitoring
+      # Si el backend arranca despues que la ingesta, igual procesa lo ya publicado (processed_event deduplica).
+      MONITORING_FROM_BEGINNING: "true"
+      NETWORK_GTFS_DIR: /app/gtfs/041-kml-2026.12.0
+      CONTRACTS_PROTO_DIR: libs/contracts/proto
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    volumes:
+      - ./ingestion/data/gtfs:/app/gtfs:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+
+  # --- perfil ingestion: replica local de Lambda preparar + EventBridge/Lambda tick ---------------
+
+  ingestion-prepare:
+    <<: *ingestion
+    command: ["preparar", "--config", "ingestion/config/replay_041.local.json"]
+    restart: "no"
+
+  ingestion-replay:
+    <<: *ingestion
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      INGESTION_TICK_S: ${INGESTION_TICK_S:-60}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          python -m ingestion tick --config ingestion/config/replay_041.local.json --salida kafka || echo "tick fallido; se reintenta en el siguiente"
+          sleep "$$INGESTION_TICK_S"
+        done
+    depends_on:
+      ingestion-prepare:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # --- perfil tools -------------------------------------------------------------------------------
+
+  kafka-ui:
+    image: kafbat/kafka-ui:latest
+    profiles: [tools]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    ports:
+      - "8080:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  kafka-data:
+  ingestion-trabajo:

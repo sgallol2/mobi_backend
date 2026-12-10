@@ -1,0 +1,21 @@
+# Contexto de build compartido por Dockerfile (backend) e ingestion/Dockerfile.
+.git
+**/node_modules
+dist
+coverage
+*.log
+.env
+.env.*
+!.env.example
+infra
+docs
+test
+scripts
+# Ingesta: los datos se montan como volumen; nada local de Python entra a la imagen.
+ingestion/.venv
+ingestion/build
+ingestion/data
+**/__pycache__
+**/.pytest_cache
+**/*_pb2.py
+**/*_pb2.pyi

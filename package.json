@@ -12,7 +12,11 @@
     "test:e2e": "jest --config test/jest-e2e.json --runInBand",
     "migration:run": "typeorm-ts-node-commonjs -d src/database/data-source.ts migration:run",
     "migration:revert": "typeorm-ts-node-commonjs -d src/database/data-source.ts migration:revert",
-    "admin:promote": "ts-node scripts/promote-admin.ts"
+    "admin:promote": "ts-node scripts/promote-admin.ts",
+    "docker:infra": "docker compose up -d",
+    "docker:full": "docker compose --profile app --profile ingestion up -d --build",
+    "docker:logs": "docker compose --profile app --profile ingestion logs -f backend ingestion-replay",
+    "docker:down": "docker compose --profile app --profile ingestion --profile tools down"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
