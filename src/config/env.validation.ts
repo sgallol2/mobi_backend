@@ -5,6 +5,9 @@ const REQUIRED = [
   'COGNITO_APP_CLIENT_ID',
 ] as const;
 
+/** Parametros opcionales de Monitoreo: si vienen, deben ser numeros positivos. */
+const POSITIVE_NUMBERS = ['MONITORING_SHAPE_TOLERANCE_M', 'MONITORING_FRESH_S', 'MONITORING_STALE_S'] as const;
+
 export function validateEnv(config: Record<string, unknown>): Record<string, unknown> {
   const missing = REQUIRED.filter((k) => !config[k] || String(config[k]).trim() === '');
   if (missing.length > 0) {
@@ -13,6 +16,14 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
   const version = config.ACCESSIBILITY_POLICY_VERSION;
   if (version !== undefined && !/^[1-9][0-9]*$/.test(String(version))) {
     throw new Error('ACCESSIBILITY_POLICY_VERSION debe ser un entero positivo');
+  }
+  for (const key of POSITIVE_NUMBERS) {
+    const value = config[key];
+    if (value === undefined) continue;
+    const n = Number(value);
+    if (String(value).trim() === '' || !Number.isFinite(n) || n <= 0) {
+      throw new Error(`${key} debe ser un numero positivo`);
+    }
   }
   return config;
 }
