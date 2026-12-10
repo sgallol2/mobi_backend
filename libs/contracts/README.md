@@ -19,7 +19,7 @@ Generacion de codigo:
 
 - Python (ingesta): `ingestion/scripts/gen_proto.py`. Si falta `gtfs-realtime.proto`, usa
   temporalmente el descriptor del paquete `gtfs-realtime-bindings` y lo advierte.
-- TypeScript (Monitoreo): sin codigo generado. `src/modules/transport-monitoring` carga estos
+- TypeScript (Monitoreo): sin codigo generado. `src/modules/monitoring` carga estos
   `.proto` en tiempo de ejecucion con `protobufjs` (`CONTRACTS_PROTO_DIR`).
 
 ## Fixtures de contrato

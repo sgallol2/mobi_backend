@@ -86,6 +86,10 @@ ingestion\.venv\Scripts\python -m ingestion simular --config ingestion\config\re
   --desde 2026-12-09T06:00:00-05:00 --hasta 2026-12-09T07:00:00-05:00 --salida jsonl:ingestion\data\trabajo\eventos.jsonl
 ```
 
+Con Docker no hace falta el entorno virtual: `npm run docker:full` construye `ingestion/Dockerfile`,
+ejecuta `preparar` una vez y deja `tick` publicando en el Kafka local cada minuto (replica de
+EventBridge + Lambda). Ver la seccion "Entorno local con Docker" del README del backend.
+
 `--salida` acepta `memoria`, `jsonl:<ruta>` (eventos decodificados para revisar el contrato) o
 `kafka` (requiere `KAFKA_BOOTSTRAP=host:9092`). `tick` ejecuta un solo tick (`--ahora` opcional).
 
@@ -126,7 +130,7 @@ replay (`replay.inicio` / `fin`) segun la variante que se quiera mostrar; por de
 ## Pendiente
 
 - Desplegar `infra/ingestion` en el Learner Lab y repetir la prueba de punta a punta contra AWS
-  (la local esta en `src/modules/transport-monitoring/README.md`).
+  (la local esta en `src/modules/monitoring/README.md`).
 - Paso 7 de la seccion 6.3: consumidor historico a S3/Parquet.
 - Confirmar con el equipo la extension de `IngestionInfo` (campos 7-11) y la lista de flota
   accesible con el operador.

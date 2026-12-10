@@ -16,7 +16,7 @@ Node 22, Docker, y (para Cognito) Terraform y AWS CLI con credenciales.
 ```cmd
 rem Completar COGNITO_* en el archivo .env (ver abajo).
 copy .env.example .env
-rem Postgres: bases user_incidents y user_incidents_test.
+rem Postgres (bases user_incidents y user_incidents_test) y Kafka (localhost:9092).
 docker compose up -d
 npm install
 npm run migration:run
@@ -26,6 +26,40 @@ npm run start:dev
 
 > `user_incidents_test` solo se crea la primera vez que se crea el volumen de Postgres. Si el
 > volumen ya existia: `docker compose exec postgres createdb -U mobi user_incidents_test`.
+
+## Entorno local con Docker
+
+`docker-compose.yml` levanta todo lo necesario para probar el flujo de telemetria sin instalar
+Kafka ni Python. Los servicios opcionales van en perfiles:
+
+| Comando | Que levanta |
+|---|---|
+| `npm run docker:infra` (`docker compose up -d`) | Postgres + Kafka (topic `telemetry.vehicle-position`, 3 particiones). El backend corre en el host con `npm run start:dev` y `KAFKA_BROKERS=localhost:9092` |
+| `npm run docker:full` | Lo anterior + `migrate` + `backend` (perfil `app`) + `ingestion-prepare` y `ingestion-replay` (perfil `ingestion`) |
+| `docker compose --profile tools up -d kafka-ui` | Kafka UI en http://localhost:8080 (topics, mensajes, lag) |
+| `npm run docker:logs` / `npm run docker:down` | Logs del backend y la ingesta / detener todo (los volumenes se conservan) |
+
+```
+ingestion-prepare ──► volumen ingestion-trabajo (particiones por hora, checkpoints)
+ingestion-replay ──tick cada 60 s──► kafka:29092 telemetry.vehicle-position
+                                         │
+backend (MonitoringModule) ◄─────────────┘ ──► postgres transport_monitoring.vehicle_state
+http://localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
+```
+
+- **Ingesta**: es la replica local de la Lambda `preparar` y de EventBridge + Lambda `tick` de
+  `infra/ingestion`: el mismo paquete Python con su CLI (`ingestion/Dockerfile`). Usa
+  `ingestion/config/replay_041.local.json` sin cambios; `ingestion/data/raw` y `ingestion/data/gtfs`
+  se montan en solo lectura (los CSV crudos no estan versionados: deben existir en el host).
+  `INGESTION_TICK_S` cambia el intervalo. Un replay puntual:
+  `docker compose run --rm ingestion-replay "python -m ingestion simular --config ingestion/config/replay_041.local.json --desde 2026-12-09T13:45:00-05:00 --hasta 2026-12-09T14:16:00-05:00 --salida kafka"`.
+- **Backend**: toma `COGNITO_*` del `.env` de la raiz; sin el, solo responden las rutas publicas
+  (`/health` y el feed). Compose fija `DATABASE_URL`, `KAFKA_BROKERS` y `NETWORK_GTFS_DIR` para la red
+  interna. Corre en el puerto `BACKEND_PORT` (3000 por defecto): no lo levante a la vez que
+  `npm run start:dev`.
+- **Datos**: los volumenes `pgdata`, `kafka-data` e `ingestion-trabajo` sobreviven a `down`.
+  `docker compose down -v` los borra (incluida la base local).
+- Las pruebas (`npm test`, `npm run test:e2e`) siguen corriendo en el host contra `localhost:5432`.
 
 ## Cognito
 
@@ -77,14 +111,31 @@ npm run test:e2e
 El e2e **destruye y recrea** `user_incidents_test` (`TEST_DATABASE_URL` para cambiarla). Firma
 sus propios tokens con una llave local: no usa Cognito real.
 
+## Postman
+
+`docs/postman/` trae la coleccion y el environment `MOBI local`. Importar ambos, completar `client_id`
+y las credenciales de DOS usuarios de prueba (admin, ya promovido con `npm run admin:promote`, y
+citizen), ejecutar `0. Auth` y correr el resto con el Collection Runner. La coleccion es repetible
+(restaura idioma y rol). Los tokens duran 1 hora.
+
 ## Estructura
 
+Monolito modular con arquitectura hexagonal en todos los modulos (detalle y convenciones de nombres
+en `docs/architecture.md`). Cada modulo: `domain/` (entidades, value objects, reglas puras) ·
+`application/` (casos de uso + puertos) · `infrastructure/adapters/` (TypeORM, Cognito, Kafka,
+protobuf) · `presentation/` (controllers, DTOs, guards).
+
 ```
-src/modules/auth/           validacion de access token (JWKS), guards, aprovisionamiento perezoso
+src/modules/auth/           validacion de access token (puerto TokenVerifier -> adaptador Cognito/jose), guards
 src/modules/users/          user_profile, /me, cambio de rol (solo admin)
 src/modules/accessibility/  accessibility_profile + consent_record
+src/modules/network/        Gestion de la Red: catalogo GTFS estatico vigente
+src/modules/transport/      flota y homologacion de vehiculos (frontera reservada: modelo y puerto)
+src/modules/monitoring/     Monitoreo del Transporte: consumidor Kafka, vehicle_state, feed GTFS-RT
 src/modules/incidents/      frontera reservada (sin logica)
+src/shared/                 DomainError + filtro HTTP, geometria, cargador de .proto, cliente Kafka
 src/database/migrations/    esquema (synchronize apagado)
 infra/                      OTP (EC2)      infra/cognito/   user pool y app client
+infra/ingestion/            S3 + EventBridge + Lambda + Kafka del flujo de ingesta
 scripts/promote-admin.ts    primer administrador
 ```
