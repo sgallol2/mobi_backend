@@ -1,3 +1,5 @@
+import { parseAppRole } from './app-role';
+
 const REQUIRED = [
   'DATABASE_URL',
   'COGNITO_REGION',
@@ -17,6 +19,7 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
   if (version !== undefined && !/^[1-9][0-9]*$/.test(String(version))) {
     throw new Error('ACCESSIBILITY_POLICY_VERSION debe ser un entero positivo');
   }
+  parseAppRole(config.APP_ROLE); // lanza si el valor no es all, api o worker
   for (const key of POSITIVE_NUMBERS) {
     const value = config[key];
     if (value === undefined) continue;

@@ -37,6 +37,7 @@ Kafka ni Python. Los servicios opcionales van en perfiles:
 | `npm run docker:infra` (`docker compose up -d`) | Postgres + Kafka (topic `telemetry.vehicle-position`, 3 particiones). El backend corre en el host con `npm run start:dev` y `KAFKA_BROKERS=localhost:9092` |
 | `npm run docker:full` | Lo anterior + `migrate` + `backend` (perfil `app`) + `ingestion-prepare` y `ingestion-replay` (perfil `ingestion`) |
 | `docker compose --profile tools up -d kafka-ui` | Kafka UI en http://localhost:8080 (topics, mensajes, lag) |
+| `BACKEND_ROLE=api docker compose --profile app --profile worker up -d` | `backend` en rol `api` y `backend-worker` (puerto 3001, solo `/health`) consumiendo, separados como en AWS. En PowerShell: `$env:BACKEND_ROLE="api"` antes del comando |
 | `npm run docker:logs` / `npm run docker:down` | Logs del backend y la ingesta / detener todo (los volumenes se conservan) |
 
 ```
@@ -57,6 +58,9 @@ http://localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
   (`/health` y el feed). Compose fija `DATABASE_URL`, `KAFKA_BROKERS` y `NETWORK_GTFS_DIR` para la red
   interna. Corre en el puerto `BACKEND_PORT` (3000 por defecto): no lo levante a la vez que
   `npm run start:dev`.
+- **Roles**: por defecto el backend corre con `APP_ROLE=all` (HTTP, consumidor y tareas en un solo
+  proceso). `api` y `worker` reproducen la separacion de AWS; ver
+  [docs/architecture.md](docs/architecture.md#roles-del-proceso-app_role).
 - **Datos**: los volumenes `pgdata`, `kafka-data` e `ingestion-trabajo` sobreviven a `down`.
   `docker compose down -v` los borra (incluida la base local).
 - Las pruebas (`npm test`, `npm run test:e2e`) siguen corriendo en el host contra `localhost:5432`.
