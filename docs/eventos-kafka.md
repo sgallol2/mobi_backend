@@ -1,36 +1,30 @@
 # Eventos y Kafka
 
-Complementa a [esquemas-datos.md](esquemas-datos.md), que define las tablas de cada modulo, incluidas `outbox_event` y `processed_event`, y el mapa de modulos (seccion 0.4).
+Complementa a [esquemas-datos.md](esquemas-datos.md), que define las tablas de cada modulo (incluidas `outbox_event` y `processed_event`) y el mapa de modulos (seccion 0.4).
 
 ## 1. Regla y criterio de migracion
 
-**Regla (acordada).** Toda comunicacion entre modulos del monolito va por puertos en proceso, tambien cuando es un evento. Kafka se usa solo con elementos fuera del proceso del monolito: la ingesta de telemetria (receptores y normalizador, seccion 5), que produce, y lake-sink, que consume y escribe el lago. Kafka no es intermediario entre modulos.
+**Regla (acordada).** Los modulos del monolito se comunican siempre por puertos en proceso, tambien para eventos. Kafka solo conecta con lo que esta fuera del monolito: la ingesta de telemetria (seccion 5), que produce, y lake-sink, que escribe el lago.
 
-**Por que.** Los modulos son parte del mismo monolito y comparten la base de datos; los publicadores y los consumidores de eventos corren en el worker. Pasar un evento entre ellos por Kafka lo enviaria a la EC2 del broker para volver al mismo worker, agregaria grupos de consumidores y haria que crear alertas y recalcular viajes dependiera de un broker de una sola instancia, aceptado como punto unico de falla. En la telemetria Kafka si se justifica:
+**Por que.** Los modulos comparten proceso y base de datos; los publicadores y consumidores de eventos corren en el worker. Pasar un evento entre ellos por Kafka lo llevaria a la EC2 del broker para volver al mismo worker, sumaria grupos de consumidores y haria depender alertas y recalculos de un broker de una sola instancia. En la telemetria Kafka si se justifica:
 
 - los productores son otros procesos, en otra EC2 y en otro lenguaje;
-- separa recibir de traducir: lo que llega de una agencia queda guardado en `telemetry.raw` aunque el normalizador falle o se este desplegando;
-- hay dos consumidores independientes (monitoring y lake-sink) que avanzan a ritmos distintos;
+- separa recibir de traducir: lo recibido queda en `telemetry.raw` aunque el normalizador falle o se despliegue;
+- dos consumidores independientes (monitoring y lake-sink) avanzan a su ritmo;
 - retiene mensajes si el worker se cae y permite reprocesar;
 - conserva el orden por vehiculo con la clave de particion;
-- agregar una agencia solo agrega un receptor o un decodificador de su formato; monitoring no cambia.
+- una agencia nueva solo agrega un receptor o un decodificador; monitoring no cambia.
 
-El volumen no es el argumento: el CSV de Transportes Aranjuez Santa Cruz tiene 112 vehiculos y unas 190.000 posiciones por dia habil, del orden de 3 mensajes por segundo.
+El volumen no es el argumento: el CSV de Transportes Aranjuez Santa Cruz (112 vehiculos, ~190.000 posiciones por dia habil) son unos 3 mensajes por segundo.
 
-**Criterio de migracion a Kafka.** Cada outbox entrega por puerto a un solo modulo consumidor, controlado con la columna `dispatched_at`. El consumo de un evento pasa a Kafka cuando:
-
-- necesita mas de un modulo consumidor;
-- su consumidor sale del proceso del monolito (otro servicio, o un proceso aparte como un modelo de predicciones);
-- un consumidor nuevo necesita releer eventos pasados.
-
-Como todos los eventos de dominio ya se publican en Kafka para el lago, migrar solo requiere agregar un grupo de consumidores sobre el topic existente y dejar de usar `dispatched_at` en ese outbox. Los productores, los contratos protobuf, los topics y `processed_event` no cambian.
+**Criterio de migracion a Kafka.** Cada outbox entrega por puerto a un solo modulo consumidor (columna `dispatched_at`). El consumo de un evento pasa a Kafka si necesita mas de un modulo consumidor, si su consumidor sale del monolito (otro servicio o un proceso aparte, como un modelo de predicciones) o si un consumidor nuevo necesita releer eventos pasados. Como los eventos de dominio ya se publican en Kafka para el lago, basta con agregar un grupo de consumidores al topic y dejar de usar `dispatched_at` en ese outbox; productores, contratos, topics y `processed_event` no cambian.
 
 ## 2. Como viaja un evento entre modulos
 
-- **Puerto.** Interfaz que define el modulo que publica, con lo que necesita avisar y sin saber quien lo recibe. Por ejemplo, incidents define `ReportEventSubscriber` con el metodo `onReportStatusChanged(evento)`.
-- **Implementar el puerto.** El modulo consumidor escribe una clase adaptadora que cumple esa interfaz y la registra en NestJS con el token del puerto. NestJS se la inyecta al publicador.
-- **Invocar un caso de uso.** El adaptador llama al caso de uso del consumidor, la clase de su capa de aplicacion que ejecuta una accion de negocio completa en su propia transaccion (por ejemplo, `ConsolidateAlertFromReport` en monitoring).
-- **Publicador del outbox (relay).** Proceso del modulo productor que corre solo en el worker. Lee las filas pendientes de su `outbox_event` con `FOR UPDATE SKIP LOCKED`, entrega el evento al consumidor por puerto y lo publica en Kafka para el lago. Es el mismo proceso que publica en Kafka los eventos que no tienen modulo consumidor.
+- **Puerto:** interfaz que define el modulo que publica, sin saber quien recibe. Ej.: incidents define `ReportEventSubscriber.onReportStatusChanged(evento)`.
+- **Implementar el puerto:** el modulo consumidor escribe un adaptador que cumple la interfaz y lo registra en NestJS con el token del puerto.
+- **Invocar un caso de uso:** el adaptador llama al caso de uso del consumidor, que ejecuta la accion completa en su propia transaccion (ej.: `ConsolidateAlertFromReport` en monitoring).
+- **Publicador del outbox (relay):** proceso del modulo productor, solo en el worker. Lee las filas pendientes de su `outbox_event` con `FOR UPDATE SKIP LOCKED`, las entrega por puerto y las publica en Kafka para el lago.
 
 Ejemplo: un administrador confirma un reporte de rampa dañada.
 
@@ -54,23 +48,23 @@ sequenceDiagram
     K->>L: lake-sink escribe en S3 Trusted
 ```
 
-Despues, el publicador de monitoring entrega `ALERT_ACTIVATED` a journeys por su puerto, journeys recalcula los viajes activos afectados y el evento se publica en `monitoring.operational-event` para el lago.
+Luego el publicador de monitoring entrega `ALERT_ACTIVATED` a journeys, que recalcula los viajes activos afectados, y el evento se publica en `monitoring.operational-event` para el lago.
 
-**Garantias.**
+**Garantias:**
 
-- **Atomicidad.** El evento se escribe en la misma transaccion que el cambio de negocio; si la transaccion falla, no hay evento.
-- **Destinos independientes.** La entrega por puerto y la publicacion en Kafka tienen cada una su columna. Si Kafka se cae, las alertas y los recalculos siguen; solo se retrasa la copia al lago.
-- **Al menos una vez.** Si el worker se cae despues de que el consumidor termino y antes de marcar `dispatched_at`, el evento se entrega otra vez. El consumidor lo descarta con `processed_event` (o con una clave unica natural).
-- **Orden.** El publicador entrega en orden de `created_at`. Con un solo worker es directo; con varios habria que ordenar por `aggregate_id`.
-- **Reintentos.** `attempts` cuenta los fallos; las filas atascadas se pueden mostrar en el panel.
-- **Trabajo costoso en el consumidor.** Una alerta puede afectar a muchos viajes activos. journeys recalcula con un limite de consultas simultaneas al motor y omite los viajes que ya tienen `ROUTE_RECALCULATED` para esa `alert_id`.
-- **Limpieza.** Las filas con todas sus entregas hechas se borran despues de un periodo de retencion.
+- **Atomicidad:** el evento se escribe en la misma transaccion que el cambio; si esta falla, no hay evento.
+- **Destinos independientes:** entrega por puerto y publicacion en Kafka tienen cada una su columna. Si Kafka cae, alertas y recalculos siguen; solo se retrasa el lago.
+- **Al menos una vez:** si el worker cae antes de marcar `dispatched_at`, el evento se repite y el consumidor lo descarta con `processed_event` (o una clave unica natural).
+- **Orden:** por `created_at`; con varios workers habria que ordenar por `aggregate_id`.
+- **Reintentos:** `attempts` cuenta los fallos; las filas atascadas se pueden mostrar en el panel.
+- **Consumidor costoso:** journeys recalcula con un limite de consultas simultaneas al motor y omite los viajes que ya tienen `ROUTE_RECALCULATED` para esa `alert_id`.
+- **Limpieza:** las filas con todas sus entregas hechas se borran tras un periodo de retencion.
 
-## 3. Formato del envelope
+## 3. Formato de los mensajes
 
 ### 3.1 `EventEnvelope`
 
-Todos los mensajes, en Kafka y en la entrega por puerto, usan el mismo sobre en Protocol Buffers: `EventEnvelope`. La unica excepcion es `telemetry.raw`, que guarda lo recibido sin interpretar (seccion 3.2). Es el `payload` que se guarda en `outbox_event`. El contrato vive en `mobi_backend/libs/contracts/proto/mobi/events/v1/envelope.proto` y lo comparten la ingesta (Python) y el backend (NestJS). Esta es su version actual; los mensajes `OperationalEvent`, `JourneyEvent` y `ReportEvent` todavia no estan definidos y sus numeros de campo estan reservados.
+Sobre comun en Protocol Buffers para todos los mensajes, en Kafka y por puerto, salvo `telemetry.raw` (seccion 3.2). Es el `payload` de `outbox_event`. Vive en `libs/contracts/proto/mobi/events/v1/envelope.proto` y lo comparten la ingesta (Python) y el backend (NestJS). `OperationalEvent`, `JourneyEvent` y `ReportEvent` aun no estan definidos; sus numeros de campo estan reservados.
 
 ```protobuf
 syntax = "proto3";
@@ -82,115 +76,106 @@ import "gtfs-realtime.proto";
 enum SourceMode {
   SOURCE_MODE_UNSPECIFIED = 0;
   LIVE = 1;       // fuente en vivo
-  REPLAY = 2;     // reproduccion de historicos con reloj simulado
+  REPLAY = 2;     // historicos con reloj simulado
   SIMULATED = 3;  // datos sinteticos
 }
 
 message EventEnvelope {
-  // Comunes a todos los topics.
-  string event_id = 1;        // UUID; deterministico en la ingesta para que un reintento produzca el mismo id
+  string event_id = 1;        // UUID deterministico (ver reglas)
   string event_type = 2;      // p. ej. "telemetry.vehicle-position" o "ALERT_ACTIVATED"
   int32 schema_version = 3;
   google.protobuf.Timestamp event_ts = 4;  // instante del hecho; en REPLAY, en reloj simulado
   string trace_id = 5;
-
-  // Solo telemetria (vacio en eventos de dominio).
-  IngestionInfo ingestion = 6;
+  IngestionInfo ingestion = 6;  // solo telemetria
 
   oneof payload {
     transit_realtime.VehiclePosition vehicle_position = 20;  // telemetry.vehicle-position
     transit_realtime.TripUpdate trip_update = 21;            // telemetry.trip-update
-    // Pendientes:
-    // OperationalEvent operational_event = 30;  // monitoring.operational-event
-    // JourneyEvent journey_event = 31;          // journey.lifecycle
-    // ReportEvent report_event = 32;            // incident.report
+    // Pendientes: OperationalEvent = 30, JourneyEvent = 31, ReportEvent = 32
   }
-  reserved 30, 31, 32;  // se liberan al definir cada mensaje
+  reserved 30, 31, 32;
 }
 
 message IngestionInfo {
-  // Campos base.
   string source_id = 1;
   SourceMode source_mode = 2;
   string replay_run_id = 3;
   google.protobuf.Timestamp ingest_ts = 4;
   google.protobuf.Timestamp original_event_ts = 5;  // instante en la fuente (UTC)
-  string gtfs_version = 6;   // version del GTFS estatico contra la que se mapeo
-
-  // Extension de la prueba de concepto (por confirmar con el equipo).
-  string source_record_ref = 7;        // registro de origen, p. ej. "<nombrearchivo>#<consecutivo>"
-  string source_trip_ref = 8;          // ejecucion del viaje en la fuente (despacho)
-  string source_route_code = 9;        // codigo de ruta en la fuente, p. ej. "041 I"
-  repeated string quality_flags = 10;  // p. ej. OUT_OF_ORDER, NO_DISPATCH, ROUTE_NOT_IN_GTFS
+  string gtfs_version = 6;
+  // Extension de la prueba de concepto (por confirmar).
+  string source_record_ref = 7;        // p. ej. "<nombrearchivo>#<consecutivo>"
+  string source_trip_ref = 8;          // despacho en la fuente
+  string source_route_code = 9;        // p. ej. "041 I"
+  repeated string quality_flags = 10;  // p. ej. OUT_OF_ORDER, ROUTE_NOT_IN_GTFS
   PassengerCounts passenger_counts = 11;
 }
 
-message PassengerCounts {  // sensor de puertas; sujeto a errores de lectura
+message PassengerCounts {  // sensor de puertas; sujeto a errores
   int32 boarded = 1;
   int32 alighted = 2;
 }
 ```
 
-Reglas del contrato:
+Reglas:
 
-- **Solo cambios compatibles.** No se reutilizan numeros de campo; los campos nuevos llevan numeros nuevos y `schema_version` sube cuando cambia el significado.
-- **`event_id`.** En la telemetria es deterministico, para que un reintento o una segunda copia de lo recibido produzca el mismo id: el normalizador lo deriva de `source_id`, el vehiculo y `event_ts` (en el replay, hoy, de la corrida, el ancla del reloj y `source_record_ref`). En los eventos de dominio es el `outbox_id`. Los consumidores descartan duplicados por este campo.
-- **`event_type`.** En la telemetria repite el nombre del topic. En los eventos de dominio es el tipo concreto (`ALERT_ACTIVATED`, `REPORT_STATUS_CHANGED`, etc.).
-- **`ingestion`.** Solo lo llena la telemetria; en los eventos de dominio va vacio.
-- **La clave de particion no va en el sobre.** Es la clave del mensaje de Kafka: `vehicle_key` en la telemetria y `aggregate_id` del outbox en los eventos de dominio.
-- **Datos personales.** Ningun payload incluye restricciones de accesibilidad. Los eventos de dominio pueden llevar `user_id`; lake-sink lo pseudonimiza antes de escribir en Trusted.
+- **Solo cambios compatibles:** no se reutilizan numeros de campo; `schema_version` sube si cambia el significado.
+- **`event_id`:** en telemetria lo deriva el normalizador de `source_id`, vehiculo y `event_ts`, para que reintentos y copias den el mismo id (hoy el replay usa corrida, ancla del reloj y `source_record_ref`). En eventos de dominio es el `outbox_id`. Los consumidores descartan duplicados por este campo.
+- **`event_type`:** en telemetria repite el topic; en dominio es el tipo concreto (`ALERT_ACTIVATED`, `REPORT_STATUS_CHANGED`...).
+- **`ingestion`:** solo en telemetria.
+- **Clave de particion:** no va en el sobre; es la clave del mensaje Kafka (`vehicle_key` en telemetria, `aggregate_id` en dominio).
+- **Datos personales:** ningun payload incluye restricciones de accesibilidad; lake-sink pseudonimiza `user_id` antes de escribir en Trusted.
 
 ### 3.2 `RawTelemetry` (propuesto, por implementar)
 
-Sobre de `telemetry.raw` y `telemetry.raw.rejected`. Lo escribe el receptor sin interpretar el contenido: guarda los bytes tal como llegaron y los datos de la recepcion.
+Sobre de `telemetry.raw` y `telemetry.raw.rejected`. El receptor guarda los bytes tal como llegaron, sin interpretarlos, con los datos de la recepcion.
 
 ```protobuf
 message RawTelemetry {
-  string raw_id = 1;                         // UUID asignado por el receptor
-  string source_id = 2;                      // de la credencial de la agencia o del registro de fuentes, nunca del cuerpo
+  string raw_id = 1;                    // UUID del receptor
+  string source_id = 2;                 // de la credencial o del registro de fuentes, nunca del cuerpo
   ReceiverType receiver_type = 3;
-  string receiver_id = 4;                    // instancia del receptor que lo recibio
+  string receiver_id = 4;               // instancia que lo recibio
   google.protobuf.Timestamp received_at = 5;
-  string content_type = 6;                   // p. ej. application/x-protobuf (GTFS-RT), application/json, text/csv
-  string request_id = 7;                     // Idempotency-Key de la agencia, ETag de la consulta o nombre del archivo
-  bytes payload = 8;                         // contenido original
-  string payload_uri = 9;                    // si supera ~1 MB, el contenido va a S3 Raw y aqui su ubicacion
-  map<string, string> attributes = 10;       // metadatos de transporte utiles (URL consultada, cabeceras relevantes)
-  string reject_reason = 11;                 // solo en telemetry.raw.rejected
+  string content_type = 6;              // p. ej. application/x-protobuf (GTFS-RT), application/json, text/csv
+  string request_id = 7;                // Idempotency-Key, ETag o nombre del archivo
+  bytes payload = 8;                    // contenido original
+  string payload_uri = 9;               // si supera ~1 MB: ubicacion en S3 Raw
+  map<string, string> attributes = 10;  // metadatos de transporte (URL, cabeceras)
+  string reject_reason = 11;            // solo en telemetry.raw.rejected
 }
 
 enum ReceiverType {
   RECEIVER_TYPE_UNSPECIFIED = 0;
-  HTTP_PUSH = 1;   // la agencia nos envia los datos
-  PULL = 2;        // consultamos su API o feed
-  STREAM = 3;      // WebSocket o SSE
-  FILE = 4;        // archivos en S3 o SFTP
-  REPLAY = 5;      // reproduccion de historicos (CSV del piloto)
+  HTTP_PUSH = 1;  // la agencia nos envia
+  PULL = 2;       // consultamos su API o feed
+  STREAM = 3;     // WebSocket o SSE
+  FILE = 4;       // archivos en S3 o SFTP
+  REPLAY = 5;     // historicos (CSV del piloto)
 }
 ```
 
-- La clave del mensaje es `source_id`. Si una fuente es muy grande y su formato permite saber el vehiculo sin interpretar el contenido (por ejemplo, en la URL o en una cabecera), se usa `source_id:vehiculo` para repartir la carga.
-- El formato se identifica con `content_type` y el registro de fuentes, no con el nombre del topic.
+La clave es `source_id` (o `source_id:vehiculo` si una fuente grande lo expone sin interpretar el contenido). El formato se identifica por `content_type` y el registro de fuentes, no por el topic.
 
 ## 4. Topics
 
-| Topic | Payload | `event_type` | Productor | Consumidores por Kafka | Consumidor por puerto | Clave de particion | Estado |
+| Topic | Payload | `event_type` | Productor | Consumidores por Kafka | Por puerto | Clave | Estado |
 |---|---|---|---|---|---|---|---|
-| `telemetry.raw` | `RawTelemetry` (seccion 3.2) | No aplica | Receptores de la ingesta (seccion 5) | Normalizador: traduce y publica `telemetry.vehicle-position`. lake-sink: copia del original en S3 Raw | Ninguno | `source_id` | Por implementar (etapa 1) |
-| `telemetry.raw.rejected` | `RawTelemetry` con `reject_reason` | No aplica | Normalizador: lo que no pudo decodificar o no supero la validacion | lake-sink: cuarentena en S3 Raw | Ninguno | `source_id` | Por implementar (etapa 1) |
-| `telemetry.vehicle-position` | `VehiclePosition` de GTFS-RT + `IngestionInfo` | `telemetry.vehicle-position` | Normalizador de la ingesta. Hoy lo publica directamente la ingesta del replay | monitoring (worker): actualiza `vehicle_state`. lake-sink: `vehicle_position` en Trusted | Ninguno | `vehicle_key` | Implementado; pasa al normalizador en la etapa 1 |
-| `telemetry.trip-update` | `TripUpdate` de GTFS-RT + `IngestionInfo` | `telemetry.trip-update` | Ninguno en el piloto: fuente externa o modelo de predicciones (seccion 4 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)) | monitoring: `trip_update` y `stop_time_update`. lake-sink | Ninguno | Por definir | Contrato definido; el topic se crea cuando exista un productor |
-| `monitoring.operational-event` | `OperationalEvent` (pendiente en protobuf) | `ALERT_ACTIVATED`, `ALERT_CLEARED`, `VEHICLE_STALE` | monitoring, por su outbox | lake-sink: `operational_event` en Trusted | journeys: recalcula los viajes activos afectados | `alert_id` | Por implementar |
-| `journey.lifecycle` | `JourneyEvent` (pendiente en protobuf) | `PLANNED`, `STARTED`, `PAUSED`, `RESUMED`, `DEVIATION_DETECTED`, `ROUTE_RECALCULATED`, `COMPLETED`, `CANCELLED`, `EXPIRED` | journeys, por su outbox | lake-sink: `journey_lifecycle_event` en Trusted | Ninguno | `journey_id` | Por implementar |
-| `incident.report` | `ReportEvent` (pendiente en protobuf) | `REPORT_CREATED`, `REPORT_STATUS_CHANGED` | incidents, por su outbox | lake-sink: `report_event` en Trusted | monitoring: crea alertas a partir de reportes confirmados | `report_id` | Por implementar |
+| `telemetry.raw` | `RawTelemetry` | - | Receptores | Normalizador; lake-sink (original a S3 Raw) | - | `source_id` | Etapa 1 |
+| `telemetry.raw.rejected` | `RawTelemetry` + `reject_reason` | - | Normalizador (no decodificable o invalido) | lake-sink (cuarentena en S3 Raw) | - | `source_id` | Etapa 1 |
+| `telemetry.vehicle-position` | `VehiclePosition` + `IngestionInfo` | el topic | Normalizador (hoy, la ingesta del replay directamente) | monitoring (`vehicle_state`); lake-sink (`vehicle_position`) | - | `vehicle_key` | Implementado; pasa al normalizador en la etapa 1 |
+| `telemetry.trip-update` | `TripUpdate` + `IngestionInfo` | el topic | Ninguno en el piloto (fuente externa o modelo, seccion 4 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)) | monitoring (`trip_update`, `stop_time_update`); lake-sink | - | Por definir | Se crea cuando haya productor |
+| `monitoring.operational-event` | `OperationalEvent` (pendiente) | `ALERT_ACTIVATED`, `ALERT_CLEARED`, `VEHICLE_STALE` | monitoring (outbox) | lake-sink (`operational_event`) | journeys: recalcula viajes afectados | `alert_id` | Por implementar |
+| `journey.lifecycle` | `JourneyEvent` (pendiente) | `PLANNED`, `STARTED`, `PAUSED`, `RESUMED`, `DEVIATION_DETECTED`, `ROUTE_RECALCULATED`, `COMPLETED`, `CANCELLED`, `EXPIRED` | journeys (outbox) | lake-sink (`journey_lifecycle_event`) | - | `journey_id` | Por implementar |
+| `incident.report` | `ReportEvent` (pendiente) | `REPORT_CREATED`, `REPORT_STATUS_CHANGED` | incidents (outbox) | lake-sink (`report_event`) | monitoring: alertas desde reportes confirmados | `report_id` | Por implementar |
 
-monitoring consume la telemetria por Kafka porque su productor esta fuera del monolito; eso cumple la regla.
+monitoring consume telemetria por Kafka porque su productor esta fuera del monolito; cumple la regla.
 
 ## 5. Ingesta de telemetria: receptores y normalizador
 
 Objetivo: recibir telemetria en tiempo real de las agencias sin perder datos cuando una pieza falla o se despliega, y sin que el backend dependa del formato de cada agencia.
 
-Hoy la ingesta (`ingestion/`, Python) es un solo proceso que lee el CSV, valida, empareja con el GTFS, convierte a GTFS-RT y publica en `telemetry.vehicle-position`. Si falla cualquiera de esos pasos, no se recibe nada. Con el CSV no se pierde informacion, porque el archivo sigue en S3, pero con una fuente en vivo si. Por eso la ingesta se divide en dos piezas separadas por Kafka:
+Hoy la ingesta (`ingestion/`, Python) es un solo proceso que lee el CSV, valida, empareja con el GTFS, convierte a GTFS-RT y publica. Si un paso falla no se recibe nada; con el CSV no se pierde informacion (el archivo sigue en S3), pero con una fuente en vivo si. Por eso se divide en dos piezas separadas por Kafka:
 
 ```mermaid
 flowchart LR
@@ -218,72 +203,82 @@ flowchart LR
 
 ### 5.1 Piezas
 
-- **Receptor.** Uno por tipo de protocolo. Solo autentica a la agencia, identifica la fuente y escribe lo recibido en `telemetry.raw`, sin interpretarlo. Casi no tiene logica ni cambia, y puede tener varias replicas. Es lo unico que tiene que estar funcionando para no perder datos.
-- **Normalizador.** Grupo de consumidores de `telemetry.raw`. Reutiliza la ingesta actual: un decodificador por formato (GTFS-RT, JSON de un proveedor, CSV) que traduce a `TelemetryRecord`, las reglas de calidad, el emparejamiento con el GTFS y el codificador a `EventEnvelope`. Publica en `telemetry.vehicle-position` y confirma su posicion en `telemetry.raw` solo despues. Si falla o se despliega, lo recibido espera en Kafka; si tiene un error de traduccion, se corrige y se reprocesa desde el original.
-- **Registro de fuentes.** Por agencia: `source_id`, tipo de receptor, formato, referencia a sus credenciales (en un gestor de secretos), frecuencia de consulta y si esta activa. Por decidir si vive en la configuracion de la ingesta o como tabla de transport, que ya homologa identificadores de fuente (`vehicle_identifier`, `source_route_mapping`).
-- **Replay del CSV.** Pasa a ser un receptor de tipo `REPLAY` que publica en `telemetry.raw`, para que el piloto pruebe el mismo camino que usaran las agencias.
-- **Donde corren.** El receptor HTTP es un servicio pequeño aparte, en Python como la ingesta, detras del ALB, para que un despliegue del backend no interrumpa la recepcion. Los demas receptores y el normalizador corren en la EC2 de ingesta.
+- **Receptor:** uno por protocolo. Autentica, identifica la fuente y escribe lo recibido en `telemetry.raw` sin interpretarlo. Casi sin logica, admite replicas, y es lo unico que debe estar arriba para no perder datos.
+- **Normalizador:** consumidor de `telemetry.raw` que reutiliza la ingesta actual: decodificador por formato (GTFS-RT, JSON, CSV) a `TelemetryRecord`, reglas de calidad, emparejamiento con el GTFS y codificador a `EventEnvelope`. Confirma su posicion en `telemetry.raw` solo despues de publicar. Si falla, lo recibido espera en Kafka; si traduce mal, se corrige y se reprocesa desde el original.
+- **Registro de fuentes:** por agencia, `source_id`, tipo de receptor, formato, referencia a credenciales (gestor de secretos), frecuencia de consulta y estado. Por decidir si vive en la configuracion de la ingesta o como tabla de transport (que ya tiene `vehicle_identifier` y `source_route_mapping`).
+- **Replay del CSV:** pasa a ser un receptor `REPLAY`, para que el piloto pruebe el mismo camino que las agencias.
 
-### 5.2 Comportamiento por tipo de fuente
+### 5.2 Donde corren los receptores
 
-| Tipo de fuente | Receptor | Si el receptor falla | Si Kafka no esta disponible | Perdida posible |
+**Replay, consultor (pull) y cliente de stream** solo hacen conexiones de salida: corren en la EC2 de ingesta (hoy de simulacion), en subred privada, junto al normalizador, y salen a internet por el NAT Gateway. En Docker Compose son contenedores de la misma imagen: `ingestion-replay`, `ingestion-poller` (cuando exista) e `ingestion-normalizer`.
+
+**El receptor HTTP** debe ser accesible desde internet:
+
+```
+Agencia --HTTPS--> ALB (subred publica, ACM) --> receptor HTTP (subred privada) --> Kafka (subred privada)
+                   regla por host: ingest.<dominio>
+```
+
+Reutiliza el ALB con una regla por host y un grupo de destino propio; solo acepta conexiones del security group del ALB y Kafka sigue sin exponerse. El ALB puede aplicar limites o WAF; la autenticacion por agencia la hace el receptor, un servicio pequeño en Python separado del monolito para que un despliegue del backend no corte la recepcion.
+
+| Opcion | Disponibilidad | Costo adicional | Comentario |
+|---|---|---|---|
+| **A. EC2 de ingesta** | Una instancia, una zona | Ninguno | Si cae, las agencias reintentan. Toda la ingesta en una maquina |
+| **B. EC2 del api (2 a 4, dos zonas), contenedor aparte** | Alta | Ninguno | No lo afectan los despliegues del backend, pero si la renovacion de instancias del grupo |
+| **C. Servicio propio** (autoescalado o ECS Fargate) | Alta | Instancias o tareas | La mas limpia: escala y se despliega por su cuenta |
+| **D. API Gateway + Lambda en la VPC** | Alta, administrada | Pago por solicitud | Sin servidores, pero con arranques en frio y otro modelo de despliegue |
+
+**Etapa inicial: opcion A.** Con un solo broker, Kafka ya es el punto unico de falla: un receptor en dos zonas no mejora la disponibilidad real, y los reintentos de las agencias cubren una caida corta de la EC2. **Evolucion:** al pasar a varios brokers o MSK (seccion 5.4), mover a C (o B como paso intermedio). **En local:** un servicio mas de `docker-compose.yml`, con su puerto (p. ej. `8081`).
+
+### 5.3 Comportamiento por tipo de fuente
+
+| Fuente | Receptor | Si el receptor falla | Si Kafka no esta disponible | Perdida posible |
 |---|---|---|---|---|
-| **Pull**: consultamos la API o el feed GTFS-RT de la agencia | Consultor periodico con `ETag` o `If-Modified-Since`; publica cada respuesta como un mensaje y el normalizador la divide por vehiculo. Dos replicas que consultan ambas (los duplicados se descartan por `event_id`) o una sola con bloqueo | La agencia solo expone el estado actual: se pierden las posiciones intermedias y al volver se lee lo actual | Bufer local limitado; si se llena, descarta lo mas viejo | Posiciones intermedias durante la caida; propio del modelo pull |
-| **HTTP hacia nosotros** (PUT o POST, incluidos webhooks) | Endpoint sin estado, por ejemplo `POST /telemetry/v1/positions`, con varias replicas. Autentica por agencia (API key, OAuth client credentials o mTLS), revisa solo tamaño y tipo de contenido, escribe con `acks=all` y **solo entonces responde `202`** | La agencia no recibe `202` y reintenta | Responde `503` y la agencia reintenta | Ninguna, si la agencia cumple el contrato de reintentos. La cabecera `Idempotency-Key` evita duplicados |
-| **Stream**: WebSocket o SSE que abrimos hacia la agencia | Cliente con reconexion y espera creciente; guarda el ultimo id recibido. Dos replicas conectadas a la vez, con duplicados descartados por `event_id` | Solo se recupera si la agencia permite retomar (`Last-Event-ID` u offset) | Bufer local limitado | Lo transmitido durante la caida, si la agencia no permite retomar |
-| **Archivos** en S3 o SFTP (tambien el replay del CSV) | Evento de S3 o revision periodica; publica el contenido por bloques o la referencia en `payload_uri` | El archivo sigue ahi y se reprocesa | Se reintenta despues | Ninguna |
+| **Pull** (API o feed GTFS-RT de la agencia) | Consultor periodico con `ETag`/`If-Modified-Since`; publica cada respuesta y el normalizador la divide por vehiculo. Dos replicas (duplicados por `event_id`) o una con bloqueo | Al volver se lee el estado actual | Bufer local limitado; descarta lo mas viejo | Posiciones intermedias (propio del pull) |
+| **HTTP hacia nosotros** (PUT/POST, webhooks) | Endpoint sin estado (p. ej. `POST /telemetry/v1/positions`); auth por agencia (API key, OAuth client credentials o mTLS); escribe con `acks=all` y **solo entonces responde `202`** | La agencia no recibe `202` y reintenta | Responde `503` y la agencia reintenta | Ninguna si la agencia reintenta; `Idempotency-Key` evita duplicados |
+| **Stream** (WebSocket o SSE hacia la agencia) | Cliente con reconexion; guarda el ultimo id. Dos replicas, duplicados por `event_id` | Solo se recupera si la agencia permite retomar (`Last-Event-ID` u offset) | Bufer local limitado | Lo transmitido en la caida, si no se puede retomar |
+| **Archivos** (S3, SFTP, replay) | Evento de S3 o revision periodica; publica por bloques o con `payload_uri` | El archivo se reprocesa | Se reintenta | Ninguna |
 
-Reglas comunes:
+Reglas comunes: el `source_id` sale de la credencial o del registro, nunca del contenido; cada agencia tiene limites de solicitudes y tamaño y una cuota de Kafka por `client.id`; se miden por fuente los mensajes recibidos y rechazados, la ultima recepcion y el lag del normalizador.
 
-- El `source_id` sale de la credencial o del registro de fuentes, nunca del contenido: una agencia no puede escribir como otra.
-- Cada agencia tiene limites de solicitudes y de tamaño, y una cuota de Kafka por productor (`client.id`), para que una agencia que envia de mas no afecte a las demas.
-- Se miden por fuente: mensajes recibidos, rechazados, ultima recepcion y lag del normalizador.
+**Sin MQTT.** MQTT esta hecho para miles de dispositivos en redes moviles y para exponerse en internet; Kafka, para pocos servidores en red privada. Las agencias se integran de sistema a sistema (HTTP o GTFS-RT). Si alguna quisiera conectar directamente los GPS de sus buses, se agregaria un broker MQTT administrado (p. ej. AWS IoT Core) con un puente a `telemetry.raw`.
 
-**MQTT no se incluye.** Kafka y un broker MQTT cumplen papeles distintos: MQTT esta hecho para miles de dispositivos en redes moviles inestables y para exponerse en internet; Kafka para pocos servidores en una red controlada y no debe exponerse publicamente. Las agencias se integran de sistema a sistema, desde su plataforma de flota, por HTTP o GTFS-RT, asi que no hace falta. Si una agencia pidiera conectar directamente los equipos GPS de sus buses, se agregaria un broker MQTT administrado (por ejemplo AWS IoT Core) con un puente hacia `telemetry.raw`; el normalizador y lo que sigue no cambian.
+**Las agencias no escriben directo en Kafka:** exigiria conectividad privada y permisos por agencia, y las ataria a nuestro broker. El receptor HTTP cumple ese papel con un contrato simple.
 
-**Las agencias no escriben directo en Kafka.** Exigiria conectividad privada, credenciales y permisos por agencia, y las ataria a nuestro broker y su version. El receptor HTTP cumple ese papel con un contrato simple.
+### 5.4 Kafka con un solo broker
 
-### 5.3 Kafka con un solo broker
+En la etapa inicial hay un solo broker. Si no esta disponible, el receptor HTTP responde `503`, pull y stream usan su bufer y los archivos esperan: no se pierde informacion si vuelve antes de que se agoten reintentos y bufers. Con factor de replicacion 1, perder su disco pierde lo que aun no leyeron el normalizador y lake-sink.
 
-En la etapa inicial Kafka tiene un solo broker. Las consecuencias, aceptadas para el piloto:
+**Opcion futura:** tres brokers (RF 3, `min.insync.replicas=2`) en zonas distintas, o Amazon MSK, cuando la operacion con agencias reales lo justifique. Receptores, normalizador y consumidores no cambian.
 
-- Si el broker no esta disponible, los receptores no tienen donde escribir: el HTTP responde `503` y la agencia reintenta, el pull y el stream usan su bufer limitado y los archivos esperan. Mientras el broker vuelva antes de que se agoten los reintentos de la agencia o los bufers, no se pierde informacion.
-- Con factor de replicacion 1, si se pierde el disco del broker se pierde lo que aun no hayan leido el normalizador y lake-sink.
+### 5.5 Etapas de implementacion
 
-**Opcion futura:** pasar a tres brokers (factor de replicacion 3, `min.insync.replicas=2`) en zonas distintas, o a un servicio administrado como Amazon MSK, cuando la operacion con agencias reales lo justifique. Los receptores, el normalizador y los consumidores no cambian.
-
-### 5.4 Etapas de implementacion
-
-1. **Base comun:** `RawTelemetry` y `telemetry.raw`, el normalizador como consumidor (reutilizando el codigo actual de `ingestion/`) y el replay del CSV publicando en `telemetry.raw`.
-2. **Receptor HTTP** para las agencias que nos envian datos.
-3. **Consultor de APIs y feeds GTFS-RT** para las agencias que los exponen.
-4. **Cliente de stream** (WebSocket o SSE), solo si una agencia lo exige.
+1. **Base comun:** `RawTelemetry`, `telemetry.raw`, normalizador (reutilizando `ingestion/`) y replay publicando en `telemetry.raw`.
+2. **Receptor HTTP.**
+3. **Consultor de APIs y feeds GTFS-RT.**
+4. **Cliente de stream,** solo si una agencia lo exige.
 
 ## 6. Granularidad y particiones de la telemetria
 
-**Un topic para todas las agencias, con clave `vehicle_key`.** La clave garantiza el orden por vehiculo y reparte la carga de forma pareja: los buses de una agencia grande se distribuyen entre todas las particiones.
+**Un topic para todas las agencias, con clave `vehicle_key`:** garantiza el orden por vehiculo y reparte la carga (los buses de una agencia grande se distribuyen entre todas las particiones).
 
-- **Un topic por vehiculo: no.** Serian miles de topics, cada uno con archivos y metadatos en el broker, y no aporta nada que la clave no de.
-- **Un topic por agencia: solo si aparece un requisito que lo exija**, como retencion o permisos distintos por agencia, consumidores que solo le interesan a una agencia o aislarla de otras. El costo es crear un topic por agencia nueva y dimensionar cada uno. Hoy `source_id` ya va en la clave y en `IngestionInfo` para filtrar.
-- **Separar datos reales de simulados.** Cuando llegue la primera fuente en vivo, los datos con `source_mode` REPLAY o SIMULATED no deberian compartir topic con los reales: se separan por entorno (otro cluster o un prefijo de topics) o con un topic aparte para los replays.
+- **Por vehiculo: no.** Miles de topics sin aportar nada que la clave no de.
+- **Por agencia: solo con un requisito concreto** (retencion o permisos distintos, consumidores exclusivos, aislamiento). Cuesta crear y dimensionar un topic por agencia; `source_id` ya va en la clave y en `IngestionInfo`.
+- **Reales y simulados separados:** con la primera fuente en vivo, REPLAY y SIMULATED no deben compartir topic con LIVE (otro entorno, prefijo de topics o topic aparte para replays).
 
-**Particiones.** El numero de particiones es el maximo de consumidores que pueden trabajar en paralelo dentro de un grupo, no un minimo: con 3 particiones y un solo worker, ese worker lee las 3; con 3 workers, cada uno lee una; un cuarto quedaria sin trabajo. Cada grupo (monitoring, lake-sink, normalizador) lee todas las particiones por su cuenta.
+**Particiones:** son el maximo de consumidores en paralelo por grupo, no un minimo. Con 3 particiones, un worker lee las 3; tres workers, una cada uno; un cuarto quedaria ocioso. Cada grupo (monitoring, lake-sink, normalizador) lee todas. Se mantienen 3 y se aumentan cuando el lag crece de forma sostenida con todos los consumidores ocupados. Aumentarlas mueve algunos vehiculos de particion y puede desordenar posiciones durante la transicion; el riesgo es bajo porque monitoring descarta posiciones mas viejas que la guardada.
 
-- Se mantienen 3 particiones por ahora.
-- Se aumentan cuando el lag de un grupo crece de forma sostenida con todos sus consumidores ocupados.
-- Aumentarlas cambia la particion de algunos vehiculos y durante la transicion puede llegar alguna posicion fuera de orden. Es de bajo riesgo: monitoring descarta las posiciones mas viejas que la guardada y a lake-sink el orden no le importa.
-
-**Disco y retencion.** Con mensajes de unos 300 bytes, los 20 GB del broker y 72 h de retencion se llenan desde unos 250 mensajes por segundo (del orden de 5.000 buses reportando cada 20 s). Como lo recibido queda en S3, la retencion solo necesita cubrir una caida del normalizador o de lake-sink; puede bajar a 24 h o crecer el disco segun el volumen. El cuello de botella probable no es Kafka sino los upserts de monitoring en PostgreSQL; el lag de su grupo dice cuando escalar.
+**Disco y retencion:** con mensajes de ~300 bytes, 20 GB y 72 h se llenan desde ~250 mensajes por segundo (unos 5.000 buses cada 20 s). Como lo recibido queda en S3, la retencion solo debe cubrir una caida del normalizador o de lake-sink: puede bajar a 24 h o crecer el disco. El cuello de botella probable son los upserts de monitoring en PostgreSQL; el lag de su grupo indica cuando escalar.
 
 ## 7. Posibles consumidores futuros
 
-Si alguno se confirma, el criterio de migracion lleva ese consumo a Kafka:
+Si alguno se confirma, el criterio de la seccion 1 lleva ese consumo a Kafka:
 
 | Topic | Posible consumidor | Para que |
 |---|---|---|
-| `telemetry.vehicle-position` | Modelo de predicciones en un proceso aparte | Estimar llegadas y producir `telemetry.trip-update` |
-| `monitoring.operational-event` | Notificaciones; network; incidents | Avisar a quien sigue una ruta o parada sin viaje activo; usar fallas prolongadas de equipos en la calibracion (seccion 4 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)); actualizar los reportes ligados a una alerta cerrada |
+| `telemetry.vehicle-position` | Modelo de predicciones (proceso aparte) | Estimar llegadas y producir `telemetry.trip-update` |
+| `monitoring.operational-event` | Notificaciones; network; incidents | Avisar a quien sigue una ruta o parada; usar fallas prolongadas en la calibracion (seccion 4 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)); actualizar reportes ligados a una alerta cerrada |
 | `journey.lifecycle` | incidents; notificaciones | Preguntar al terminar el viaje si funciono un equipo; recordatorios o encuestas |
-| `incident.report` | network; notificaciones | Crear `street_attribute_override` en `PENDING_REVIEW` desde reportes confirmados (seccion 1 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)); avisar a quien reporto cuando cambia el estado |
+| `incident.report` | network; notificaciones | Crear `street_attribute_override` en `PENDING_REVIEW` desde reportes confirmados (seccion 1 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)); avisar a quien reporto |
 
 Hoy ningun modulo tiene asignado el envio de notificaciones; las preferencias estan en `users.notification_preference`.
