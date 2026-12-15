@@ -74,6 +74,29 @@ users ──ProvisionUserUseCase──▶ auth ──guards/decoradores──▶
   pureza del dominio, ningun import a la infraestructura o los puertos de otro modulo, ningun archivo
   suelto en la raiz de un modulo y sufijos de nombre por carpeta.
 
+## Roles del proceso (APP_ROLE)
+
+Decision (dic. 2026): una sola imagen del backend corre en tres roles, elegidos con `APP_ROLE`
+(`src/config/app-role.ts`).
+
+| Rol | HTTP | Consumidores Kafka y tareas programadas | Uso |
+|---|---|---|---|
+| `all` (por defecto) | Todas las rutas | Si | Local, pruebas y `docker compose` por defecto: un solo contenedor |
+| `api` | Todas las rutas | No | Replicas detras del ALB (2 a 4) |
+| `worker` | Solo `/health` | Si | Una replica |
+
+- **Por que separar**: si las replicas del api consumieran, cada cambio del autoescalado
+  rebalancearia el consumer group y pausaria la telemetria, y las tareas programadas correrian una
+  vez por replica. El worker es una sola replica, escala por el lag de Kafka y no compite con la
+  latencia HTTP.
+- **No es otro servicio**: el consumidor sigue siendo un adaptador de entrada del modulo y llama a
+  sus casos de uso en el mismo proceso.
+- **Regla para codigo nuevo**: todo consumidor de Kafka o tarea programada se enciende solo si
+  `runsBackground(rol)`; ver `VehiclePositionConsumer`. Una tarea que no deba solaparse durante el
+  reemplazo del worker toma ademas `pg_try_advisory_lock`.
+- **No correr varias replicas en `all`**: vuelven los rebalanceos y las tareas repetidas. En AWS el
+  rol siempre se fija explicitamente.
+
 ## Compromisos aceptados
 - `@Injectable()`, `@Inject()` y `Logger` de `@nestjs/common` se permiten en `application/` (comodidad de Nest); no se permite nada de persistencia/HTTP/mensajeria.
 - La regla "solo citizen tiene perfil de accesibilidad" usa el rol de la peticion (el cargado desde BD en el guard).

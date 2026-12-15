@@ -2,6 +2,7 @@
 #   docker compose up -d                                         Postgres + Kafka (backend en el host)
 #   docker compose --profile app --profile ingestion up -d       flujo completo: ingesta -> Kafka -> backend
 #   --profile tools                                              Kafka UI en http://localhost:8080
+#   BACKEND_ROLE=api + --profile worker                          api y worker separados, como en AWS
 # Sin `name:` a proposito: se conserva el proyecto (y el volumen pgdata) que ya existia.
 
 x-ingestion: &ingestion
@@ -95,7 +96,10 @@ services:
 
   backend:
     <<: *backend-image
-    environment:
+    environment: &backend-env
+      # all (por defecto) = HTTP + consumidor + tareas en un solo contenedor. Para separar como en AWS:
+      # BACKEND_ROLE=api y --profile worker (ver README, "Roles del proceso").
+      APP_ROLE: ${BACKEND_ROLE:-all}
       PORT: 3000
       DATABASE_URL: postgres://mobi:mobi_dev@postgres:5432/user_incidents
       # Cognito sale del .env de la raiz (compose lo lee para interpolar). Sin el, solo responden
@@ -113,6 +117,31 @@ services:
       CONTRACTS_PROTO_DIR: libs/contracts/proto
     ports:
       - "${BACKEND_PORT:-3000}:3000"
+    volumes:
+      - ./ingestion/data/gtfs:/app/gtfs:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+
+  # --- perfil worker: el mismo backend en rol worker (consumidor + tareas, HTTP solo /health) -----
+  # Usar con BACKEND_ROLE=api en el backend; si ambos quedan en all, los dos consumen.
+
+  backend-worker:
+    <<: *backend-image
+    profiles: [worker]
+    environment:
+      <<: *backend-env
+      APP_ROLE: worker
+    ports:
+      - "${WORKER_PORT:-3001}:3000"
     volumes:
       - ./ingestion/data/gtfs:/app/gtfs:ro
     depends_on:

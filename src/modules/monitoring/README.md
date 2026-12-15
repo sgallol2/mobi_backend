@@ -64,7 +64,8 @@ el puerto `NetworkCatalogPort` y `NetworkModuleCatalogAdapter` llama a
 ## Configuracion
 
 Ver `.env.example`. Sin `KAFKA_BROKERS` el consumidor no arranca y el resto del backend funciona
-igual. Sin `NETWORK_GTFS_DIR` (o el antiguo `MONITORING_GTFS_DIR`) todas las posiciones quedan
+igual. Con `APP_ROLE=api` tampoco: el consumidor corre solo en los roles `all` y `worker`
+(ver `docs/architecture.md`, "Roles del proceso"). Sin `NETWORK_GTFS_DIR` (o el antiguo `MONITORING_GTFS_DIR`) todas las posiciones quedan
 `UNMATCHED` con `NETWORK_UNAVAILABLE`. Los umbrales `MONITORING_*` se validan al arrancar.
 
 ## Pruebas

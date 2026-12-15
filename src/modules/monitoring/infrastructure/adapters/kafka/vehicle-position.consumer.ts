@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Consumer, EachBatchPayload } from 'kafkajs';
+import { parseAppRole, runsBackground } from '../../../../../config/app-role';
 import { createKafkaClient } from '../../../../../shared/infrastructure/adapters/kafka/kafka-client.factory';
 import { ProtoContracts } from '../../../../../shared/infrastructure/adapters/protobuf/proto-contracts';
 import { ProcessVehiclePositionsUseCase } from '../../../application/use-cases/process-vehicle-positions.use-case';
@@ -14,6 +15,7 @@ import { decodeVehiclePosition, InvalidEventError } from '../protobuf/vehicle-po
  *   Si falla, kafkajs reentrega el lote y processed_event descarta lo ya aplicado.
  * - Un mensaje que no cumple el contrato se registra y se salta (no bloquea la particion).
  * - Sin KAFKA_BROKERS el consumidor no arranca (el resto del backend funciona igual).
+ * - Solo arranca con APP_ROLE=all o worker; las replicas api no se unen al consumer group.
  */
 @Injectable()
 export class VehiclePositionConsumer implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -27,6 +29,11 @@ export class VehiclePositionConsumer implements OnApplicationBootstrap, OnApplic
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    const role = parseAppRole(this.config.get('APP_ROLE'));
+    if (!runsBackground(role)) {
+      this.log.log(`APP_ROLE=${role}: el consumidor de telemetria corre en el proceso worker`);
+      return;
+    }
     const kafka = createKafkaClient(this.config);
     if (!kafka) {
       this.log.warn('KAFKA_BROKERS no definido: el consumidor de telemetria no se inicia');
