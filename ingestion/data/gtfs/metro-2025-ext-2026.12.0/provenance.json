@@ -1,0 +1,85 @@
+{
+  "feed_version": {
+    "feed_id": "metro",
+    "version": "metro-2025-ext-2026.12.0",
+    "checksum_sha256": "95f4e1b666e08d59af688977b4c55a03deee46e106b79ce27062634300f6ecc0",
+    "generado_en": "2026-12-16T16:37:58+00:00"
+  },
+  "data_provenance": [
+    {
+      "provenance_id": "a471c4d4-f115-5a31-baee-d7b401d3c0a6",
+      "source_id": "datos_abiertos_metro_gtfs_2025",
+      "source_ref": "ingestion/data/raw/gtfs/metro-medellin-2025-2026-12-16.zip (sha256 c1d8c5addb006b26fff052b42df65b5043939f4fd99f801abcccf9af8c936325)",
+      "data_class": "OFFICIAL",
+      "method": "OFFICIAL_SCHEDULE",
+      "confidence": "MEDIUM",
+      "notes": "GTFS estatico oficial del Metro de Medellin 2025 (Datos Abiertos Metro de Medellin, ArcGIS). Sin licencia asignada: no redistribuir sin permiso."
+    },
+    {
+      "provenance_id": "311495c5-967f-55d7-975e-2636fcebeea3",
+      "source_id": "supuestos_configuracion",
+      "source_ref": "config/metro_2025.json",
+      "data_class": "ASSUMED",
+      "method": "EXPERT_ESTIMATE",
+      "confidence": "MEDIUM",
+      "notes": "El calendario oficial termina el 2025-12-31. Se supone que el Metro mantiene en 2026-2027 los horarios de 2025; los festivos nacionales se calculan con la ley Emiliani y se aplican como en el feed oficial (sin servicio laboral o de sabado, con servicio de domingo-festivo)."
+    }
+  ],
+  "aplica_a": {
+    "a471c4d4-f115-5a31-baee-d7b401d3c0a6": [
+      "route:LA",
+      "route:LB",
+      "route:TA",
+      "route:L1",
+      "route:L2",
+      "route:LO",
+      "route:LJ",
+      "route:LK",
+      "route:LH",
+      "route:LM",
+      "route:LL",
+      "route:LP"
+    ],
+    "311495c5-967f-55d7-975e-2636fcebeea3": [
+      "service:Laboral@20260101-20271231",
+      "service:Sabado@20260101-20271231",
+      "service:Domingo-Festivo@20260101-20271231",
+      "calendar_date:20260101",
+      "calendar_date:20260112",
+      "calendar_date:20260323",
+      "calendar_date:20260402",
+      "calendar_date:20260403",
+      "calendar_date:20260501",
+      "calendar_date:20260518",
+      "calendar_date:20260608",
+      "calendar_date:20260615",
+      "calendar_date:20260629",
+      "calendar_date:20260720",
+      "calendar_date:20260807",
+      "calendar_date:20260817",
+      "calendar_date:20261012",
+      "calendar_date:20261102",
+      "calendar_date:20261116",
+      "calendar_date:20261208",
+      "calendar_date:20261225",
+      "calendar_date:20270101",
+      "calendar_date:20270111",
+      "calendar_date:20270322",
+      "calendar_date:20270325",
+      "calendar_date:20270326",
+      "calendar_date:20270501",
+      "calendar_date:20270510",
+      "calendar_date:20270531",
+      "calendar_date:20270607",
+      "calendar_date:20270705",
+      "calendar_date:20270720",
+      "calendar_date:20270807",
+      "calendar_date:20270816",
+      "calendar_date:20271018",
+      "calendar_date:20271101",
+      "calendar_date:20271115",
+      "calendar_date:20271208",
+      "calendar_date:20271225"
+    ]
+  }
+}

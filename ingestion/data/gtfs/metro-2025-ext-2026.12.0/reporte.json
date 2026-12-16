@@ -1,0 +1,229 @@
+{
+  "fuente": {
+    "gtfs_id": "metro-medellin-2025",
+    "path": "ingestion/data/raw/gtfs/metro-medellin-2025-2026-12-16.zip",
+    "sha256": "c1d8c5addb006b26fff052b42df65b5043939f4fd99f801abcccf9af8c936325"
+  },
+  "calendario_oficial_hasta": "2025-12-31",
+  "extendido_hasta": "2027-12-31",
+  "servicios_extendidos": [
+    "Laboral",
+    "Sabado",
+    "Domingo-Festivo"
+  ],
+  "festivos_agregados": [
+    {
+      "fecha": "2026-01-01",
+      "festivo": "Ano Nuevo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-01-12",
+      "festivo": "Reyes Magos",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-03-23",
+      "festivo": "San Jose",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-04-02",
+      "festivo": "Jueves Santo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-04-03",
+      "festivo": "Viernes Santo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-05-01",
+      "festivo": "Dia del Trabajo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-05-18",
+      "festivo": "Ascension",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-06-08",
+      "festivo": "Corpus Christi",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-06-15",
+      "festivo": "Sagrado Corazon",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-06-29",
+      "festivo": "San Pedro y San Pablo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-07-20",
+      "festivo": "Independencia",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-08-07",
+      "festivo": "Batalla de Boyaca",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-08-17",
+      "festivo": "Asuncion",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-10-12",
+      "festivo": "Dia de la Raza",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-11-02",
+      "festivo": "Todos los Santos",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-11-16",
+      "festivo": "Independencia de Cartagena",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-12-08",
+      "festivo": "Inmaculada Concepcion",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2026-12-25",
+      "festivo": "Navidad",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-01-01",
+      "festivo": "Ano Nuevo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-01-11",
+      "festivo": "Reyes Magos",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-03-22",
+      "festivo": "San Jose",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-03-25",
+      "festivo": "Jueves Santo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-03-26",
+      "festivo": "Viernes Santo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-05-01",
+      "festivo": "Dia del Trabajo",
+      "sin_servicio": "Sabado"
+    },
+    {
+      "fecha": "2027-05-10",
+      "festivo": "Ascension",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-05-31",
+      "festivo": "Corpus Christi",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-06-07",
+      "festivo": "Sagrado Corazon",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-07-05",
+      "festivo": "San Pedro y San Pablo",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-07-20",
+      "festivo": "Independencia",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-08-07",
+      "festivo": "Batalla de Boyaca",
+      "sin_servicio": "Sabado"
+    },
+    {
+      "fecha": "2027-08-16",
+      "festivo": "Asuncion",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-10-18",
+      "festivo": "Dia de la Raza",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-11-01",
+      "festivo": "Todos los Santos",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-11-15",
+      "festivo": "Independencia de Cartagena",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-12-08",
+      "festivo": "Inmaculada Concepcion",
+      "sin_servicio": "Laboral"
+    },
+    {
+      "fecha": "2027-12-25",
+      "festivo": "Navidad",
+      "sin_servicio": "Sabado"
+    }
+  ],
+  "comparacion_festivos_oficiales": {
+    "anios_comparados": [
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "festivos_en_feed": 136,
+    "solo_en_feed": [
+      "2022-03-22",
+      "2024-11-08"
+    ],
+    "solo_calculados": [
+      "2022-03-21"
+    ]
+  },
+  "rutas": 12,
+  "archivos": [
+    "agency.txt",
+    "calendar.txt",
+    "calendar_dates.txt",
+    "feed_info.txt",
+    "routes.txt",
+    "shapes.txt",
+    "stop_times.txt",
+    "stops.txt",
+    "transfers.txt",
+    "trips.txt"
+  ]
+}

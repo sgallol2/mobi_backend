@@ -30,11 +30,24 @@
       "sha256": "1792fef5e4d6a701e5cf8760cef1ec3868813e525d8a372dd85a1a1840f29d43"
     },
     {
-      "id": "metro-tumi",
-      "source": "TUMI DataHub",
-      "date": null,
-      "path": null,
-      "sha256": null
+      "id": "metro-medellin-2025",
+      "source": "Datos Abiertos Metro de Medellin (ArcGIS), item 929fbd2dbfbf493ab44935577e8fbff6",
+      "date": "2026-12-16",
+      "path": "ingestion/data/raw/gtfs/metro-medellin-2025-2026-12-16.zip",
+      "sha256": "c1d8c5addb006b26fff052b42df65b5043939f4fd99f801abcccf9af8c936325"
+    },
+    {
+      "id": "metro-medellin-2024",
+      "source": "Datos Abiertos Metro de Medellin (ArcGIS), item 6480dbd3989d4fa19140129d06af460e",
+      "date": "2026-12-16",
+      "path": "ingestion/data/raw/gtfs/metro-medellin-2024-2026-12-16.zip",
+      "sha256": "f1ca8267f1a82091d6f9d6ca2e4bfff876e9debc5cdf07223517934296ae7b9a"
+    },
+    {
+      "id": "metro-2025-ext-2026.12.0",
+      "derived_from": "metro-medellin-2025",
+      "path": "ingestion/data/gtfs/metro-2025-ext-2026.12.0/gtfs.zip",
+      "sha256": "95f4e1b666e08d59af688977b4c55a03deee46e106b79ce27062634300f6ecc0"
     }
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "_comentario": "Configuracion de derivar_gtfs_metro.py. El feed fuente se toma de infra/otp/versions.json por su id y se verifica su SHA-256. Lo que se cambia queda como ASSUMED en provenance.json.",
+
+  "fuente": {
+    "gtfs_id": "metro-medellin-2025",
+    "source_id": "datos_abiertos_metro_gtfs_2025",
+    "descripcion": "GTFS estatico oficial del Metro de Medellin 2025 (Datos Abiertos Metro de Medellin, ArcGIS). Sin licencia asignada: no redistribuir sin permiso."
+  },
+
+  "feed": {
+    "feed_id": "metro",
+    "version": "metro-2025-ext-2026.12.0",
+    "publisher_name": "MOBI - plataforma de movilidad accesible (derivado del GTFS del Metro de Medellin)",
+    "publisher_url": "https://www.metrodemedellin.gov.co",
+    "lang": "es"
+  },
+
+  "extension_calendario": {
+    "hasta": "2027-12-31",
+    "servicios": {
+      "laboral": "Laboral",
+      "sabado": "Sabado",
+      "festivo": "Domingo-Festivo"
+    },
+    "motivo": "El calendario oficial termina el 2025-12-31. Se supone que el Metro mantiene en 2026-2027 los horarios de 2025; los festivos nacionales se calculan con la ley Emiliani y se aplican como en el feed oficial (sin servicio laboral o de sabado, con servicio de domingo-festivo)."
+  }
+}
