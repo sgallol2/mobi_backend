@@ -8,26 +8,29 @@ que la traduccion funcione: si el normalizador cae, lo recibido espera en Kafka.
 ```
 CSV en S3 Raw ──(preparar)──► zona de trabajo: particiones por hora, ordenadas
                                    │
-receptor de replay (agencia simulada, un tick por minuto) ──► telemetry.raw
-   checkpoint en la zona de trabajo         RawTelemetry, clave = source_id, JSON con reloj simulado
-                                                │
+replay (agencia simulada, un tick por minuto; checkpoint en la zona de trabajo)
+   │ POST /telemetry/v1/positions (API key, Idempotency-Key, reintentos)
+   ▼
+agencias ──► receptor HTTP ──► telemetry.raw
+             202 solo con      RawTelemetry tal cual, clave = source_id
+             Kafka confirmado        │
 normalizador (grupo ingestion-normalizer) ◄─────┘
    registro de fuentes -> decodificador -> calidad -> GTFS -> EventEnvelope{VehiclePosition}
       ├──► telemetry.vehicle-position (clave = vehiculo) ──► Monitoreo
       └──► telemetry.raw.rejected (original + reject_reason)
 ```
 
-Los receptores HTTP (agencias que nos envian) y de consulta (APIs y feeds GTFS-RT) son las
-etapas 2 y 3 del plan, al final de este documento.
+El replay entra por el mismo receptor que una agencia real. El receptor de consulta (APIs y feeds
+GTFS-RT) es la etapa 3 del plan, al final de este documento.
 
 ## Arquitectura hexagonal
 
 | Capa | Modulos | Responsabilidad |
 |---|---|---|
 | Dominio | `domain/telemetry.py`, `quality.py`, `replay_clock.py` | Modelo interno (`TelemetryRecord`), banderas de calidad, depuracion, fuera de orden y reloj de reproduccion |
-| Aplicacion | `application/ports.py`, `prepare.py`, `tick.py`, `normalize.py`, `config.py` | Puertos (`Almacen`, `FuenteTelemetria`, `Publicador`, `CodificadorRecepcion`, `RegistroFuentes`, `Decodificador`, `ReferenciaGtfs`, `CodificadorEventos`) y casos de uso: preparar, tick del replay y normalizar |
-| Infraestructura | `infrastructure/*`, `infrastructure/contracts/` (codigo generado) | CSV de la Secretaria, S3 o disco, `RawTelemetry` (`raw_codec.py`), decodificadores, registro de fuentes JSON, catalogo GTFS (zip), codificador GTFS-RT, consumidor y publicador de Kafka, memoria, JSONL |
-| Entrada (adaptadores primarios) | `infrastructure/entrypoints/cli.py`, `wiring.py` | Procesos `replay` y `normalizar`, y comandos `preparar`, `tick`, `simular` |
+| Aplicacion | `application/ports.py`, `prepare.py`, `tick.py`, `receive.py`, `normalize.py`, `config.py` | Puertos (`Almacen`, `FuenteTelemetria`, `Publicador`, `CodificadorRecepcion`, `SalidaReplay`, `RegistroFuentes`, `Credenciales`, `Limitador`, `RegistroIdempotencia`, `Metricas`, `Decodificador`, `ReferenciaGtfs`, `CodificadorEventos`) y casos de uso: preparar, tick del replay, recibir y normalizar |
+| Infraestructura | `infrastructure/*`, `infrastructure/contracts/` (codigo generado) | CSV de la Secretaria, S3 o disco, `RawTelemetry` (`raw_codec.py`), decodificadores, registro de fuentes y credenciales en JSON, limitador, idempotencia y metricas en memoria, cliente HTTP del replay, catalogo GTFS (zip), codificador GTFS-RT, consumidor y publicador de Kafka, memoria, JSONL |
+| Entrada (adaptadores primarios) | `infrastructure/http_receiver.py` (FastAPI), `entrypoints/cli.py`, `wiring.py` | Procesos `recibir`, `replay` y `normalizar`, y comandos `crear-clave`, `preparar`, `tick`, `simular` |
 
 Una fuente nueva es un receptor (si llega por otro protocolo), un decodificador (si llega en otro
 formato) y una entrada en el registro de fuentes. El resto no cambia.
@@ -54,16 +57,55 @@ formato) y una entrada en el registro de fuentes. El resto no cambia.
 2. Si el atraso supera `max_atraso_min` (p. ej. el laboratorio estuvo apagado), salta hacia
    adelante en lugar de publicar horas de posiciones viejas de golpe, y lo registra.
 3. Lee solo las particiones del tramo y corre los instantes al reloj simulado (el historico queda
-   en `original_event_ts`). Publica cada registro como JSON en un `RawTelemetry`
-   (`receiver_type = REPLAY`, `attributes.replay_run_id`, `raw_id` deterministico).
-4. **Solo si Kafka confirmo el lote completo**, avanza el checkpoint.
+   en `original_event_ts`) y los entrega por la salida configurada:
+   - `--salida http://<receptor>` (Docker y la EC2): como una agencia, en envios de hasta 500
+     registros (`secretaria_json`), con `Idempotency-Key` deterministica (corrida, vuelta y
+     registros) y `X-Replay-Run-Id`. Ante `429`, `503` o un error de red reintenta con espera
+     creciente (respeta `Retry-After`, hasta 5 intentos); un `4xx` definitivo falla el tick.
+   - `--salida kafka | memoria | jsonl:` (pruebas y `simular`): un `RawTelemetry` `REPLAY` por
+     registro directo en `telemetry.raw`.
+4. **Solo si se entrego el lote completo** (Kafka o el receptor confirmaron), avanza el
+   checkpoint. Si el tick falla, el siguiente repite el tramo con las mismas claves: lo ya
+   guardado no se duplica.
+
+**Receptor HTTP** (proceso `recibir`, documentacion interactiva en `/docs`):
+
+| | |
+|---|---|
+| Ruta | `POST /telemetry/v1/positions`; ademas `GET /health` y `GET /metrics` |
+| Credencial | `Authorization: Bearer <api key>` o `X-API-Key`. Por agencia; en `config/credenciales*.json` solo va su SHA-256 (`crear-clave` la genera). El `source_id` sale de la credencial |
+| Cuerpo | Tal cual en `RawTelemetry.payload` (hasta 1 MiB). `Content-Type` segun el formato de la fuente: JSON para `mobi_json_v1` y `secretaria_json`, `application/x-protobuf` para `gtfs_rt` |
+| `202` | Kafka confirmo la escritura (`acks=all`). Cuerpo: `raw_id`, `source_id`, `received_at`; `duplicate: true` si la `Idempotency-Key` ya se habia guardado (24 h, en memoria) |
+| `400` / `401` / `403` / `413` / `415` | Cuerpo vacio o `Idempotency-Key` invalida / sin credencial valida / fuente inactiva o que no envia por HTTP / demasiado grande / tipo no aceptado. No reintentar |
+| `429` | Supero `limite_por_minuto` de la fuente (cubeta de fichas). Reintentar despues de `Retry-After` |
+| `503` | Kafka no confirmo en ~10 s. Reintentar con la misma `Idempotency-Key` despues de `Retry-After` |
+
+El receptor no decodifica ni valida el contenido: un cuerpo bien autenticado pero ilegible se
+acepta y el normalizador lo envia a `telemetry.raw.rejected` (`DECODE_ERROR`). `X-Replay-Run-Id`
+solo se guarda (`attributes.replay_run_id`) si la fuente es `simulada`. El productor vence lo
+que no entrego en 9 s, antes de responder `503`: asi un `503` nunca termina escrito y el
+reintento no lo duplica.
+
+Formato publico recomendado a las agencias (`mobi_json_v1`):
+
+```json
+{"positions": [{"vehicle_id": "6522", "timestamp": "2026-12-16T07:05:00-05:00",
+                "lat": 6.2801, "lon": -75.5512, "plate": "EQR887", "speed_mps": 5.2,
+                "route_code": "041 I", "trip_ref": "despacho-123",
+                "trip_start": "2026-12-16T07:00:00-05:00", "boarded": 1, "alighted": 0,
+                "record_id": "abc-1"}]}
+```
+
+Obligatorios `vehicle_id`, `timestamp` (con zona horaria), `lat` y `lon`. `gtfs_rt` acepta un
+`FeedMessage` con entidades `vehicle` (las demas se ignoran); `start_date`/`start_time` se leen en
+la zona horaria de la fuente.
 
 **Normalizador** (proceso `normalizar`, consumidor de `telemetry.raw`):
 
 1. Busca la fuente en el registro de fuentes (`config/fuentes.local.json`): formato, zona horaria,
    regla de rutas del GTFS, flota accesible y caja de coordenadas validas. El `source_id` sale de
    la recepcion, nunca del contenido.
-2. Decodifica con el decodificador del formato (hoy `secretaria_json`).
+2. Decodifica con el decodificador del formato: `mobi_json_v1`, `gtfs_rt` o `secretaria_json`.
 3. Aplica las reglas de calidad: coordenadas o instantes invalidos van a `telemetry.raw.rejected`
    con el original y su motivo; los repetidos dentro del lote se descartan; lo mas viejo que el
    ultimo instante del vehiculo se marca `OUT_OF_ORDER` (estado en memoria: cada fuente la procesa
@@ -84,7 +126,7 @@ Rechazos posibles: `UNKNOWN_SOURCE`, `INACTIVE_SOURCE`, `UNSUPPORTED_FORMAT`, `D
 | `trip.route_id`, `trip_id`, `direction_id` | Del GTFS: `route_short_name` = codigo de la fuente segun `gtfs_regla_codigo_ruta` (`"041 I"` -> `041` -> `90210`, `90210_CIRCULAR`) |
 | `trip.start_date`, `start_time` | Salida del despacho (en el replay, en reloj simulado): identifica la ejecucion de un viaje por frecuencias |
 | `position`, `timestamp` | Posicion, velocidad (m/s) e instante (en el replay, simulado) |
-| `ingestion.*` | Fuente, modo (`REPLAY` o `LIVE`, segun el receptor), corrida, instante recibido, instante original, version del GTFS, referencias al registro y al despacho, codigo de ruta original, banderas y conteo de pasajeros |
+| `ingestion.*` | Fuente, modo (`REPLAY` si la fuente es `simulada` o llego por el receptor de replay; si no, `LIVE`), corrida, instante recibido, instante original, version del GTFS, referencias al registro y al despacho, codigo de ruta original, banderas y conteo de pasajeros |
 
 Rutas que no existen en el GTFS se publican sin `trip` y con `ROUTE_NOT_IN_GTFS`: Monitoreo
 las vera como `UNMATCHED`.
@@ -116,20 +158,23 @@ ingestion\.venv\Scripts\python -m ingestion simular --config ingestion\config\re
 
 | Comando | Que hace |
 |---|---|
+| `recibir --config <receptor> [--puerto 8081] [--salida kafka]` | Receptor HTTP de las agencias hacia `telemetry.raw` |
+| `crear-clave --source-id <fuente> [--nombre ...]` | API key nueva: la clave (se muestra una vez) y la entrada con su hash para el archivo de credenciales |
 | `preparar --config <replay>` | Particiona el historico en la zona de trabajo |
-| `replay --config <replay> [--cada 60] --salida kafka` | Receptor de replay: un tick cada `--cada` segundos de reloj real hacia `telemetry.raw` |
+| `replay --config <replay> [--cada 60] --salida http://localhost:8081` | Agencia simulada: un tick cada `--cada` segundos de reloj real, por el receptor HTTP (`INGESTION_API_KEY`) o `--salida kafka` directo |
 | `normalizar --config <normalizador> --salida kafka` | Consume `telemetry.raw` y publica en `telemetry.vehicle-position` y `telemetry.raw.rejected` |
 | `tick --config <replay> [--ahora ...]` | Un solo tick |
 | `simular --config <replay> --desde ... --hasta ... [--cada 60]` | Ticks con reloj ficticio, sin esperar |
 
 `--salida` acepta `memoria`, `jsonl:<ruta>` (mensajes decodificados) o `kafka` (requiere
-`KAFKA_BOOTSTRAP=host:9092`). En `tick` y `simular`, `--normalizador <config>` pasa lo que el
+`KAFKA_BOOTSTRAP=host:9092`); en `replay`, `tick` y `simular`, tambien `http(s)://<receptor>` con
+la API key de la fuente en `INGESTION_API_KEY`. En `tick` y `simular`, `--normalizador <config>` pasa lo que el
 replay publicaria en `telemetry.raw` por el normalizador sin Kafka; sin el, la salida recibe
 los `RawTelemetry`.
 
 Con Docker no hace falta el entorno virtual: `npm run docker:full` construye `ingestion/Dockerfile`,
-ejecuta `preparar` una vez y deja `ingestion-replay` e `ingestion-normalizer` corriendo contra el
-Kafka local. Ver la seccion "Entorno local con Docker" del README del backend.
+ejecuta `preparar` una vez y deja `ingestion-receiver` (http://localhost:8081/docs),
+`ingestion-replay` (que envia al receptor) e `ingestion-normalizer` corriendo contra el Kafka local. Ver la seccion "Entorno local con Docker" del README del backend.
 
 Configuracion (`config/`):
 
@@ -137,7 +182,9 @@ Configuracion (`config/`):
 |---|---|
 | `replay_041.local.json` | Receptor de replay: fuente cruda, zona de trabajo, ventana y modo del reloj, topic |
 | `normalizador.local.json` | GTFS, registro de fuentes, topics y grupo de consumidores |
-| `fuentes.local.json` | Registro de fuentes: por `source_id`, formato, zona horaria, regla de rutas, flota accesible y estado |
+| `fuentes.local.json` | Registro de fuentes: por `source_id`, receptor (`HTTP_PUSH`, `PULL`, `REPLAY`), `simulada`, formato, `limite_por_minuto`, zona horaria, regla de rutas, flota accesible y estado |
+| `receptor.local.json` | Receptor HTTP: registro de fuentes, credenciales, topic, tamaño maximo |
+| `credenciales.local.json` | Hashes de las API keys. La unica entrada es la clave de prueba del replay local, que esta en claro en `docker-compose.yml`: solo sirve en local |
 
 Entradas: CSV en `ingestion/data/raw/secretaria/`, placas accesibles en `ingestion/data/raw/flota/`
 y el GTFS en `ingestion/data/gtfs/` (lo genera `ingestion/tools/gtfs_041`). La zona de trabajo
@@ -146,8 +193,9 @@ local es `ingestion/data/trabajo/` (no versionada).
 ## Despliegue
 
 EC2 de ingesta con la misma imagen (`ingestion/Dockerfile`): Terraform sube el codigo y la
-configuracion a S3, la instancia construye la imagen y levanta `ingestion-normalizer` e
-`ingestion-replay` (este ultimo despues de `preparar`). Ver `infra/ingestion/`.
+configuracion a S3, la instancia construye la imagen y levanta `ingestion-receiver`,
+`ingestion-normalizer` e `ingestion-replay` (este ultimo despues de `preparar`, con la API key que
+Terraform genera y guarda en SSM). Ver `infra/ingestion/`.
 
 ## Resultado con datos reales
 
@@ -196,21 +244,38 @@ Verificacion (16 de diciembre de 2026):
   pendiente y el lag volvio a 0.
 - Terraform: `terraform validate` correcto; falta desplegarlo en el Learner Lab.
 
-### Etapa 2. Receptor HTTP (las agencias nos envian datos)
+### Etapa 2. Receptor HTTP (las agencias nos envian datos): hecha
 
-1. Contrato: `POST /telemetry/v1/positions`, formatos aceptados (GTFS-RT, JSON), respuestas `202`
-   (guardado en Kafka), `4xx`, `429` y `503`; la agencia reintenta con espera creciente y envia
-   `Idempotency-Key`.
-2. Autenticacion por agencia (API key u OAuth client credentials); `source_id` sale de la credencial;
-   credenciales en un gestor de secretos.
-3. Servicio pequeño en Python: revisa tamaño y tipo, escribe `RawTelemetry` con `acks=all` y solo
-   entonces responde `202`; limites por agencia y cuota de Kafka por `client.id`.
-4. Decodificadores de esos formatos en el normalizador.
-5. Despliegue opcion A (seccion 5.2 de `docs/eventos-kafka.md`): contenedor en la EC2 de ingesta,
-   regla por host `ingest.<dominio>` en el ALB, security group que solo acepta al ALB; en local,
-   puerto 8081.
-6. Metricas por fuente: recibidos, rechazados, ultima recepcion.
-7. Pruebas: contrato, autenticacion, `503` con Kafka caido y reintento sin duplicados.
+El replay es la primera "agencia": envia por HTTP con su API key, como lo haria una real.
+
+- Contrato `POST /telemetry/v1/positions` (seccion "Receptor HTTP" arriba), con OpenAPI en `/docs`.
+- `application/receive.py` (caso de uso) y `infrastructure/http_receiver.py` (FastAPI + Uvicorn);
+  credenciales por hash (`credentials.py`), limitador, idempotencia y metricas en memoria
+  (`memory_stores.py`).
+- Decodificadores `mobi_json_v1` (formato publico) y `gtfs_rt` (sirve tambien para la etapa 3).
+- Replay con salida HTTP (`infrastructure/http_client.py`): `SalidaReplay` con `SalidaRaw` y
+  `SalidaHttp`.
+- Docker Compose: `ingestion-receiver` (puerto 8081, healthcheck) y el replay enviandole.
+- Terraform: contenedor del receptor en la EC2 de ingesta (red Docker `mobi-ingestion`), API key
+  del replay con `random_password` en SSM `SecureString` (en S3 solo su hash), puerto 8081 cerrado
+  salvo `receiver_ingress_cidrs` / `receiver_ingress_sg_ids`, y `extra_api_keys` para agencias.
+
+Verificacion (16 de diciembre de 2026):
+
+- 53 pruebas de la ingesta: `test_receptor.py` (202, 401, 403, 413, 415, 400, 429, 503 con
+  `Retry-After`, idempotencia, `X-Replay-Run-Id` solo en fuentes simuladas, metricas y OpenAPI),
+  `test_decoders.py` y `test_replay_http.py` (reintentos y punta a punta replay -> HTTP ->
+  normalizador sin Kafka).
+- La comparacion de la etapa 1 sigue en 6.822 de 6.822 identicos.
+- Docker: replay -> receptor -> `telemetry.raw` -> normalizador -> Monitoreo. Con Kafka detenido
+  un minuto, el receptor respondio `503`, el replay reintento y, al volver Kafka, se entrego el
+  tramo pendiente sin duplicados en el normalizador.
+- Terraform: `terraform validate` correcto; falta desplegarlo en el Learner Lab (el proveedor
+  `random` y el parametro SSM no se han probado alli).
+
+Queda para cuando haya una agencia real: TLS y la regla `ingest.<dominio>` en un ALB (hoy no
+existe ninguno en `infra/`), idempotencia y limites compartidos si hay mas de una replica (hoy en
+memoria de un solo proceso), y la cuota de Kafka por `client.id`.
 
 ### Etapa 3. Consultor de APIs y feeds GTFS-RT (pull)
 
@@ -218,8 +283,8 @@ Verificacion (16 de diciembre de 2026):
 2. Consultor por fuente con `ETag`/`If-Modified-Since`, reintentos con espera creciente y respeto
    del limite de la agencia; publica cada respuesta como `RawTelemetry` `PULL`.
 3. Bufer local limitado si Kafka no esta disponible (descarta lo mas viejo).
-4. Decodificador GTFS-RT `VehiclePositions` en el normalizador: divide por vehiculo; las posiciones
-   repetidas entre consultas se descartan por `event_id`.
+4. El decodificador GTFS-RT ya existe (etapa 2); las posiciones repetidas entre consultas se
+   descartan por `event_id`.
 5. Contenedor `ingestion-poller` en la EC2 de ingesta (salida por NAT Gateway).
 6. Prueba con un feed GTFS-RT publico o de prueba; registrar los huecos cuando la API falle.
 
@@ -236,12 +301,13 @@ Verificacion (16 de diciembre de 2026):
   topics o topic aparte para replays).
 - Decidir si el registro de fuentes pasa a una tabla de transport.
 - Opcional: tres brokers o MSK, y el receptor HTTP como servicio propio (opcion C).
+- Credenciales de agencias en un gestor de secretos o en una tabla, en lugar del JSON en S3.
 - Al crecer el volumen: subir particiones cuando el lag crezca; ajustar disco y retencion de Kafka.
 
 ## Pendiente
 
-- Desplegar `infra/ingestion` (EC2 de ingesta) en el Learner Lab y repetir la prueba de punta a
-  punta contra AWS (la local esta en `src/modules/monitoring/README.md`).
+- Desplegar `infra/ingestion` (EC2 de ingesta con el receptor) en el Learner Lab y repetir la
+  prueba de punta a punta contra AWS (la local esta en `src/modules/monitoring/README.md`).
 - Paso 7 de la seccion 6.3: consumidor historico a S3/Parquet.
 - Confirmar con el equipo la extension de `IngestionInfo` (campos 7-11) y la lista de flota
   accesible con el operador.

@@ -87,15 +87,18 @@ class CodificadorRecepcion(Protocol):
 
 @dataclass(frozen=True)
 class FuenteRegistrada:
-    """Entrada del registro de fuentes: como interpretar lo que llega de una agencia."""
+    """Entrada del registro de fuentes: como recibir e interpretar lo que llega de una agencia."""
 
     source_id: str
-    formato: str                         # decodificador, p. ej. "secretaria_json"
+    formato: str                         # decodificador, p. ej. "secretaria_json", "gtfs_rt"
+    receptor: str = TipoReceptor.HTTP_PUSH   # por donde llega (el receptor HTTP lo exige)
     zona_horaria: str = "America/Bogota"
     gtfs_regla_codigo_ruta: str = r"^(\S+)"
     placas_accesibles: frozenset[str] = field(default_factory=frozenset)
     caja_valida: CajaValida = CajaValida()
     activa: bool = True
+    simulada: bool = False               # agencia simulada (replay): sus posiciones salen como REPLAY
+    limite_por_minuto: int = 120         # solicitudes HTTP por minuto
 
 
 class RegistroFuentes(Protocol):
@@ -106,7 +109,10 @@ class Decodificador(Protocol):
     """Traduce el contenido de una recepcion (un formato) a registros internos. El source_id de
     los registros es siempre el de la recepcion. Lanza ValueError si el contenido no se entiende."""
 
-    def decodificar(self, recepcion: Recepcion) -> list[TelemetryRecord]: ...
+    content_types: tuple[str, ...]       # los que acepta el receptor HTTP para este formato
+
+    def decodificar(self, recepcion: Recepcion, fuente: FuenteRegistrada
+                    ) -> list[TelemetryRecord]: ...
 
 
 @dataclass(frozen=True)
@@ -140,3 +146,45 @@ class CodificadorEventos(Protocol):
 
     def codificar(self, registro: TelemetryRecord, ruta: RutaGtfs | None,
                   ctx: ContextoPublicacion) -> Mensaje: ...
+
+
+# --- Receptor HTTP ----------------------------------------------------------------------------
+
+class Credenciales(Protocol):
+    """Credencial (API key) -> source_id. Solo guarda hashes de las claves."""
+
+    def fuente_de(self, credencial: str) -> str | None: ...
+
+
+class Limitador(Protocol):
+    """Limite de solicitudes por fuente. Devuelve 0 si se permite, o los segundos a esperar."""
+
+    def esperar(self, source_id: str, por_minuto: int) -> int: ...
+
+
+class RegistroIdempotencia(Protocol):
+    """Idempotency-Key ya aceptadas (por fuente) y el raw_id con que se guardaron."""
+
+    def buscar(self, source_id: str, clave: str) -> str | None: ...
+    def guardar(self, source_id: str, clave: str, raw_id: str) -> None: ...
+
+
+class Metricas(Protocol):
+    def registrar(self, source_id: str, resultado: str, instante: datetime) -> None: ...
+
+
+# --- Salida del receptor de replay --------------------------------------------------------------
+
+@dataclass(frozen=True)
+class LoteReplay:
+    source_id: str
+    run_id: str
+    ancla: str                # ancla del reloj simulado (identifica la vuelta)
+    ahora: datetime
+
+
+class SalidaReplay(Protocol):
+    """Entrega los registros del tick (ya en reloj simulado): directo a telemetry.raw o por HTTP
+    como una agencia. Lanza si no se entregaron todos: el checkpoint no avanza."""
+
+    def enviar(self, registros: list[TelemetryRecord], lote: LoteReplay) -> None: ...

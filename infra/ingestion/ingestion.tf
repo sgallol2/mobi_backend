@@ -1,6 +1,6 @@
 # EC2 de ingesta (docs/eventos-kafka.md, seccion 5.2, opcion A): contenedores de la ingesta con
-# Docker. Hoy: receptor de replay (agencia simulada) -> telemetry.raw -> normalizador ->
-# telemetry.vehicle-position. Luego, aqui mismo, el receptor HTTP y el consultor (etapas 2 y 3).
+# Docker. Hoy: replay (agencia simulada) -> receptor HTTP -> telemetry.raw -> normalizador ->
+# telemetry.vehicle-position. Luego, aqui mismo, el consultor de feeds (etapa 3).
 #
 # El codigo se sube a S3 (codigo/) y la instancia construye la imagen con ingestion/Dockerfile.
 # Si cambia el codigo o la configuracion, cambia user_data y Terraform reemplaza la instancia
@@ -35,10 +35,82 @@ resource "aws_s3_object" "codigo" {
   source_hash = filemd5(each.value)
 }
 
+# --- Receptor HTTP -----------------------------------------------------------------------------
+
+# API key del replay (la agencia simulada). En S3 solo va su hash; la clave, en SSM cifrada.
+resource "random_password" "replay_api_key" {
+  length  = 43
+  special = false
+}
+
+locals {
+  replay_api_key = "mobi_${random_password.replay_api_key.result}"
+}
+
+resource "aws_ssm_parameter" "replay_api_key" {
+  name        = "/${var.name}/replay-api-key"
+  description = "API key con la que el replay envia al receptor HTTP"
+  type        = "SecureString"
+  value       = local.replay_api_key
+}
+
+# Hashes de las API keys de las agencias. Para una agencia real: python -m ingestion crear-clave
+# y agregar la entrada aqui (o en extra_api_keys).
+resource "aws_s3_object" "credenciales" {
+  bucket       = aws_s3_bucket.ingestion.id
+  key          = "config/credenciales.json"
+  content_type = "application/json"
+  content = jsonencode({
+    claves = concat([{
+      source_id = local.source_id
+      sha256    = sha256(local.replay_api_key)
+      nombre    = "replay (agencia simulada)"
+      activa    = true
+    }], var.extra_api_keys)
+  })
+}
+
+resource "aws_s3_object" "config_receptor" {
+  bucket       = aws_s3_bucket.ingestion.id
+  key          = "config/receptor.json"
+  content_type = "application/json"
+  content = jsonencode({
+    fuentes_uri      = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.fuentes.key}"
+    credenciales_uri = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.credenciales.key}"
+    kafka            = { topic = "telemetry.raw" }
+    max_bytes        = 1048576
+    receiver_id      = "http-ec2"
+  })
+}
+
 resource "aws_security_group" "ingestion" {
   name_prefix = "${var.name}-ec2-"
-  description = "EC2 de ingesta: solo salida (S3 por endpoint, Kafka por IP privada, imagenes)"
+  description = "EC2 de ingesta: salida, y el receptor HTTP solo desde lo que se autorice"
   vpc_id      = data.aws_vpc.default.id
+
+  # Receptor HTTP: cerrado por defecto. Para un ALB, su security group en receiver_ingress_sg_ids;
+  # para pruebas, CIDR en receiver_ingress_cidrs (nunca 0.0.0.0/0 sin TLS delante).
+  dynamic "ingress" {
+    for_each = length(var.receiver_ingress_cidrs) > 0 ? [1] : []
+    content {
+      description = "Receptor HTTP (CIDR autorizados)"
+      from_port   = 8081
+      to_port     = 8081
+      protocol    = "tcp"
+      cidr_blocks = var.receiver_ingress_cidrs
+    }
+  }
+
+  dynamic "ingress" {
+    for_each = length(var.receiver_ingress_sg_ids) > 0 ? [1] : []
+    content {
+      description     = "Receptor HTTP (balanceador)"
+      from_port       = 8081
+      to_port         = 8081
+      protocol        = "tcp"
+      security_groups = var.receiver_ingress_sg_ids
+    }
+  }
 
   egress {
     from_port   = 0
@@ -58,7 +130,7 @@ resource "aws_instance" "ingestion" {
   subnet_id              = data.aws_subnets.default.ids[0]
   vpc_security_group_ids = [aws_security_group.ingestion.id]
   iam_instance_profile   = "LabInstanceProfile" # S3 y SSM; el laboratorio no permite crear roles
-  # IP publica solo para salir a internet (Docker, imagenes); el security group no admite entradas.
+  # IP publica para salir a internet (Docker, imagenes); entradas solo las del security group.
   associate_public_ip_address = true
 
   root_block_device {
@@ -77,11 +149,14 @@ resource "aws_instance" "ingestion" {
     kafka_bootstrap = local.kafka_bootstrap
     config_replay   = local.config_uri
     config_norm     = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.config_normalizador.key}"
+    config_receptor = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.config_receptor.key}"
+    ssm_api_key     = aws_ssm_parameter.replay_api_key.name
     replay_enabled  = var.replay_enabled
     replay_tick_s   = var.replay_tick_s
     # Solo para reemplazar la instancia cuando cambian el codigo o la configuracion.
     version = sha256(join(",", [local.codigo_hash, aws_s3_object.config.etag,
-    aws_s3_object.config_normalizador.etag, aws_s3_object.fuentes.etag]))
+      aws_s3_object.config_normalizador.etag, aws_s3_object.fuentes.etag,
+    aws_s3_object.credenciales.etag, aws_s3_object.config_receptor.etag]))
   })
   user_data_replace_on_change = true
 

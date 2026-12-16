@@ -4,7 +4,10 @@ Registro de fuentes en un archivo JSON (etapa inicial; luego quizas una tabla de
 {
   "fuentes": [
     {"source_id": "secretaria_aranjuez", "formato": "secretaria_json",
-     "receptor": "REPLAY", "zona_horaria": "America/Bogota",
+     "receptor": "HTTP_PUSH",                              (HTTP_PUSH, PULL, STREAM, FILE, REPLAY)
+     "simulada": true,                                     (agencia simulada: posiciones REPLAY)
+     "limite_por_minuto": 120,                             (solicitudes HTTP; opcional)
+     "zona_horaria": "America/Bogota",
      "gtfs_regla_codigo_ruta": "^([0-9]+)",
      "placas_accesibles": ["EQR887"],                      (opcional)
      "placas_accesibles_uri": "../data/raw/flota/placas_accesibles.csv",  (opcional, columna placa)
@@ -21,7 +24,7 @@ import io
 import json
 from collections.abc import Callable
 
-from ..application.ports import FuenteRegistrada
+from ..application.ports import FuenteRegistrada, TipoReceptor
 from ..domain.quality import CajaValida
 
 
@@ -40,11 +43,14 @@ class RegistroFuentesJson:
             self._fuentes[f["source_id"]] = FuenteRegistrada(
                 source_id=f["source_id"],
                 formato=f["formato"],
+                receptor=f.get("receptor", TipoReceptor.HTTP_PUSH),
                 zona_horaria=f.get("zona_horaria", "America/Bogota"),
                 gtfs_regla_codigo_ruta=f.get("gtfs_regla_codigo_ruta", r"^(\S+)"),
                 placas_accesibles=frozenset(placas),
                 caja_valida=CajaValida(**f["caja_valida"]) if f.get("caja_valida") else CajaValida(),
                 activa=bool(f.get("activa", True)),
+                simulada=bool(f.get("simulada", False)),
+                limite_por_minuto=int(f.get("limite_por_minuto", 120)),
             )
 
     def obtener(self, source_id: str) -> FuenteRegistrada | None:

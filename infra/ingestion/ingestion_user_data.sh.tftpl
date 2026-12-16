@@ -1,5 +1,5 @@
 #!/bin/bash
-# EC2 de ingesta: construye la imagen desde S3 y levanta replay y normalizador.
+# EC2 de ingesta: construye la imagen desde S3 y levanta receptor HTTP, normalizador y replay.
 # version: ${version}
 exec > /var/log/ingestion-setup.log 2>&1
 set -euxo pipefail
@@ -17,16 +17,34 @@ docker build -f /opt/mobi/ingestion/Dockerfile -t mobi-ingestion /opt/mobi
 
 ENV_COMUNES="-e AWS_DEFAULT_REGION=${region} -e KAFKA_BOOTSTRAP=${kafka_bootstrap}"
 LOGS="--log-driver json-file --log-opt max-size=20m --log-opt max-file=3"
+docker network create mobi-ingestion
+
+# Receptor HTTP de las agencias (puerto 8081; el security group decide quien llega).
+docker run -d --name ingestion-receiver --network mobi-ingestion --restart unless-stopped \
+  -p 8081:8081 $ENV_COMUNES $LOGS \
+  mobi-ingestion recibir --config ${config_receptor} --puerto 8081
+for i in $(seq 1 60); do
+  docker exec ingestion-receiver python -c \
+    "import urllib.request; urllib.request.urlopen('http://localhost:8081/health', timeout=3)" && break
+  sleep 2
+done
 
 # Normalizador: siempre arriba. Si no puede publicar, termina sin confirmar y Docker lo reinicia.
 docker run -d --name ingestion-normalizer --restart unless-stopped $ENV_COMUNES $LOGS \
   mobi-ingestion normalizar --config ${config_norm} --salida kafka
 
 %{ if replay_enabled ~}
-# Replay: prepara el historico en S3 (trabajo/) y publica un tick por intervalo en telemetry.raw.
+# Replay (agencia simulada): prepara el historico en S3 (trabajo/) y envia un tick por intervalo
+# al receptor HTTP, con la API key guardada en SSM.
 docker run --rm $ENV_COMUNES mobi-ingestion preparar --config ${config_replay}
-docker run -d --name ingestion-replay --restart unless-stopped $ENV_COMUNES $LOGS \
-  mobi-ingestion replay --config ${config_replay} --salida kafka --cada ${replay_tick_s}
+set +x  # no escribir la clave en el log
+API_KEY=$(docker run --rm -e AWS_DEFAULT_REGION=${region} amazon/aws-cli ssm get-parameter \
+  --name ${ssm_api_key} --with-decryption --query Parameter.Value --output text)
+docker run -d --name ingestion-replay --network mobi-ingestion --restart unless-stopped \
+  -e INGESTION_API_KEY="$API_KEY" $ENV_COMUNES $LOGS \
+  mobi-ingestion replay --config ${config_replay} --salida http://ingestion-receiver:8081 \
+  --cada ${replay_tick_s}
+set -x
 %{ endif ~}
 
 echo "INGESTION_SETUP_DONE"

@@ -68,3 +68,26 @@ variable "force_destroy_bucket" {
   type    = bool
   default = true
 }
+
+# Receptor HTTP (puerto 8081): quien puede llegar. Vacios por defecto: solo el replay, dentro de
+# la instancia. Para un ALB, su security group; CIDR solo para pruebas puntuales.
+variable "receiver_ingress_cidrs" {
+  type    = list(string)
+  default = []
+}
+
+variable "receiver_ingress_sg_ids" {
+  type    = list(string)
+  default = []
+}
+
+# API keys de agencias reales (solo hashes): python -m ingestion crear-clave --source-id ...
+variable "extra_api_keys" {
+  type = list(object({
+    source_id = string
+    sha256    = string
+    nombre    = string
+    activa    = bool
+  }))
+  default = []
+}

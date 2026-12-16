@@ -94,7 +94,7 @@ class Normalizador:
                 self._rechazar(res, rec, Motivo.FORMATO_NO_SOPORTADO, fuente.formato)
                 continue
             try:
-                registros = decodificador.decodificar(rec)
+                registros = decodificador.decodificar(rec, fuente)
             except (ValueError, KeyError, TypeError) as e:
                 self._rechazar(res, rec, Motivo.NO_DECODIFICABLE, str(e)[:200])
                 continue
@@ -118,7 +118,10 @@ class Normalizador:
 
             referencia = self._referencia_para(fuente)
             ctx = ContextoPublicacion(
-                source_mode="REPLAY" if rec.receiver_type == TipoReceptor.REPLAY else "LIVE",
+                # Agencia simulada (registro) o receptor de replay: REPLAY. El modo nunca sale
+                # del contenido.
+                source_mode=("REPLAY" if fuente.simulada or rec.receiver_type == TipoReceptor.REPLAY
+                             else "LIVE"),
                 replay_run_id=rec.attributes.get("replay_run_id", ""),
                 trace_id=rec.request_id or rec.raw_id,
                 ingest_ts=rec.received_at,

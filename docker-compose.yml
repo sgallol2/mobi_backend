@@ -1,6 +1,6 @@
 # Entorno local (ver README, "Entorno local con Docker").
 #   docker compose up -d                                         Postgres + Kafka (backend en el host)
-#   docker compose --profile app --profile ingestion up -d       flujo completo: replay -> raw -> normalizador -> backend
+#   docker compose --profile app --profile ingestion up -d       flujo completo: replay -> receptor -> raw -> normalizador -> backend
 #   --profile tools                                              Kafka UI en http://localhost:8080
 #   BACKEND_ROLE=api + --profile worker                          api y worker separados, como en AWS
 # Sin `name:` a proposito: se conserva el proyecto (y el volumen pgdata) que ya existia.
@@ -161,7 +161,7 @@ services:
       retries: 10
       start_period: 20s
 
-  # --- perfil ingestion: receptor de replay -> telemetry.raw -> normalizador -> vehicle-position ----
+  # --- perfil ingestion: replay -> receptor HTTP -> telemetry.raw -> normalizador -> vehicle-position
   # Los mismos contenedores que en la EC2 de ingesta (infra/ingestion).
 
   ingestion-prepare:
@@ -169,18 +169,39 @@ services:
     command: ["preparar", "--config", "ingestion/config/replay_041.local.json"]
     restart: "no"
 
-  # Agencia simulada: reproduce el historico con reloj simulado y publica en telemetry.raw.
-  ingestion-replay:
+  # Receptor HTTP de las agencias: POST /telemetry/v1/positions; documentacion en
+  # http://localhost:8081/docs. Responde 202 solo cuando Kafka confirmo la escritura.
+  ingestion-receiver:
     <<: *ingestion
     environment:
       KAFKA_BOOTSTRAP: kafka:29092
-    command: ["replay", "--config", "ingestion/config/replay_041.local.json", "--salida", "kafka",
-              "--cada", "${INGESTION_TICK_S:-60}"]
+    command: ["recibir", "--config", "ingestion/config/receptor.local.json", "--puerto", "8081"]
+    ports:
+      - "${RECEIVER_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Agencia simulada: reproduce el historico con reloj simulado y lo envia por HTTP al receptor,
+  # como una agencia real. La API key es de prueba, solo para desarrollo local (su hash esta en
+  # ingestion/config/credenciales.local.json).
+  ingestion-replay:
+    <<: *ingestion
+    environment:
+      INGESTION_API_KEY: ${INGESTION_API_KEY:-mobi_iCW1tyU8xmZBTiII6_feafIQQSGxurKYIatMj7OXz-c}
+    command: ["replay", "--config", "ingestion/config/replay_041.local.json",
+              "--salida", "http://ingestion-receiver:8081", "--cada", "${INGESTION_TICK_S:-60}"]
     depends_on:
       ingestion-prepare:
         condition: service_completed_successfully
-      kafka-init:
-        condition: service_completed_successfully
+      ingestion-receiver:
+        condition: service_healthy
     restart: unless-stopped
 
   # Consume telemetry.raw (grupo ingestion-normalizer) y publica en telemetry.vehicle-position y

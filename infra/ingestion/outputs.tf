@@ -25,7 +25,22 @@ output "kafka_tunnel_command" {
 }
 
 # Abre una sesion en la EC2 de ingesta; dentro: sudo docker logs -f ingestion-normalizer
-# (o ingestion-replay) y sudo tail /var/log/ingestion-setup.log
+# (o ingestion-receiver, ingestion-replay) y sudo tail /var/log/ingestion-setup.log
 output "ingestion_session_command" {
   value = "aws ssm start-session --target ${aws_instance.ingestion.id}"
+}
+
+# Dentro de la VPC (o desde lo autorizado en el security group).
+output "receiver_url_vpc" {
+  value = "http://${aws_instance.ingestion.private_ip}:8081"
+}
+
+# Probar el receptor desde un equipo local: abrir el tunel y usar http://localhost:18081/docs
+output "receiver_tunnel_command" {
+  value = "aws ssm start-session --target ${aws_instance.ingestion.id} --document-name AWS-StartPortForwardingSession --parameters portNumber=8081,localPortNumber=18081"
+}
+
+output "replay_api_key_parameter" {
+  description = "Parametro SSM con la API key del replay (aws ssm get-parameter --with-decryption)"
+  value       = aws_ssm_parameter.replay_api_key.name
 }

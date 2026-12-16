@@ -1,0 +1,10 @@
+{
+  "claves": [
+    {
+      "source_id": "secretaria_aranjuez",
+      "sha256": "ab8e646ca1d0e6e102054dde7b3251c820d18ee0c812fb06f8bbe01e75dedc40",
+      "nombre": "replay local (docker-compose.yml, solo para desarrollo)",
+      "activa": true
+    }
+  ]
+}

@@ -5,8 +5,9 @@
 S3 (bucket)      │                                                                   │
  raw/ config/ ◄──┼── endpoint gateway S3 ──┐                                         │
  codigo/         │                         │                                         │
- trabajo/        │   EC2 de ingesta (Docker)                                         │
-                 │    ingestion-replay ───────── 9092 ──► EC2 Kafka (KRaft)          │
+ trabajo/        │   EC2 de ingesta (Docker, red mobi-ingestion)                     │
+SSM Parameter ───┼──► ingestion-replay ── HTTP ──┐                                   │
+ replay-api-key  │    ingestion-receiver :8081 ◄─┘ ── 9092 ──► EC2 Kafka (KRaft)     │
                  │    ingestion-normalizer ◄──── 9092 ──┤  telemetry.raw             │
                  │                         ──── 9092 ──►│  telemetry.raw.rejected    │
                  │                                      │  telemetry.vehicle-position│
@@ -17,11 +18,12 @@ S3 (bucket)      │                                                            
 
 | Recurso | Para que |
 |---|---|
-| `aws_s3_bucket.ingestion` | `raw/` (CSV de la Secretaria, GTFS, placas accesibles; fuente de verdad), `config/` (replay, normalizador, registro de fuentes), `codigo/` (lo que necesita la imagen), `trabajo/` (particiones por hora y checkpoint del replay) |
-| `aws_instance.ingestion` | EC2 de ingesta (opcion A de `docs/eventos-kafka.md`, seccion 5.2): construye `ingestion/Dockerfile` y levanta `ingestion-normalizer` y, si `replay_enabled`, `preparar` + `ingestion-replay`. Aqui iran el receptor HTTP y el consultor (etapas 2 y 3) |
+| `aws_s3_bucket.ingestion` | `raw/` (CSV de la Secretaria, GTFS, placas accesibles; fuente de verdad), `config/` (replay, receptor, credenciales con hashes, normalizador, registro de fuentes), `codigo/` (lo que necesita la imagen), `trabajo/` (particiones por hora y checkpoint del replay) |
+| `aws_instance.ingestion` | EC2 de ingesta (opcion A de `docs/eventos-kafka.md`, seccion 5.2): construye `ingestion/Dockerfile` y levanta `ingestion-receiver` (puerto 8081), `ingestion-normalizer` y, si `replay_enabled`, `preparar` + `ingestion-replay`, que envia al receptor. Aqui ira el consultor (etapa 3) |
+| `random_password.replay_api_key`, `aws_ssm_parameter.replay_api_key` | API key del replay, en SSM `SecureString`; en S3 (`config/credenciales.json`) solo va su SHA-256 |
 | `aws_instance.kafka` | Kafka de un nodo en Docker (`apache/kafka`, sin ZooKeeper); crea los tres topics de telemetria |
 | `aws_vpc_endpoint.s3` | Las EC2 llegan a S3 sin NAT Gateway (el NAT costaria ~32 USD/mes) |
-| Security groups | Kafka solo acepta 9092 desde la EC2 de ingesta; ninguna acepta entradas desde internet |
+| Security groups | Kafka solo acepta 9092 desde la EC2 de ingesta. El 8081 del receptor esta cerrado salvo `receiver_ingress_cidrs` o `receiver_ingress_sg_ids` (vacios por defecto) |
 
 Pensado para **AWS Academy Learner Lab** (como `infra/` e `infra/cognito`): las dos EC2 usan
 `LabInstanceProfile` (S3 y SSM), porque el laboratorio no permite crear roles. Los contenedores
@@ -57,6 +59,7 @@ fallan; el siguiente tick retoma desde el checkpoint.
 rem Sesion en la EC2 de ingesta (sin SSH; comando completo en ingestion_session_command)
 aws ssm start-session --target <ingestion_instance_id>
 sudo tail /var/log/ingestion-setup.log
+sudo docker logs -f ingestion-receiver
 sudo docker logs -f ingestion-replay
 sudo docker logs -f ingestion-normalizer
 
@@ -64,6 +67,19 @@ rem Estado de Kafka
 aws ssm start-session --target <kafka_instance_id>
 sudo tail /var/log/kafka-setup.log
 ```
+
+### Receptor HTTP desde un equipo local
+
+```cmd
+rem Tunel (comando completo en receiver_tunnel_command); luego http://localhost:18081/docs
+aws ssm start-session --target <ingestion_instance_id> --document-name AWS-StartPortForwardingSession --parameters portNumber=8081,localPortNumber=18081
+curl http://localhost:18081/metrics
+```
+
+Para una agencia real: `python -m ingestion crear-clave --source-id <fuente>` (desde la raiz del
+backend), entregarle la clave por un canal seguro, agregar su fuente al registro
+(`aws_s3_object.fuentes` en `main.tf`, `receptor = "HTTP_PUSH"`) y la entrada con el hash en
+`extra_api_keys`. Mientras no haya ALB con TLS, el 8081 solo debe abrirse a CIDR concretos de prueba.
 
 ### Monitoreo local consumiendo del Kafka en AWS
 
@@ -104,6 +120,12 @@ terraform destroy
 - **Kafka en EC2 de un nodo**: suficiente para la prueba de concepto, sin replicacion ni
   autenticacion (solo accesible dentro de la VPC). Amazon MSK es la alternativa administrada, con
   un costo mucho mayor.
+- **Receptor sin ALB ni TLS**: hoy solo lo usa el replay, dentro de la instancia. El ALB con
+  ACM y la regla `ingest.<dominio>` (seccion 5.2 de `docs/eventos-kafka.md`) se agregan cuando
+  haya una agencia real; entonces su security group va en `receiver_ingress_sg_ids`.
+- **API key en el estado de Terraform**: `random_password` guarda la clave en el estado (cifrado en
+  el bucket de estado). Es la del replay; las de agencias solo entran como hash.
+- **Proveedor `random` y SSM** agregados en la etapa 2; no probados todavia en el Learner Lab.
 - **Un solo replay y un solo normalizador**: si un tick se repite (reinicio antes de guardar el
   checkpoint), el normalizador produce los mismos `event_id` y Monitoreo descarta el duplicado.
 - **La imagen se construye en la instancia** (sin ECR): mas lento al arrancar, pero sin otro

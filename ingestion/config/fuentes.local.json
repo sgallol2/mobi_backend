@@ -2,8 +2,10 @@
   "fuentes": [
     {
       "source_id": "secretaria_aranjuez",
-      "receptor": "REPLAY",
+      "receptor": "HTTP_PUSH",
+      "simulada": true,
       "formato": "secretaria_json",
+      "limite_por_minuto": 120,
       "zona_horaria": "America/Bogota",
       "gtfs_regla_codigo_ruta": "^([0-9]+)",
       "placas_accesibles_uri": "../data/raw/flota/placas_accesibles.csv",

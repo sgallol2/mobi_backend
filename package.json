@@ -15,7 +15,7 @@
     "admin:promote": "ts-node scripts/promote-admin.ts",
     "docker:infra": "docker compose up -d",
     "docker:full": "docker compose --profile app --profile ingestion up -d --build",
-    "docker:logs": "docker compose --profile app --profile ingestion logs -f backend ingestion-replay ingestion-normalizer",
+    "docker:logs": "docker compose --profile app --profile ingestion logs -f backend ingestion-receiver ingestion-replay ingestion-normalizer",
     "docker:down": "docker compose --profile app --profile ingestion --profile worker --profile tools down"
   },
   "dependencies": {

@@ -1,7 +1,6 @@
 {
   "source_id": "secretaria_aranjuez",
   "zona_horaria": "America/Bogota",
-  "formato": "secretaria_json",
   "fuente": {
     "tipo": "secretaria_csv",
     "pasajeros": "../data/raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv",

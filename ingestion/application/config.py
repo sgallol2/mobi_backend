@@ -38,8 +38,7 @@ class Config:
     fuente: dict                     # tipo + ubicaciones de la fuente cruda
     trabajo_uri: str                 # zona de trabajo: particiones del replay y checkpoints
     replay: ConfigReplay
-    topic: str = "telemetry.raw"
-    formato: str = "secretaria_json"  # formato del contenido que publica (registro de fuentes)
+    topic: str = "telemetry.raw"     # salida directa a Kafka (sin receptor HTTP)
     rutas: tuple[str, ...] | None = None    # filtro de rutas de la fuente; None = todas
     base_dir: str = "."
 
@@ -69,7 +68,6 @@ def cargar_config(texto: str, base_dir: str = ".") -> Config:
             repetir=bool(r.get("repetir", True)),
         ),
         topic=d.get("kafka", {}).get("topic", "telemetry.raw"),
-        formato=d.get("formato", "secretaria_json"),
         rutas=tuple(d["fuente"]["rutas"]) if d["fuente"].get("rutas") else None,
         base_dir=base_dir,
     )
@@ -99,5 +97,30 @@ def cargar_config_normalizador(texto: str, base_dir: str = ".") -> ConfigNormali
         topic_salida=k.get("topic_salida", "telemetry.vehicle-position"),
         topic_rechazos=k.get("topic_rechazos", "telemetry.raw.rejected"),
         grupo=k.get("grupo", "ingestion-normalizer"),
+        base_dir=base_dir,
+    )
+
+
+@dataclass(frozen=True)
+class ConfigReceptor:
+    fuentes_uri: str                 # registro de fuentes (JSON)
+    credenciales_uri: str            # hashes de las API keys (JSON)
+    topic: str = "telemetry.raw"
+    max_bytes: int = 1_048_576
+    receiver_id: str = ""            # vacio: el nombre del host
+    base_dir: str = "."
+
+    def resolver(self, uri: str) -> str:
+        return resolver_uri(self.base_dir, uri)
+
+
+def cargar_config_receptor(texto: str, base_dir: str = ".") -> ConfigReceptor:
+    d = json.loads(texto)
+    return ConfigReceptor(
+        fuentes_uri=d["fuentes_uri"],
+        credenciales_uri=d["credenciales_uri"],
+        topic=d.get("kafka", {}).get("topic", "telemetry.raw"),
+        max_bytes=int(d.get("max_bytes", 1_048_576)),
+        receiver_id=d.get("receiver_id", ""),
         base_dir=base_dir,
     )

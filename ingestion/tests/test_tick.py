@@ -11,7 +11,7 @@ import pytest
 from conftest import A1, A3
 
 from ingestion.application.prepare import preparar
-from ingestion.application.tick import ejecutar_tick
+from ingestion.application.tick import SalidaRaw, ejecutar_tick
 from ingestion.infrastructure.contracts import envelope, gtfs_rt, raw
 from ingestion.infrastructure.entrypoints.wiring import fuente
 from ingestion.infrastructure.publishers import PublicadorMemoria
@@ -36,7 +36,7 @@ def flujo(entorno):
         manifest = preparar(fuente(cfg), trabajo, cfg.source_id, cfg.zona)
 
         def tick(ahora, pub):
-            return ejecutar_tick(cfg, trabajo, CodificadorRaw(), pub, ahora)
+            return ejecutar_tick(cfg, trabajo, SalidaRaw(CodificadorRaw(), pub), ahora)
 
         return cfg, trabajo, manifest, tick
     return hacer

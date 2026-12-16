@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from ingestion.application.prepare import preparar
-from ingestion.application.tick import ejecutar_tick
+from ingestion.application.tick import SalidaRaw, ejecutar_tick
 from ingestion.infrastructure.contracts import envelope
 from ingestion.infrastructure.entrypoints.wiring import fuente
 from ingestion.infrastructure.raw_codec import CodificadorRaw
@@ -64,7 +64,7 @@ def test_preparar_y_tick_sobre_s3(entorno, cadena):
 
     pub, salida = cadena()
     ahora = datetime(2026, 12, 9, 7, 5, tzinfo=ZoneInfo("America/Bogota")).astimezone(timezone.utc)
-    r = ejecutar_tick(cfg, trabajo, CodificadorRaw(), pub, ahora)
+    r = ejecutar_tick(cfg, trabajo, SalidaRaw(CodificadorRaw(), pub), ahora)
     assert r["publicados"] == 4  # a telemetry.raw, con el repetido de la fuente
     assert trabajo.leer("replay/prueba/corridas/r1/checkpoint.json") is not None
     assert len(salida.mensajes) == 3  # el normalizador descarta el repetido

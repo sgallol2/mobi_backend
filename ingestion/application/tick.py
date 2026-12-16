@@ -4,9 +4,11 @@ p. ej. cada minuto).
 
 1. Calcula hasta donde de la fuente se debe haber publicado "ahora" (reloj de replay).
 2. Lee de la zona de trabajo los registros entre el checkpoint y ese punto.
-3. Corre sus instantes al reloj simulado (el original queda en original_event_ts) y publica cada
-   registro como JSON en telemetry.raw (RawTelemetry REPLAY, clave = source_id).
-4. Solo si Kafka confirmo el lote completo, avanza el checkpoint.
+3. Corre sus instantes al reloj simulado (el original queda en original_event_ts) y los entrega
+   por la salida configurada:
+   - SalidaRaw: cada registro como JSON en telemetry.raw (RawTelemetry REPLAY, clave source_id);
+   - SalidaHttp (infraestructura): por el receptor HTTP, como cualquier agencia.
+4. Solo si se entrego el lote completo, avanza el checkpoint.
 
 No valida, no empareja con el GTFS ni codifica GTFS-RT: eso lo hace el normalizador, igual que
 con cualquier agencia. Si el tick falla despues de publicar parte del lote, el siguiente reintenta
@@ -24,7 +26,8 @@ from datetime import datetime, timedelta, timezone
 from ..domain.replay_clock import RelojReplay, tramo_a_publicar
 from ..domain.telemetry import TelemetryRecord
 from .config import Config
-from .ports import Almacen, CodificadorRecepcion, Publicador, Recepcion, TipoReceptor
+from .ports import (Almacen, CodificadorRecepcion, LoteReplay, Publicador, Recepcion, SalidaReplay,
+                    TipoReceptor)
 from .prepare import leer_particion, prefijo_replay, ruta_particion
 
 UN_MICRO = timedelta(microseconds=1)
@@ -68,26 +71,40 @@ def a_reloj_simulado(r: TelemetryRecord, reloj: RelojReplay) -> TelemetryRecord:
         original_event_ts=r.event_ts)
 
 
-def recepcion_replay(cfg: Config, r: TelemetryRecord, reloj: RelojReplay,
-                     ahora: datetime) -> Recepcion:
-    simulado = a_reloj_simulado(r, reloj)
-    return Recepcion(
-        # Deterministico: un reintento del mismo tramo produce el mismo raw_id.
-        raw_id=str(uuid.uuid5(NS_RAW, "|".join([
-            cfg.replay.run_id, reloj.ancla_simulada.isoformat(), r.source_record_ref]))),
-        source_id=cfg.source_id,
-        receiver_type=TipoReceptor.REPLAY,
-        receiver_id=f"replay:{cfg.replay.run_id}",
-        received_at=ahora,
-        content_type=CONTENT_TYPE_JSON,
-        payload=json.dumps(simulado.a_dict(), ensure_ascii=False).encode("utf-8"),
-        request_id=f"{cfg.replay.run_id}:{ahora.isoformat(timespec='seconds')}",
-        attributes={"replay_run_id": cfg.replay.run_id, "formato": cfg.formato},
-    )
+def cuerpo_json(registros: list[TelemetryRecord]) -> bytes:
+    """Formato secretaria_json: lo que la agencia simulada envia."""
+    datos = [r.a_dict() for r in registros]
+    return json.dumps(datos[0] if len(datos) == 1 else datos, ensure_ascii=False).encode("utf-8")
 
 
-def ejecutar_tick(cfg: Config, trabajo: Almacen, codificador: CodificadorRecepcion,
-                  publicador: Publicador, ahora: datetime | None = None) -> dict:
+class SalidaRaw:
+    """El replay escribe directo en telemetry.raw, un RawTelemetry REPLAY por registro."""
+
+    def __init__(self, codificador: CodificadorRecepcion, publicador: Publicador,
+                 topic: str = "telemetry.raw"):
+        self._codificador = codificador
+        self.publicador = publicador   # publico: el proceso lo cierra al terminar
+        self._topic = topic
+
+    def enviar(self, registros: list[TelemetryRecord], lote: LoteReplay) -> None:
+        mensajes = [self._codificador.codificar(Recepcion(
+            # Deterministico: un reintento del mismo tramo produce el mismo raw_id.
+            raw_id=str(uuid.uuid5(NS_RAW, "|".join([lote.run_id, lote.ancla, r.source_record_ref]))),
+            source_id=lote.source_id,
+            receiver_type=TipoReceptor.REPLAY,
+            receiver_id=f"replay:{lote.run_id}",
+            received_at=lote.ahora,
+            content_type=CONTENT_TYPE_JSON,
+            payload=cuerpo_json([r]),
+            request_id=f"{lote.run_id}:{lote.ahora.isoformat(timespec='seconds')}",
+            attributes={"replay_run_id": lote.run_id},
+        ), self._topic) for r in registros]
+        if mensajes:
+            self.publicador.publicar(mensajes)
+
+
+def ejecutar_tick(cfg: Config, trabajo: Almacen, salida: SalidaReplay,
+                  ahora: datetime | None = None) -> dict:
     ahora = ahora or datetime.now(timezone.utc)
     if trabajo.leer(f"{prefijo_replay(cfg.source_id)}/manifest.json") is None:
         raise RuntimeError(f"La fuente {cfg.source_id} no esta preparada: ejecute 'preparar'")
@@ -124,14 +141,14 @@ def ejecutar_tick(cfg: Config, trabajo: Almacen, codificador: CodificadorRecepci
             hora += timedelta(hours=1)
         registros.sort(key=lambda r: (r.event_ts, r.vehicle_key, r.source_record_ref))
 
-        mensajes = [codificador.codificar(recepcion_replay(cfg, r, reloj, ahora), cfg.topic)
-                    for r in registros]
-        if mensajes:
-            publicador.publicar(mensajes)  # si falla, el checkpoint no avanza
+        simulados = [a_reloj_simulado(r, reloj) for r in registros]
+        if simulados:  # si falla, el checkpoint no avanza
+            salida.enviar(simulados, LoteReplay(cfg.source_id, cfg.replay.run_id,
+                                                reloj.ancla_simulada.isoformat(), ahora))
 
-        ckpt["publicados_total"] += len(mensajes)
+        ckpt["publicados_total"] += len(simulados)
         resumen.update(
-            publicados=len(mensajes), vehiculos=len({r.vehicle_key for r in registros}),
+            publicados=len(simulados), vehiculos=len({r.vehicle_key for r in registros}),
             simulado_desde=reloj.a_simulado(desde).isoformat(),
             simulado_hasta=reloj.a_simulado(hasta).isoformat())
 

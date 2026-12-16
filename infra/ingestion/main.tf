@@ -107,8 +107,10 @@ resource "aws_s3_object" "fuentes" {
   content = jsonencode({
     fuentes = [{
       source_id              = local.source_id
-      receptor               = "REPLAY"
+      receptor               = "HTTP_PUSH" # el replay envia por el receptor HTTP
+      simulada               = true        # source_mode REPLAY y se acepta X-Replay-Run-Id
       formato                = "secretaria_json"
+      limite_por_minuto      = 120
       zona_horaria           = "America/Bogota"
       gtfs_regla_codigo_ruta = "^([0-9]+)"
       placas_accesibles_uri  = "s3://${aws_s3_bucket.ingestion.id}/raw/flota/placas_accesibles.csv"

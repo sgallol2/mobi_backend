@@ -9,15 +9,20 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ...application.config import (Config, ConfigNormalizador, cargar_config,
-                                   cargar_config_normalizador, resolver_uri)
+from ...application.config import (Config, ConfigNormalizador, ConfigReceptor, cargar_config,
+                                   cargar_config_normalizador, cargar_config_receptor,
+                                   resolver_uri)
 from ...application.normalize import Normalizador, ResultadoLote
 from ...application.ports import FuenteRegistrada, Mensaje, Recepcion
 from ...application.prepare import preparar
-from ...application.tick import ejecutar_tick
-from ..decoders import decodificadores
+from ...application.receive import Receptor
+from ...application.tick import SalidaRaw, ejecutar_tick
+from ..credentials import CredencialesJson
+from ..decoders import content_types_por_formato, decodificadores
 from ..gtfs_reference import ReferenciaGtfsZip
 from ..gtfs_rt_encoder import CodificadorGtfsRt
+from ..http_client import SalidaHttp
+from ..memory_stores import IdempotenciaMemoria, LimitadorCubeta, MetricasMemoria
 from ..publishers import PublicadorJsonl, PublicadorKafka, PublicadorMemoria
 from ..raw_codec import CodificadorRaw
 from ..secretaria_csv import FuenteSecretariaCsv
@@ -67,9 +72,23 @@ def correr_preparar(cfg: Config) -> dict:
                     cfg.zona)
 
 
-def correr_tick(cfg: Config, pub, ahora=None) -> dict:
-    return ejecutar_tick(cfg, abrir_almacen(cfg.resolver(cfg.trabajo_uri)), CodificadorRaw(),
-                         pub, ahora)
+def salida_replay(cfg: Config, destino: str):
+    """http(s)://receptor -> por el receptor HTTP (API key en INGESTION_API_KEY), como una
+    agencia; kafka | memoria | jsonl:<ruta> -> directo a telemetry.raw."""
+    if destino.startswith(("http://", "https://")):
+        clave = os.environ.get("INGESTION_API_KEY")
+        if not clave:
+            raise RuntimeError("Defina INGESTION_API_KEY (API key de la fuente en el receptor)")
+        return SalidaHttp(destino, clave)
+    return SalidaRaw(CodificadorRaw(), publicador(destino, client_id="mobi-ingestion-replay"),
+                     cfg.topic)
+
+
+def correr_tick(cfg: Config, salida, ahora=None) -> dict:
+    """`salida`: una SalidaReplay o un Publicador (se escribe directo en telemetry.raw)."""
+    if not hasattr(salida, "enviar"):
+        salida = SalidaRaw(CodificadorRaw(), salida, cfg.topic)
+    return ejecutar_tick(cfg, abrir_almacen(cfg.resolver(cfg.trabajo_uri)), salida, ahora)
 
 
 def bucle_replay(cfg: Config, pub, cada_s: float) -> None:
@@ -91,12 +110,15 @@ def cargar_normalizador(uri_config: str) -> ConfigNormalizador:
                                       base_dir=_base(uri_config))
 
 
-def armar_normalizador(cfg: ConfigNormalizador) -> Normalizador:
-    uri_fuentes = cfg.resolver(cfg.fuentes_uri)
-    base_fuentes = _base(uri_fuentes)
-    registro = RegistroFuentesJson(  # rutas relativas: contra la carpeta del registro
+def cargar_registro(uri_fuentes: str) -> RegistroFuentesJson:
+    base = _base(uri_fuentes)
+    return RegistroFuentesJson(  # rutas relativas: contra la carpeta del registro
         leer_objeto(uri_fuentes).decode("utf-8"),
-        leer=lambda uri: leer_objeto(resolver_uri(base_fuentes, uri)))
+        leer=lambda uri: leer_objeto(resolver_uri(base, uri)))
+
+
+def armar_normalizador(cfg: ConfigNormalizador) -> Normalizador:
+    registro = cargar_registro(cfg.resolver(cfg.fuentes_uri))
     gtfs = leer_objeto(cfg.resolver(cfg.gtfs_uri))
     referencias: dict[str, ReferenciaGtfsZip] = {}
 
@@ -167,3 +189,39 @@ class PublicadorNormalizando:
     def publicar(self, mensajes: list[Mensaje]) -> None:
         self.ultimo = procesar_lote(self.normalizador, [(m.clave, m.valor) for m in mensajes],
                                     self.destino)
+
+
+# --- Receptor HTTP ----------------------------------------------------------------------------
+
+def cargar_receptor(uri_config: str) -> ConfigReceptor:
+    return cargar_config_receptor(leer_objeto(uri_config).decode("utf-8"),
+                                  base_dir=_base(uri_config))
+
+
+def publicador_receptor(destino: str):
+    """Kafka con tiempos cortos: si no confirma en ~10 s, la agencia recibe 503 y reintenta.
+    delivery_timeout_ms < esperar_s: lo que recibio 503 ya vencio en el productor y no se entrega
+    despues (si no, el reintento de la agencia lo duplicaria en telemetry.raw)."""
+    if destino != "kafka":
+        return publicador(destino)
+    bootstrap = os.environ.get("KAFKA_BOOTSTRAP")
+    if not bootstrap:
+        raise RuntimeError("Defina KAFKA_BOOTSTRAP (host:puerto del broker)")
+    return PublicadorKafka(bootstrap, client_id="mobi-ingestion-receiver", esperar_s=10,
+                           vaciar=False, linger_ms=5, request_timeout_ms=5000,
+                           delivery_timeout_ms=9000, max_block_ms=5000)
+
+
+def armar_receptor(cfg: ConfigReceptor, pub) -> tuple[Receptor, MetricasMemoria]:
+    import socket
+
+    metricas = MetricasMemoria()
+    receptor = Receptor(
+        credenciales=CredencialesJson(leer_objeto(cfg.resolver(cfg.credenciales_uri)).decode("utf-8")),
+        registro=cargar_registro(cfg.resolver(cfg.fuentes_uri)),
+        content_types_por_formato=content_types_por_formato(),
+        codificador=CodificadorRaw(), publicador=pub, limitador=LimitadorCubeta(),
+        idempotencia=IdempotenciaMemoria(), metricas=metricas,
+        receiver_id=cfg.receiver_id or f"http:{socket.gethostname()}",
+        topic=cfg.topic, max_bytes=cfg.max_bytes)
+    return receptor, metricas

@@ -35,28 +35,30 @@ Kafka ni Python. Los servicios opcionales van en perfiles:
 | Comando | Que levanta |
 |---|---|
 | `npm run docker:infra` (`docker compose up -d`) | Postgres + Kafka (topics `telemetry.raw`, `telemetry.raw.rejected` y `telemetry.vehicle-position`, 3 particiones). El backend corre en el host con `npm run start:dev` y `KAFKA_BROKERS=localhost:9092` |
-| `npm run docker:full` | Lo anterior + `migrate` + `backend` (perfil `app`) + `ingestion-prepare`, `ingestion-replay` e `ingestion-normalizer` (perfil `ingestion`) |
+| `npm run docker:full` | Lo anterior + `migrate` + `backend` (perfil `app`) + `ingestion-prepare`, `ingestion-receiver`, `ingestion-replay` e `ingestion-normalizer` (perfil `ingestion`) |
 | `docker compose --profile tools up -d kafka-ui` | Kafka UI en http://localhost:8080 (topics, mensajes, lag) |
 | `BACKEND_ROLE=api docker compose --profile app --profile worker up -d` | `backend` en rol `api` y `backend-worker` (puerto 3001, solo `/health`) consumiendo, separados como en AWS. En PowerShell: `$env:BACKEND_ROLE="api"` antes del comando |
 | `npm run docker:logs` / `npm run docker:down` | Logs del backend y la ingesta / detener todo (los volumenes se conservan) |
 
 ```
 ingestion-prepare ──► volumen ingestion-trabajo (particiones por hora, checkpoints)
-ingestion-replay ──tick cada 60 s──► kafka:29092 telemetry.raw
-                                         │
-ingestion-normalizer ◄───────────────────┘ ──► telemetry.vehicle-position (y telemetry.raw.rejected)
+ingestion-replay ──tick cada 60 s, POST──► ingestion-receiver :8081 ──► kafka:29092 telemetry.raw
+                                                                                │
+ingestion-normalizer ◄──────────────────────────────────────────────────────────┘ ──► telemetry.vehicle-position (y telemetry.raw.rejected)
                                                     │
 backend (MonitoringModule) ◄────────────────────────┘ ──► postgres transport_monitoring.vehicle_state
 http://localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
 ```
 
-- **Ingesta**: los mismos contenedores que la EC2 de ingesta de `infra/ingestion`: el receptor de
-  replay (agencia simulada) y el normalizador, con la imagen de `ingestion/Dockerfile`. Usa
-  `ingestion/config/replay_041.local.json`, `normalizador.local.json` y `fuentes.local.json`; `ingestion/data/raw` y `ingestion/data/gtfs`
+- **Ingesta**: los mismos contenedores que la EC2 de ingesta de `infra/ingestion`: el receptor HTTP
+  (documentacion en http://localhost:8081/docs, puerto `RECEIVER_PORT`), el replay (agencia
+  simulada que le envia con una API key de prueba, solo local) y el normalizador, con la imagen de
+  `ingestion/Dockerfile`. Usa `ingestion/config/replay_041.local.json`, `receptor.local.json`,
+  `credenciales.local.json`, `normalizador.local.json` y `fuentes.local.json`; `ingestion/data/raw` y `ingestion/data/gtfs`
   se montan en solo lectura (los CSV crudos no estan versionados: deben existir en el host).
   `INGESTION_TICK_S` cambia el intervalo. Un replay puntual:
   `docker compose run --rm ingestion-replay simular --config ingestion/config/replay_041.local.json --desde 2026-12-09T13:45:00-05:00 --hasta 2026-12-09T14:16:00-05:00 --salida kafka`
-  (publica en `telemetry.raw`; el normalizador lo traduce).
+  (publica directo en `telemetry.raw`, sin el receptor; el normalizador lo traduce).
 - **Backend**: toma `COGNITO_*` del `.env` de la raiz; sin el, solo responden las rutas publicas
   (`/health` y el feed). Compose fija `DATABASE_URL`, `KAFKA_BROKERS` y `NETWORK_GTFS_DIR` para la red
   interna. Corre en el puerto `BACKEND_PORT` (3000 por defecto): no lo levante a la vez que
@@ -144,7 +146,7 @@ src/shared/                 DomainError + filtro HTTP, geometria, cargador de .p
 src/database/migrations/    esquema (synchronize apagado)
 infra/otp/                  OTP (EC2); config/ del motor y versions.json (versiones fijadas de OTP, OSM, DEM y GTFS)
 infra/cognito/              user pool y app client
-infra/ingestion/            S3 + EC2 de ingesta (replay y normalizador) + Kafka en EC2
+infra/ingestion/            S3 + EC2 de ingesta (receptor HTTP, replay y normalizador) + Kafka en EC2
 ingestion/tools/routing_data/  descarga y verificacion de OSM, DEM y GTFS contra versions.json
 ingestion/tools/gtfs_metro/    GTFS del Metro con calendario extendido (feed derivado)
 poc/routing/                pruebas T1-T14 del motor de rutas y Google (desechable)

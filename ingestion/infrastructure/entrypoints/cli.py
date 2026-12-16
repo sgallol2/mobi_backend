@@ -1,9 +1,15 @@
 """
-CLI de la ingesta (desde la raiz del backend). Salida: kafka | memoria | jsonl:<ruta>.
+CLI de la ingesta (desde la raiz del backend). Salida: kafka | memoria | jsonl:<ruta>, y en el
+replay tambien http(s)://<receptor> (API key en INGESTION_API_KEY).
 
+  python -m ingestion recibir    --config ingestion/config/receptor.local.json [--puerto 8081]
+        receptor HTTP: POST /telemetry/v1/positions -> telemetry.raw (KAFKA_BOOTSTRAP)
+  python -m ingestion crear-clave --source-id secretaria_aranjuez [--nombre "..."]
+        API key nueva para una agencia: la clave va a la agencia; la entrada, al archivo de
+        credenciales
   python -m ingestion preparar   --config ingestion/config/replay_041.local.json
-  python -m ingestion replay     --config ... [--cada 60] [--salida kafka]
-        receptor de replay: un tick por minuto de reloj real hacia telemetry.raw
+  python -m ingestion replay     --config ... [--cada 60] [--salida http://localhost:8081]
+        receptor de replay (agencia simulada): un tick por intervalo de reloj real
   python -m ingestion normalizar --config ingestion/config/normalizador.local.json [--salida kafka]
         consume telemetry.raw (KAFKA_BOOTSTRAP) y publica en telemetry.vehicle-position
   python -m ingestion tick       --config ... [--ahora 2026-12-09T07:30:00-05:00] [--salida ...]
@@ -25,8 +31,10 @@ import signal
 import sys
 from datetime import datetime, timedelta, timezone
 
-from .wiring import (PublicadorNormalizando, armar_normalizador, bucle_normalizar, bucle_replay,
-                     cargar, cargar_normalizador, correr_preparar, correr_tick, publicador)
+from ..credentials import nueva_clave
+from .wiring import (PublicadorNormalizando, armar_normalizador, armar_receptor, bucle_normalizar,
+                     bucle_replay, cargar, cargar_normalizador, cargar_receptor, correr_preparar,
+                     correr_tick, publicador, publicador_receptor, salida_replay)
 
 
 def _instante(texto: str | None) -> datetime | None:
@@ -40,7 +48,7 @@ def _instante(texto: str | None) -> datetime | None:
 
 def _cerrar(pub) -> None:
     """Cierra el productor de Kafka con limite de tiempo (al salir, entrega lo pendiente)."""
-    if hasattr(pub, "cerrar"):
+    if pub is not None and hasattr(pub, "cerrar"):
         pub.cerrar()
         logging.info("productor cerrado")
 
@@ -52,11 +60,18 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     ap = argparse.ArgumentParser(prog="ingestion")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for nombre in ("preparar", "replay", "normalizar", "tick", "simular"):
+    clave = sub.add_parser("crear-clave")
+    clave.add_argument("--source-id", required=True)
+    clave.add_argument("--nombre", default="")
+    for nombre in ("recibir", "preparar", "replay", "normalizar", "tick", "simular"):
         p = sub.add_parser(nombre)
         p.add_argument("--config", required=True)
-        if nombre != "preparar":
-            p.add_argument("--salida", default="memoria", help="kafka | memoria | jsonl:<ruta>")
+        if nombre == "recibir":
+            p.add_argument("--puerto", type=int, default=8081)
+            p.add_argument("--salida", default="kafka", help="kafka | memoria | jsonl:<ruta>")
+        elif nombre != "preparar":
+            p.add_argument("--salida", default="memoria",
+                           help="kafka | memoria | jsonl:<ruta> | http(s)://<receptor> (replay)")
         if nombre in ("tick", "simular"):
             p.add_argument("--normalizador", help="config del normalizador: normaliza sin Kafka")
         if nombre == "tick":
@@ -67,6 +82,28 @@ def main(argv=None):
             p.add_argument("--desde", required=True)
             p.add_argument("--hasta", required=True)
     a = ap.parse_args(argv)
+
+    if a.cmd == "crear-clave":
+        texto, sha = nueva_clave()
+        print(f"Clave para la agencia (se muestra una sola vez):\n  {texto}\n")
+        print("Entrada para el archivo de credenciales:")
+        print(json.dumps({"source_id": a.source_id, "sha256": sha, "nombre": a.nombre,
+                          "activa": True}, ensure_ascii=False))
+        return
+
+    if a.cmd == "recibir":
+        import uvicorn
+
+        from ..http_receiver import crear_app
+
+        pub = publicador_receptor(a.salida)
+        receptor, metricas = armar_receptor(cargar_receptor(a.config), pub)
+        try:
+            uvicorn.run(crear_app(receptor, metricas), host="0.0.0.0", port=a.puerto,
+                        proxy_headers=True, log_level="info")
+        finally:
+            _cerrar(pub)
+        return
 
     if a.cmd == "normalizar":
         pub = publicador(a.salida, client_id="mobi-ingestion-normalizer")
@@ -84,13 +121,20 @@ def main(argv=None):
         print(f"Particiones: {len(m['particiones'])}")
         return
 
-    pub = publicador(a.salida, client_id="mobi-ingestion-replay")
     if a.cmd == "replay":
+        salida = salida_replay(cfg, a.salida)
         try:
-            bucle_replay(cfg, pub, a.cada)
+            bucle_replay(cfg, salida, a.cada)
         finally:
-            _cerrar(pub)
+            _cerrar(getattr(salida, "publicador", None))
         return
+
+    if a.salida.startswith(("http://", "https://")):
+        if a.normalizador:
+            raise SystemExit("--normalizador solo con salida directa (kafka, memoria o jsonl)")
+        pub = salida_replay(cfg, a.salida)
+    else:
+        pub = publicador(a.salida, client_id="mobi-ingestion-replay")
 
     norm = None
     if a.normalizador:

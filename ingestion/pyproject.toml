@@ -8,10 +8,12 @@ dependencies = [
   "kafka-python>=2.1",
   "tzdata",
   "boto3",
+  "fastapi",
+  "uvicorn",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "grpcio-tools"]
+dev = ["pytest", "grpcio-tools", "httpx2"]
 
 [tool.pytest.ini_options]
 pythonpath = [".."]  # el paquete es la carpeta ingestion/
