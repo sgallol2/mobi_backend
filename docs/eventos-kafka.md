@@ -76,7 +76,7 @@ import "gtfs-realtime.proto";
 enum SourceMode {
   SOURCE_MODE_UNSPECIFIED = 0;
   LIVE = 1;       // fuente en vivo
-  RECEIVER_TYPE_REPLAY = 2;     // historicos con reloj simulado
+  REPLAY = 2;     // historicos con reloj simulado (agencia simulada o receptor de replay)
   SIMULATED = 3;  // datos sinteticos
 }
 
@@ -120,7 +120,7 @@ message PassengerCounts {  // sensor de puertas; sujeto a errores
 Reglas:
 
 - **Solo cambios compatibles:** no se reutilizan numeros de campo; `schema_version` sube si cambia el significado.
-- **`event_id`:** en telemetria lo deriva el normalizador de `source_id`, vehiculo y `event_ts`, para que reintentos y copias den el mismo id (hoy el replay usa corrida, ancla del reloj y `source_record_ref`). En eventos de dominio es el `outbox_id`. Los consumidores descartan duplicados por este campo.
+- **`event_id`:** en telemetria lo deriva el normalizador de `source_id`, vehiculo y `event_ts`, para que reintentos y copias den el mismo id: `uuid5(vehicle_key|event_ts en UTC)`, igual para todas las fuentes. En el replay, `event_ts` es el instante simulado, asi que cada vuelta diaria tiene ids nuevos. En eventos de dominio es el `outbox_id`. Los consumidores descartan duplicados por este campo.
 - **`event_type`:** en telemetria repite el topic; en dominio es el tipo concreto (`ALERT_ACTIVATED`, `REPORT_STATUS_CHANGED`...).
 - **`ingestion`:** solo en telemetria.
 - **Clave de particion:** no va en el sobre; es la clave del mensaje Kafka (`vehicle_key` en telemetria, `aggregate_id` en dominio).
@@ -151,7 +151,7 @@ enum ReceiverType {
   RECEIVER_TYPE_PULL = 2;       // consultamos su API o feed
   RECEIVER_TYPE_STREAM = 3;     // WebSocket o SSE
   RECEIVER_TYPE_FILE = 4;       // archivos en S3 o SFTP
-  RECEIVER_TYPE_REPLAY = 5;     // historicos (CSV del piloto)
+  RECEIVER_TYPE_REPLAY = 5;     // replay escribiendo directo en Kafka (simular, pruebas); en Docker y AWS envia por HTTP_PUSH
 }
 ```
 
@@ -161,7 +161,7 @@ La clave es `source_id` (o `source_id:vehiculo` si una fuente grande lo expone s
 
 | Topic | Payload | `event_type` | Productor | Consumidores por Kafka | Por puerto | Clave | Estado |
 |---|---|---|---|---|---|---|---|
-| `telemetry.raw` | `RawTelemetry` | - | Receptores (hoy, el de replay) | Normalizador; lake-sink (original a S3 Raw) | - | `source_id` | Implementado |
+| `telemetry.raw` | `RawTelemetry` | - | Receptores (hoy, el HTTP; el replay envia por el) | Normalizador; lake-sink (original a S3 Raw) | - | `source_id` | Implementado |
 | `telemetry.raw.rejected` | `RawTelemetry` + `reject_reason` | - | Normalizador (no decodificable o invalido) | lake-sink (cuarentena en S3 Raw) | - | `source_id` | Implementado (sin lake-sink) |
 | `telemetry.vehicle-position` | `VehiclePosition` + `IngestionInfo` | el topic | Normalizador | monitoring (`vehicle_state`); lake-sink (`vehicle_position`) | - | `vehicle_key` | Implementado |
 | `telemetry.trip-update` | `TripUpdate` + `IngestionInfo` | el topic | Ninguno en el piloto (fuente externa o modelo, seccion 4 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)) | monitoring (`trip_update`, `stop_time_update`); lake-sink | - | Por definir | Se crea cuando haya productor |
@@ -175,7 +175,7 @@ monitoring consume telemetria por Kafka porque su productor esta fuera del monol
 
 Objetivo: recibir telemetria en tiempo real de las agencias sin perder datos cuando una pieza falla o se despliega, y sin que el backend dependa del formato de cada agencia.
 
-Hoy la ingesta (`ingestion/`, Python) es un solo proceso que lee el CSV, valida, empareja con el GTFS, convierte a GTFS-RT y publica. Si un paso falla no se recibe nada; con el CSV no se pierde informacion (el archivo sigue en S3), pero con una fuente en vivo si. Por eso se divide en dos piezas separadas por Kafka:
+La ingesta (`ingestion/`, Python) empezo como un solo proceso que leia el CSV, validaba, emparejaba con el GTFS, convertia a GTFS-RT y publicaba. Si un paso fallaba no se recibia nada; con el CSV no se pierde informacion (el archivo sigue en S3), pero con una fuente en vivo si. Por eso se dividio en dos piezas separadas por Kafka (etapas 1 y 2, seccion 5.5):
 
 ```mermaid
 flowchart LR
@@ -205,12 +205,13 @@ flowchart LR
 
 - **Receptor:** uno por protocolo. Autentica, identifica la fuente y escribe lo recibido en `telemetry.raw` sin interpretarlo. Casi sin logica, admite replicas, y es lo unico que debe estar arriba para no perder datos.
 - **Normalizador:** consumidor de `telemetry.raw` que reutiliza la ingesta actual: decodificador por formato (GTFS-RT, JSON, CSV) a `TelemetryRecord`, reglas de calidad, emparejamiento con el GTFS y codificador a `EventEnvelope`. Confirma su posicion en `telemetry.raw` solo despues de publicar. Si falla, lo recibido espera en Kafka; si traduce mal, se corrige y se reprocesa desde el original.
-- **Registro de fuentes:** por agencia, `source_id`, tipo de receptor, formato, referencia a credenciales (gestor de secretos), frecuencia de consulta y estado. Hoy es un JSON de la ingesta (`ingestion/config/fuentes.local.json`); por decidir si pasa a una tabla de transport (que ya tiene `vehicle_identifier` y `source_route_mapping`).
-- **Replay del CSV:** pasa a ser un receptor `REPLAY`, para que el piloto pruebe el mismo camino que las agencias.
+- **Registro de fuentes:** por agencia, `source_id`, tipo de receptor (`HTTP_PUSH`, `PULL`, `REPLAY`), si es `simulada`, formato, limite de solicitudes por minuto, zona horaria, regla para emparejar rutas con el GTFS, flota accesible y estado. Hoy es un JSON de la ingesta (`ingestion/config/fuentes.local.json`; en AWS, `config/fuentes.json` en S3); por decidir si pasa a una tabla de transport (que ya tiene `vehicle_identifier` y `source_route_mapping`).
+- **Credenciales:** una API key por agencia; solo se guarda su SHA-256 (`config/credenciales*.json`). Pasan a un gestor de secretos o a una tabla cuando haya agencias reales.
+- **Agencia simulada (replay del CSV):** envia por el receptor HTTP con su propia API key, como una agencia real, para que el piloto pruebe el mismo camino (seccion 5.6).
 
 ### 5.2 Donde corren los receptores
 
-**Replay, consultor (pull) y cliente de stream** solo hacen conexiones de salida: corren en la EC2 de ingesta (hoy de simulacion), en subred privada, junto al normalizador, y salen a internet por el NAT Gateway. En Docker Compose son contenedores de la misma imagen: `ingestion-replay`, `ingestion-poller` (cuando exista) e `ingestion-normalizer`.
+**Replay, consultor (pull) y cliente de stream** solo hacen conexiones de salida: corren en la EC2 de ingesta (hoy de simulacion), en subred privada, junto al normalizador, y salen a internet por el NAT Gateway. En Docker Compose son contenedores de la misma imagen: `ingestion-replay`, `ingestion-poller` (cuando exista) e `ingestion-normalizer`. El replay se comporta como una agencia: envia al receptor HTTP con su API key.
 
 **El receptor HTTP** debe ser accesible desde internet:
 
@@ -229,6 +230,8 @@ Reutiliza el ALB con una regla por host y un grupo de destino propio; solo acept
 | **D. API Gateway + Lambda en la VPC** | Alta, administrada | Pago por solicitud | Sin servidores, pero con arranques en frio y otro modelo de despliegue |
 
 **Etapa inicial: opcion A.** Con un solo broker, Kafka ya es el punto unico de falla: un receptor en dos zonas no mejora la disponibilidad real, y los reintentos de las agencias cubren una caida corta de la EC2. **Evolucion:** al pasar a varios brokers o MSK (seccion 5.4), mover a C (o B como paso intermedio). **En local:** un servicio mas de `docker-compose.yml`, con su puerto (p. ej. `8081`).
+
+**Implementado (etapa 2):** contenedor `ingestion-receiver` en la EC2 de ingesta y en Compose (puerto `8081`). Como aun no hay ALB, el security group cierra el `8081` salvo los CIDR o security groups que se autoricen (`receiver_ingress_cidrs`, `receiver_ingress_sg_ids`); TLS y la regla por host llegan con el ALB.
 
 ### 5.3 Comportamiento por tipo de fuente
 
@@ -254,9 +257,43 @@ En la etapa inicial hay un solo broker. Si no esta disponible, el receptor HTTP 
 ### 5.5 Etapas de implementacion
 
 1. **Base comun:** `RawTelemetry`, `telemetry.raw`, normalizador (reutilizando `ingestion/`) y replay publicando en `telemetry.raw`. Hecha; detalle y verificacion en [ingestion/README.md](../ingestion/README.md).
-2. **Receptor HTTP.**
+2. **Receptor HTTP** (`POST /telemetry/v1/positions`, formatos `mobi_json_v1` y `gtfs_rt`), con el replay como primera agencia. Hecho; resumen en la seccion 5.6, contrato y verificacion en [ingestion/README.md](../ingestion/README.md).
 3. **Consultor de APIs y feeds GTFS-RT.**
 4. **Cliente de stream,** solo si una agencia lo exige.
+
+### 5.6 Receptor HTTP y agencia simulada (etapa 2)
+
+**Contrato del receptor** (detalle, ejemplos y verificacion en [ingestion/README.md](../ingestion/README.md); documentacion interactiva en `/docs` del receptor):
+
+| | |
+|---|---|
+| Ruta | `POST /telemetry/v1/positions`; ademas `GET /health` y `GET /metrics` (por fuente: aceptados, rechazados, ultima recepcion) |
+| Credencial | `Authorization: Bearer <api key>` o `X-API-Key`; el `source_id` sale de ella |
+| Cuerpo | Hasta 1 MiB, guardado tal cual en `RawTelemetry.payload`. `Content-Type` segun el formato de la fuente en el registro |
+| Formatos | `mobi_json_v1` (JSON publico propuesto a las agencias: `vehicle_id`, `timestamp` con zona, `lat`, `lon` y opcionales de placa, velocidad, ruta, despacho y pasajeros), `gtfs_rt` (`FeedMessage` con `VehiclePosition`) y `secretaria_json` (solo la agencia simulada) |
+| `202` | Kafka confirmo (`acks=all`); cuerpo con `raw_id`. Si la `Idempotency-Key` ya se guardo, `202` con `duplicate: true` y no se escribe de nuevo |
+| `4xx` | `400`, `401`, `403` (fuente inactiva o que no envia por HTTP), `413`, `415`: no reintentar |
+| `429` / `503` | Limite por minuto superado / Kafka no confirmo en ~10 s. Reintentar con la misma `Idempotency-Key` despues de `Retry-After` |
+
+El receptor no interpreta el contenido: un cuerpo ilegible se acepta y el normalizador lo envia a `telemetry.raw.rejected`. El productor descarta lo que no entrego en 9 s, antes de responder `503`, para que un `503` nunca quede escrito y el reintento no lo duplique (se observo al probar con Kafka detenido).
+
+**Que envia la agencia simulada.** Reproduce el historico de la Secretaria de Movilidad de una empresa (Transportes Aranjuez Santa Cruz; `PASAJEROS` y `RECORRIDOS`, 16 a 27 de marzo de 2026: 246.048 pings, 112 vehiculos, 7 codigos de ruta). **No se limita a la 041**: por defecto reproduce un dia completo con todas sus rutas (`fuente.rutas = null`). El nombre `replay_041` viene de que la 041 es la unica ruta con GTFS (construido con `ingestion/tools/gtfs_041`).
+
+| Dia reproducido (por defecto, 19 de marzo) | |
+|---|---|
+| Pings | 22.858 de 101 vehiculos, de 03:45 a 22:44 hora local |
+| Rutas | `041 I` 7.051 (31 %), `042` 4.083, `024` 4.008, `023` 3.974, `022` 3.742 |
+| En Monitoreo | La `041 I` se empareja con el GTFS (`route_id 90210`, viaje `90210_CIRCULAR`); las demas salen con `ROUTE_NOT_IN_GTFS` y Monitoreo las ve como `UNMATCHED` |
+| Volumen | Una solicitud por tick (60 s) con los pings de ese minuto: mediana 22, maximo 47. Tras un atraso (laboratorio apagado) envia hasta 10 minutos de golpe, en bloques de hasta 500 |
+
+Cada ping lleva: vehiculo (`idvehiculo`), placa, instante, latitud y longitud, velocidad (m/s), codigo de ruta (`041 I`), despacho y su hora de salida, personas que suben y bajan, y la referencia del registro (`<nombrearchivo>#<consecutivo>`). La 041 alterna de variante por dia (`041 D` los pares, `041 I` los impares); `replay.inicio`/`fin` eligen el dia y `fuente.rutas` puede filtrar rutas (p. ej. `["041 I"]`).
+
+**Que replica y que no.** La traduccion del CSV (union de pings y despachos, hora de Medellin a UTC, coma decimal, km/h a m/s) ocurre en `preparar`, del lado de la agencia: la agencia simulada se comporta como una agencia que ya exporta JSON. Desde ahi el camino es el de una agencia real: API key, `Idempotency-Key`, reintentos, receptor, `telemetry.raw`, normalizador (decodificador, calidad, GTFS) y Monitoreo. Diferencias:
+
+- **Reloj:** los instantes se corren a la fecha de hoy conservando la hora del dia (`alineado`), para que coincidan con el horario del GTFS; el original va en `original_event_ts`. Cada dia la reproduccion empieza de nuevo.
+- **Marcada como simulada:** la fuente tiene `simulada: true`, asi que sus posiciones salen con `source_mode = REPLAY` y el receptor guarda `X-Replay-Run-Id` (de otra fuente lo ignora).
+- **Formato propio:** usa `secretaria_json` (los campos del modelo interno). `mobi_json_v1` y `gtfs_rt` solo estan cubiertos por pruebas hasta que una agencia real los use.
+- **Sin internet:** en AWS el replay llega al receptor por la red Docker de la misma EC2; el puerto 8081 esta cerrado hasta que haya un ALB con TLS (seccion 5.2).
 
 ## 6. Granularidad y particiones de la telemetria
 
