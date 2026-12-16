@@ -270,6 +270,36 @@ En la etapa inicial hay un solo broker. Si no esta disponible, el receptor HTTP 
 
 **Disco y retencion:** con mensajes de ~300 bytes, 20 GB y 72 h se llenan desde ~250 mensajes por segundo (unos 5.000 buses cada 20 s). Como lo recibido queda en S3, la retencion solo debe cubrir una caida del normalizador o de lake-sink: puede bajar a 24 h o crecer el disco. El cuello de botella probable son los upserts de monitoring en PostgreSQL; el lag de su grupo indica cuando escalar.
 
+**Clave de `telemetry.raw`:** con `source_id`, todo lo de una agencia cae en una particion y lo procesa una sola instancia del normalizador, aunque haya mas replicas. Es el limite real de escala de la ingesta. Cuando una agencia lo requiera, el receptor usa `source_id:vehiculo` si lo conoce sin interpretar el contenido (seccion 3.2); el orden por vehiculo y la marca de fuera de orden siguen siendo correctos.
+
+### 6.1 Capacidad del normalizador: Spark descartado
+
+Medicion (16 de diciembre de 2026, un nucleo, lotes de 500, sin red): **~13.700 mensajes/s** decodificando, validando, emparejando con el GTFS y codificando. Con Kafka real sera algo menos.
+
+| Escenario | Mensajes/s |
+|---|---|
+| Piloto (112 buses, uno cada ~30 s) | ~4 |
+| 2.000 buses cada 10 s | ~200 |
+| 6.000 buses cada 10 s (Valle de Aburra, estimado) | ~600 |
+| 6.000 buses cada segundo | ~6.000 |
+
+**No se usa Spark (Structured Streaming) para el normalizador:**
+
+- La carga es una traduccion por mensaje con poco estado (ultimo instante por vehiculo). Spark se justifica con agregaciones, cruces o ventanas sobre volumenes grandes.
+- Procesa en microlotes (cientos de milisegundos a segundos); el consumidor actual tarda milisegundos y monitoring necesita posiciones frescas.
+- Requiere un cluster con JVM (EMR, Glue Streaming o propio), mucho mas costoso que una `t3.small`, y el Learner Lab limita esos servicios.
+- El normalizador ya escala horizontalmente: es un grupo de consumidores, una replica por particion, sin cambiar codigo.
+
+**Si el normalizador se vuelve cuello de botella**, en orden:
+
+1. Clave `source_id:vehiculo` en `telemetry.raw` para repartir una agencia grande.
+2. Mas particiones y mas replicas del normalizador.
+3. `confluent-kafka` (librdkafka) en lugar de `kafka-python`: cambio acotado a `publishers.py` y `consumers.py`.
+
+**Criterio de revision:** lag del grupo `ingestion-normalizer` creciendo de forma sostenida con los tres pasos aplicados. Para tiempo real la alternativa seria Flink (mensaje a mensaje) antes que Spark.
+
+**Donde si encaja Spark:** procesamiento por lotes del historico, no el tiempo real: S3 Raw a Trusted en Parquet, reprocesar `telemetry.raw` despues de corregir un decodificador y las consultas de analytics. Para solo copiar los topics a S3 (lake-sink), Kafka Connect con su conector de S3 es mas simple.
+
 ## 7. Posibles consumidores futuros
 
 Si alguno se confirma, el criterio de la seccion 1 lleva ese consumo a Kafka:
