@@ -1,19 +1,31 @@
 # Infraestructura de la ingesta de telemetria
 
-```
-                 ┌──────────────── VPC por defecto ──────────────────────────────────┐
-S3 (bucket)      │                                                                   │
- raw/ config/ ◄──┼── endpoint gateway S3 ──┐                                         │
- codigo/         │                         │                                         │
- trabajo/        │   EC2 de ingesta (Docker, red mobi-ingestion)                     │
-SSM Parameter ───┼──► ingestion-replay ── HTTP ──┐                                   │
- replay-api-key  │    ingestion-receiver :8081 ◄─┘ ── 9092 ──► EC2 Kafka (KRaft)     │
-                 │    ingestion-normalizer ◄──── 9092 ──┤  telemetry.raw             │
-                 │                         ──── 9092 ──►│  telemetry.raw.rejected    │
-                 │                                      │  telemetry.vehicle-position│
-                 └───────────────────────────────────── ▲ ───────────────────────────┘
-                                                        │ tunel SSM 19092
-                                               Monitoreo local (NestJS)
+```mermaid
+flowchart TB
+    S3[("S3 (bucket)<br/>raw/ config/<br/>codigo/ trabajo/")]
+    SSM["SSM Parameter Store<br/>replay-api-key"]
+    MON["Monitoreo local<br/>(NestJS)"]
+    PC["Equipo local<br/>(pruebas del receptor)"]
+
+    subgraph VPC["VPC por defecto"]
+        VPCE["Endpoint gateway S3"]
+        subgraph EC2I["EC2 de ingesta (Docker, red mobi-ingestion)"]
+            REP["ingestion-replay<br/>agencia simulada"]
+            REC["ingestion-receiver<br/>:8081"]
+            NOR["ingestion-normalizer"]
+        end
+        subgraph EC2K["EC2 Kafka (KRaft)"]
+            KAF{{"telemetry.raw<br/>telemetry.raw.rejected<br/>telemetry.vehicle-position"}}
+        end
+    end
+
+    S3 <--> VPCE <-->|"codigo, config, trabajo"| EC2I
+    SSM -->|"API key al arrancar"| REP
+    REP -->|HTTP| REC
+    REC -->|"9092 · raw"| KAF
+    NOR <-->|"9092 · lee raw;<br/>publica vehicle-position y rejected"| KAF
+    MON -.->|"tunel SSM 19092"| KAF
+    PC -.->|"tunel SSM 18081"| REC
 ```
 
 | Recurso | Para que |

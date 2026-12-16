@@ -5,19 +5,25 @@ Recibe la telemetria de las agencias y la publica como GTFS-RT para Monitoreo. S
 tal cual en `telemetry.raw`; el normalizador traduce, valida y publica. Asi, recibir no depende de
 que la traduccion funcione: si el normalizador cae, lo recibido espera en Kafka.
 
-```
-CSV en S3 Raw ──(preparar)──► zona de trabajo: particiones por hora, ordenadas
-                                   │
-replay (agencia simulada, un tick por minuto; checkpoint en la zona de trabajo)
-   │ POST /telemetry/v1/positions (API key, Idempotency-Key, reintentos)
-   ▼
-agencias ──► receptor HTTP ──► telemetry.raw
-             202 solo con      RawTelemetry tal cual, clave = source_id
-             Kafka confirmado        │
-normalizador (grupo ingestion-normalizer) ◄─────┘
-   registro de fuentes -> decodificador -> calidad -> GTFS -> EventEnvelope{VehiclePosition}
-      ├──► telemetry.vehicle-position (clave = vehiculo) ──► Monitoreo
-      └──► telemetry.raw.rejected (original + reject_reason)
+```mermaid
+flowchart TB
+    CSV[("S3 Raw<br/>CSV de la Secretaria")]
+    TRB[("Zona de trabajo<br/>particiones por hora<br/>y checkpoint")]
+    REP["replay<br/>agencia simulada<br/>un tick por minuto"]
+    AG["Agencias"]
+    REC["receptor HTTP<br/>POST /telemetry/v1/positions<br/>202 solo con Kafka confirmado"]
+    RAW{{"telemetry.raw<br/>RawTelemetry tal cual<br/>clave source_id"}}
+    NOR["normalizador<br/>grupo ingestion-normalizer<br/>registro de fuentes, decodificador,<br/>calidad, GTFS"]
+    VP{{"telemetry.vehicle-position<br/>EventEnvelope + VehiclePosition<br/>clave vehiculo"}}
+    REJ{{"telemetry.raw.rejected<br/>original + reject_reason"}}
+    MON["Monitoreo"]
+
+    CSV -- preparar --> TRB --> REP
+    REP -- "API key, Idempotency-Key,<br/>reintentos" --> REC
+    AG -- "API key" --> REC
+    REC --> RAW --> NOR
+    NOR --> VP --> MON
+    NOR --> REJ
 ```
 
 El replay entra por el mismo receptor que una agencia real. El receptor de consulta (APIs y feeds
