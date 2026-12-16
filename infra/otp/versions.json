@@ -6,20 +6,22 @@
     "_nota": "Version desplegada hoy. Cambiarla reemplaza la instancia EC2 (user_data_replace_on_change)."
   },
   "osm": {
-    "source": "https://download.geofabrik.de/south-america/colombia-latest.osm.pbf",
-    "date": null,
+    "source": "https://download.geofabrik.de/south-america/colombia/colombia-261201.osm.pbf",
+    "date": "2026-12-01",
     "bbox": "-75.80,5.98,-75.25,6.50",
     "osmium_strategy": "smart",
-    "file": null,
-    "sha256": null,
-    "_nota": "Pendiente: descargar una vez, recortar con bbox y estrategia, y registrar fecha, archivo y sha256. Mientras sea null, el despliegue descarga colombia-latest (no reproducible)."
+    "path": "ingestion/data/raw/osm/valle-aburra-2026-12-01.osm.pbf",
+    "sha256": "5ca7cb3bc712a0d5cc72cd9583077b87b7b07997fdf14cb5cfaf33dd70a79975",
+    "source_md5": "ff83affb8414d3d415346a424d58233c",
+    "osmium_version": "osmium version 1.16.0"
   },
   "dem": {
-    "source": "s3://copernicus-dem-30m",
+    "source": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N06_00_W076_00_DEM/Copernicus_DSM_COG_10_N06_00_W076_00_DEM.tif",
     "product": "Copernicus GLO-30 (DSM, geoide EGM2008, metros)",
     "tile": "Copernicus_DSM_COG_10_N06_00_W076_00_DEM",
-    "file": null,
-    "sha256": null
+    "path": "ingestion/data/raw/dem/Copernicus_DSM_COG_10_N06_00_W076_00_DEM.tif",
+    "sha256": "abbbcbcadc344cb4830cc59ee7c823af46132ca6bb588ce095636d81217aa2c0",
+    "source_last_modified": "2022-05-09"
   },
   "gtfs": [
     {
@@ -31,7 +33,7 @@
       "id": "metro-tumi",
       "source": "TUMI DataHub",
       "date": null,
-      "file": null,
+      "path": null,
       "sha256": null
     }
   ]
