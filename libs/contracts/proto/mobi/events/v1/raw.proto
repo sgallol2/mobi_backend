@@ -1,0 +1,36 @@
+// Sobre de telemetry.raw y telemetry.raw.rejected (docs/eventos-kafka.md, seccion 3.2).
+//
+// El receptor guarda los bytes tal como llegaron, sin interpretarlos, con los datos de la
+// recepcion. El normalizador de la ingesta los decodifica segun el registro de fuentes y
+// content_type. Solo lo usa la ingesta (Python); el backend NestJS no lo necesita.
+//
+// Clave de particion: source_id. Cambios compatibles solamente (mismas reglas que envelope.proto).
+
+syntax = "proto3";
+
+package mobi.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum ReceiverType {
+  RECEIVER_TYPE_UNSPECIFIED = 0;
+  RECEIVER_TYPE_HTTP_PUSH = 1;  // la agencia nos envia
+  RECEIVER_TYPE_PULL = 2;       // consultamos su API o feed
+  RECEIVER_TYPE_STREAM = 3;     // WebSocket o SSE
+  RECEIVER_TYPE_FILE = 4;       // archivos en S3 o SFTP
+  RECEIVER_TYPE_REPLAY = 5;     // historicos (CSV del piloto)
+}
+
+message RawTelemetry {
+  string raw_id = 1;                    // UUID del receptor (deterministico en el replay)
+  string source_id = 2;                 // de la credencial o del registro de fuentes, nunca del cuerpo
+  ReceiverType receiver_type = 3;
+  string receiver_id = 4;               // instancia que lo recibio
+  google.protobuf.Timestamp received_at = 5;
+  string content_type = 6;              // p. ej. application/x-protobuf (GTFS-RT), application/json
+  string request_id = 7;                // Idempotency-Key, ETag, nombre del archivo o tick del replay
+  bytes payload = 8;                    // contenido original
+  string payload_uri = 9;               // si supera ~1 MB: ubicacion en S3 Raw
+  map<string, string> attributes = 10;  // metadatos de transporte (URL, cabeceras, corrida del replay)
+  string reject_reason = 11;            // solo en telemetry.raw.rejected
+}

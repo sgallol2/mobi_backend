@@ -1,42 +1,50 @@
-# Ingesta de telemetria (flujo 6.3)
+# Ingesta de telemetria
 
-Implementa el flujo de ingesta de la seccion 6.3 de la propuesta de arquitectura:
+Recibe la telemetria de las agencias y la publica como GTFS-RT para Monitoreo. Sigue el diseño de
+[docs/eventos-kafka.md](../docs/eventos-kafka.md) (seccion 5): los receptores solo reciben y escriben
+tal cual en `telemetry.raw`; el normalizador traduce, valida y publica. Asi, recibir no depende de
+que la traduccion funcione: si el normalizador cae, lo recibido espera en Kafka.
 
 ```
-CSV en S3 Raw ──(preparar)──► zona de trabajo: particiones por hora, ordenadas y depuradas
+CSV en S3 Raw ──(preparar)──► zona de trabajo: particiones por hora, ordenadas
                                    │
-EventBridge rate(1 minute) ──► Lambda tick ──► EventEnvelope{VehiclePosition} ──► Kafka
-                                   │            topic telemetry.vehicle-position, clave = vehiculo
-                                   └─ checkpoint (cursor, ultimo instante por vehiculo)
+receptor de replay (agencia simulada, un tick por minuto) ──► telemetry.raw
+   checkpoint en la zona de trabajo         RawTelemetry, clave = source_id, JSON con reloj simulado
+                                                │
+normalizador (grupo ingestion-normalizer) ◄─────┘
+   registro de fuentes -> decodificador -> calidad -> GTFS -> EventEnvelope{VehiclePosition}
+      ├──► telemetry.vehicle-position (clave = vehiculo) ──► Monitoreo
+      └──► telemetry.raw.rejected (original + reject_reason)
 ```
 
-Aun no incluye el despliegue en AWS (Terraform) ni el consumidor de Monitoreo.
+Los receptores HTTP (agencias que nos envian) y de consulta (APIs y feeds GTFS-RT) son las
+etapas 2 y 3 del plan, al final de este documento.
 
 ## Arquitectura hexagonal
 
 | Capa | Modulos | Responsabilidad |
 |---|---|---|
 | Dominio | `domain/telemetry.py`, `quality.py`, `replay_clock.py` | Modelo interno (`TelemetryRecord`), banderas de calidad, depuracion, fuera de orden y reloj de reproduccion |
-| Aplicacion | `application/ports.py`, `prepare.py`, `tick.py`, `config.py` | Puertos (`Almacen`, `FuenteTelemetria`, `ReferenciaGtfs`, `CodificadorEventos`, `Publicador`) y casos de uso |
-| Infraestructura | `infrastructure/*`, `infrastructure/contracts/` (codigo generado) | CSV de la Secretaria, S3 o disco, catalogo GTFS (zip), codificador GTFS-RT, Kafka / memoria / JSONL |
-| Entrada (adaptadores primarios) | `infrastructure/entrypoints/lambda_handler.py`, `cli.py`, `wiring.py` | Lambda y CLI local sobre la misma composicion |
+| Aplicacion | `application/ports.py`, `prepare.py`, `tick.py`, `normalize.py`, `config.py` | Puertos (`Almacen`, `FuenteTelemetria`, `Publicador`, `CodificadorRecepcion`, `RegistroFuentes`, `Decodificador`, `ReferenciaGtfs`, `CodificadorEventos`) y casos de uso: preparar, tick del replay y normalizar |
+| Infraestructura | `infrastructure/*`, `infrastructure/contracts/` (codigo generado) | CSV de la Secretaria, S3 o disco, `RawTelemetry` (`raw_codec.py`), decodificadores, registro de fuentes JSON, catalogo GTFS (zip), codificador GTFS-RT, consumidor y publicador de Kafka, memoria, JSONL |
+| Entrada (adaptadores primarios) | `infrastructure/entrypoints/cli.py`, `wiring.py` | Procesos `replay` y `normalizar`, y comandos `preparar`, `tick`, `simular` |
 
-Cambiar la fuente a MQTT, WebSocket o HTTP es agregar otro adaptador de `FuenteTelemetria`
-(para una fuente en vivo, con un proceso persistente en ECS en lugar de Lambda).
+Una fuente nueva es un receptor (si llega por otro protocolo), un decodificador (si llega en otro
+formato) y una entrada en el registro de fuentes. El resto no cambia.
 
 ## Que hace cada paso
 
-**Preparar** (una vez por fuente, o cuando llega un CSV nuevo):
+**Preparar** (una vez por fuente historica, o cuando llega un CSV nuevo):
 
 1. Une PASAJEROS (pings) y RECORRIDOS (despachos) por `nombrearchivo`.
 2. Traduce al modelo interno: instantes de hora de Medellin a UTC, coma decimal, km/h a m/s,
    `vehicle_key = <source_id>:<idvehiculo>`, `source_record_ref = <nombrearchivo>#<consecutivo>`
    (unico en las 246.048 filas).
-3. Depura: coordenadas o instantes invalidos a cuarentena; duplicados exactos descartados.
-4. Escribe `replay/<source_id>/particiones/<fecha>/<hora>.jsonl.gz`, `cuarentena.jsonl.gz` y
-   `manifest.json`.
+3. Escribe `replay/<source_id>/particiones/<fecha>/<hora>.jsonl.gz` ordenadas por instante,
+   `cuarentena.jsonl.gz` (solo registros sin instante) y `manifest.json`. No valida coordenadas ni
+   quita duplicados: eso lo hace el normalizador, igual que con cualquier agencia.
 
-**Tick** (cada minuto):
+**Tick del receptor de replay** (proceso `replay`, cada `--cada` segundos):
 
 1. El reloj calcula hasta donde de la fuente corresponde publicar "ahora".
    - `alineado` (velocidad 1): el historico se corre a la fecha de hoy conservando la hora del
@@ -45,9 +53,26 @@ Cambiar la fuente a MQTT, WebSocket o HTTP es agregar otro adaptador de `FuenteT
    - `acelerado`: avanza `velocidad` veces mas rapido desde el primer tick.
 2. Si el atraso supera `max_atraso_min` (p. ej. el laboratorio estuvo apagado), salta hacia
    adelante en lugar de publicar horas de posiciones viejas de golpe, y lo registra.
-3. Lee solo las particiones del tramo, ordena por instante y marca `OUT_OF_ORDER` lo que sea
-   mas viejo que lo ya publicado del vehiculo (relevante para fuentes en vivo).
-4. Mapea al GTFS y publica. **Solo si el lote completo se publico**, avanza el checkpoint.
+3. Lee solo las particiones del tramo y corre los instantes al reloj simulado (el historico queda
+   en `original_event_ts`). Publica cada registro como JSON en un `RawTelemetry`
+   (`receiver_type = REPLAY`, `attributes.replay_run_id`, `raw_id` deterministico).
+4. **Solo si Kafka confirmo el lote completo**, avanza el checkpoint.
+
+**Normalizador** (proceso `normalizar`, consumidor de `telemetry.raw`):
+
+1. Busca la fuente en el registro de fuentes (`config/fuentes.local.json`): formato, zona horaria,
+   regla de rutas del GTFS, flota accesible y caja de coordenadas validas. El `source_id` sale de
+   la recepcion, nunca del contenido.
+2. Decodifica con el decodificador del formato (hoy `secretaria_json`).
+3. Aplica las reglas de calidad: coordenadas o instantes invalidos van a `telemetry.raw.rejected`
+   con el original y su motivo; los repetidos dentro del lote se descartan; lo mas viejo que el
+   ultimo instante del vehiculo se marca `OUT_OF_ORDER` (estado en memoria: cada fuente la procesa
+   una sola instancia porque la clave es `source_id`).
+4. Empareja con el GTFS, codifica y publica. **Solo despues** confirma su posicion en
+   `telemetry.raw`; si la publicacion falla, el proceso termina sin confirmar y Docker lo reinicia.
+
+Rechazos posibles: `UNKNOWN_SOURCE`, `INACTIVE_SOURCE`, `UNSUPPORTED_FORMAT`, `DECODE_ERROR`,
+`INVALID_RAW_ENVELOPE`, `INVALID_COORD`, `INVALID_TS`.
 
 ### Mapeo a GTFS-RT
 
@@ -55,20 +80,21 @@ Cambiar la fuente a MQTT, WebSocket o HTTP es agregar otro adaptador de `FuenteT
 |---|---|
 | `vehicle.id` / clave Kafka | `vehicle_key` (orden por vehiculo dentro de la particion) |
 | `vehicle.label`, `license_plate` | Placa |
-| `vehicle.wheelchair_accessible` | `WHEELCHAIR_ACCESSIBLE` si la placa esta en la lista curada de flota; si no, `UNKNOWN` |
-| `trip.route_id`, `trip_id`, `direction_id` | Del GTFS: `route_short_name` = codigo de la fuente segun `regla_codigo_ruta` (`"041 I"` -> `041` -> `90210`, `90210_CIRCULAR`) |
-| `trip.start_date`, `start_time` | Salida del despacho en reloj simulado: identifica la ejecucion de un viaje por frecuencias |
-| `position`, `timestamp` | Posicion, velocidad (m/s) e instante simulado |
-| `ingestion.*` | Fuente, modo `REPLAY`, corrida, instante original, version del GTFS, referencias al registro y al despacho, codigo de ruta original, banderas y conteo de pasajeros |
+| `vehicle.wheelchair_accessible` | `WHEELCHAIR_ACCESSIBLE` si la placa esta en la flota accesible de la fuente; si no, `UNKNOWN` |
+| `trip.route_id`, `trip_id`, `direction_id` | Del GTFS: `route_short_name` = codigo de la fuente segun `gtfs_regla_codigo_ruta` (`"041 I"` -> `041` -> `90210`, `90210_CIRCULAR`) |
+| `trip.start_date`, `start_time` | Salida del despacho (en el replay, en reloj simulado): identifica la ejecucion de un viaje por frecuencias |
+| `position`, `timestamp` | Posicion, velocidad (m/s) e instante (en el replay, simulado) |
+| `ingestion.*` | Fuente, modo (`REPLAY` o `LIVE`, segun el receptor), corrida, instante recibido, instante original, version del GTFS, referencias al registro y al despacho, codigo de ruta original, banderas y conteo de pasajeros |
 
 Rutas que no existen en el GTFS se publican sin `trip` y con `ROUTE_NOT_IN_GTFS`: Monitoreo
 las vera como `UNMATCHED`.
 
 ### Idempotencia
 
-`event_id = uuid5(run_id, ancla del reloj, source_record_ref)`. Si Kafka recibe un lote y el
-checkpoint no alcanza a guardarse, el reintento publica los mismos `event_id` y Monitoreo los
-descarta (`processed_event`). Una vuelta nueva (otro dia) tiene otra ancla y por tanto ids nuevos.
+`event_id = uuid5(vehicle_key, event_ts en UTC)`, igual para todas las fuentes: la misma posicion
+recibida dos veces (reintento de una agencia, consultas repetidas, o un lote que se relee porque
+no alcanzo a confirmarse) tiene el mismo id y Monitoreo la descarta (`processed_event`). En el
+replay, una vuelta nueva (otro dia) tiene otros instantes simulados y por tanto ids nuevos.
 
 ## Uso local
 
@@ -82,34 +108,46 @@ ingestion\.venv\Scripts\python -m pip install -r ingestion\requirements-dev.txt
 ingestion\.venv\Scripts\python ingestion\scripts\gen_proto.py
 ingestion\.venv\Scripts\python -m pytest ingestion
 ingestion\.venv\Scripts\python -m ingestion preparar --config ingestion\config\replay_041.local.json
+rem Replay + normalizador en el mismo proceso, sin Kafka (salida decodificada para revisar):
 ingestion\.venv\Scripts\python -m ingestion simular --config ingestion\config\replay_041.local.json ^
+  --normalizador ingestion\config\normalizador.local.json ^
   --desde 2026-12-09T06:00:00-05:00 --hasta 2026-12-09T07:00:00-05:00 --salida jsonl:ingestion\data\trabajo\eventos.jsonl
 ```
 
-Con Docker no hace falta el entorno virtual: `npm run docker:full` construye `ingestion/Dockerfile`,
-ejecuta `preparar` una vez y deja `tick` publicando en el Kafka local cada minuto (replica de
-EventBridge + Lambda). Ver la seccion "Entorno local con Docker" del README del backend.
+| Comando | Que hace |
+|---|---|
+| `preparar --config <replay>` | Particiona el historico en la zona de trabajo |
+| `replay --config <replay> [--cada 60] --salida kafka` | Receptor de replay: un tick cada `--cada` segundos de reloj real hacia `telemetry.raw` |
+| `normalizar --config <normalizador> --salida kafka` | Consume `telemetry.raw` y publica en `telemetry.vehicle-position` y `telemetry.raw.rejected` |
+| `tick --config <replay> [--ahora ...]` | Un solo tick |
+| `simular --config <replay> --desde ... --hasta ... [--cada 60]` | Ticks con reloj ficticio, sin esperar |
 
-`--salida` acepta `memoria`, `jsonl:<ruta>` (eventos decodificados para revisar el contrato) o
-`kafka` (requiere `KAFKA_BOOTSTRAP=host:9092`). `tick` ejecuta un solo tick (`--ahora` opcional).
+`--salida` acepta `memoria`, `jsonl:<ruta>` (mensajes decodificados) o `kafka` (requiere
+`KAFKA_BOOTSTRAP=host:9092`). En `tick` y `simular`, `--normalizador <config>` pasa lo que el
+replay publicaria en `telemetry.raw` por el normalizador sin Kafka; sin el, la salida recibe
+los `RawTelemetry`.
+
+Con Docker no hace falta el entorno virtual: `npm run docker:full` construye `ingestion/Dockerfile`,
+ejecuta `preparar` una vez y deja `ingestion-replay` e `ingestion-normalizer` corriendo contra el
+Kafka local. Ver la seccion "Entorno local con Docker" del README del backend.
+
+Configuracion (`config/`):
+
+| Archivo | Contenido |
+|---|---|
+| `replay_041.local.json` | Receptor de replay: fuente cruda, zona de trabajo, ventana y modo del reloj, topic |
+| `normalizador.local.json` | GTFS, registro de fuentes, topics y grupo de consumidores |
+| `fuentes.local.json` | Registro de fuentes: por `source_id`, formato, zona horaria, regla de rutas, flota accesible y estado |
 
 Entradas: CSV en `ingestion/data/raw/secretaria/`, placas accesibles en `ingestion/data/raw/flota/`
 y el GTFS en `ingestion/data/gtfs/` (lo genera `ingestion/tools/gtfs_041`). La zona de trabajo
 local es `ingestion/data/trabajo/` (no versionada).
 
-## Lambda
+## Despliegue
 
-- Runtime Python 3.13, handlers `ingestion.infrastructure.entrypoints.lambda_handler.handler_tick` y
-  `...handler_preparar`. Variables: `CONFIG_URI` (s3://...) y `KAFKA_BOOTSTRAP` (IP privada del
-  broker). En la VPC del broker, con su security group (seccion 6.3, paso 4).
-- Paquete `ingestion/build/lambda.zip` (~1,4 MB): dependencias compiladas para Linux, el paquete
-  sin datos ni herramientas y el codigo generado de los contratos.
-
-```cmd
-ingestion\.venv\Scripts\python ingestion\scripts\build_lambda.py
-```
-
-El despliegue (S3, EventBridge, Lambda, Kafka en EC2) esta en `infra/ingestion/`.
+EC2 de ingesta con la misma imagen (`ingestion/Dockerfile`): Terraform sube el codigo y la
+configuracion a S3, la instancia construye la imagen y levanta `ingestion-normalizer` e
+`ingestion-replay` (este ultimo despues de `preparar`). Ver `infra/ingestion/`.
 
 ## Resultado con datos reales
 
@@ -129,63 +167,34 @@ replay (`replay.inicio` / `fin`) segun la variante que se quiera mostrar; por de
 
 ## Plan: receptores, `telemetry.raw` y normalizador
 
-Diseño acordado en [docs/eventos-kafka.md](../docs/eventos-kafka.md) (seccion 5). La ingesta se divide en
-receptores, que solo reciben y escriben tal cual en `telemetry.raw`, y un normalizador, que consume
-`telemetry.raw`, valida, empareja con el GTFS y publica en `telemetry.vehicle-position`. Asi, recibir
-no depende de que la traduccion funcione. Estado: nada implementado; hoy `tick` publica directo en
-`telemetry.vehicle-position`.
+Diseño en [docs/eventos-kafka.md](../docs/eventos-kafka.md) (seccion 5).
 
-Puntos del codigo actual que el plan cambia:
+### Etapa 1. Base comun (raw, normalizador y replay): hecha
 
-- `application/tick.py` (`ejecutar_tick`) hace todo en un paso: reloj de replay y checkpoint, fuera
-  de orden (`marcar_fuera_de_orden` con `ultimo_por_vehiculo`), GTFS (`ReferenciaGtfs`), codificacion
-  y publicacion.
-- `infrastructure/gtfs_rt_encoder.py` corre los instantes al reloj simulado (`ctx.reloj.a_simulado`)
-  y calcula `event_id = uuid5(run_id, ancla del reloj, source_record_ref)`.
-- `application/prepare.py` ya valida (`depurar`: cuarentena de coordenadas o instantes invalidos).
-- `ContextoPublicacion` (`application/ports.py`) lleva el reloj.
-- El despliegue sigue en Lambda + EventBridge (`infra/ingestion/lambda.tf`, `lambda_handler.py`),
-  aunque el diseño ya lo cambio a una EC2 de ingesta con Docker Compose.
+El piloto usa la arquitectura final de punta a punta sin depender de ninguna agencia.
 
-### Etapa 1. Base comun (raw, normalizador y replay)
+- Contrato `libs/contracts/proto/mobi/events/v1/raw.proto` (`RawTelemetry`, `ReceiverType`; los
+  valores llevan el prefijo `RECEIVER_TYPE_` porque proto3 no admite dos `REPLAY` en el paquete).
+- Topics `telemetry.raw` y `telemetry.raw.rejected` (3 particiones, clave `source_id`) en
+  `docker-compose.yml` y en la EC2 de Kafka.
+- Receptor de replay (`application/tick.py`), normalizador (`application/normalize.py`, consumidor
+  en `infrastructure/consumers.py`) y registro de fuentes en JSON.
+- `preparar` ya no valida; el instante original va en el cuerpo (`original_event_ts`) y la corrida
+  en `attributes.replay_run_id`.
+- Despliegue: de Lambda + EventBridge a la EC2 de ingesta (`infra/ingestion/ingestion.tf`); se
+  retiraron `lambda_handler.py`, `build_lambda.py` y `lambda.tf`.
 
-Objetivo: el piloto usa la arquitectura final de punta a punta sin depender de ninguna agencia.
+Verificacion (16 de diciembre de 2026):
 
-0. Decisiones:
-   - El replay se comporta como una agencia simulada: publica un JSON por registro con los
-     instantes ya corridos al reloj simulado; el instante original y la corrida van en `attributes`.
-     Correr el reloj es parte de la simulacion, no de la traduccion.
-   - La validacion pasa al normalizador (igual para todas las fuentes). `preparar` queda para unir
-     PASAJEROS y RECORRIDOS, particionar por hora y ordenar.
-   - `event_id` unico para todas las fuentes: hash de `source_id`, vehiculo y `event_ts` (en el
-     replay el instante simulado cambia cada dia, asi que las vueltas dan ids distintos).
-   - Registro de fuentes inicial: archivo `fuentes.json` en la ingesta (luego, quizas tabla de transport).
-1. Guardar una salida de referencia: `simular` con `--salida jsonl:` sobre un dia del CSV. El
-   camino nuevo debe dar los mismos `VehiclePosition` salvo `event_id` e `ingest_ts`.
-2. Contrato: `raw.proto` (`RawTelemetry`, `ReceiverType`) en `libs/contracts/proto/mobi/events/v1/`;
-   regenerar stubs con `scripts/gen_proto.py`. El backend NestJS no lo necesita.
-3. Topics `telemetry.raw` y `telemetry.raw.rejected` (clave `source_id`) en `kafka-init` de
-   `docker-compose.yml` y en `infra/ingestion/kafka_user_data.sh.tftpl`.
-4. Puertos: `Decodificador` (bytes -> lista de `TelemetryRecord`, uno por `content_type`) y
-   `RegistroFuentes`; quitar el reloj de `ContextoPublicacion`.
-5. Receptor de replay: `ejecutar_tick` conserva reloj, checkpoint y salto por atraso; corre los
-   instantes y publica `RawTelemetry` (`receiver_type = REPLAY`) en `telemetry.raw`. Ya no marca
-   fuera de orden, no empareja con el GTFS ni codifica. El checkpoint avanza solo si Kafka confirma.
-6. Normalizador: caso de uso `normalizar_lote` y adaptador consumidor (grupo `ingestion-normalizer`):
-   - decodificador segun la fuente (primero `secretaria_json`);
-   - validacion con `domain/quality.py`; lo invalido a `telemetry.raw.rejected` con `reject_reason`;
-   - fuera de orden con el ultimo instante por vehiculo en memoria (cada fuente la procesa una sola
-     instancia porque la clave es `source_id`; si se pierde el estado, monitoring igual descarta
-     posiciones viejas);
-   - GTFS y `CodificadorGtfsRt` sin reloj;
-   - publica en `telemetry.vehicle-position` y despues confirma su posicion en `telemetry.raw`.
-7. Entradas y despliegue: `cli.py` con `preparar`, `replay` (bucle) y `normalizar` (bucle);
-   servicios `ingestion-replay` e `ingestion-normalizer` en Docker Compose (misma imagen); Terraform
-   pasa de Lambda + EventBridge a la EC2 de ingesta y se retira `lambda_handler.py`.
-8. Pruebas: adaptar `tests/test_tick.py`; pruebas del normalizador (decodificacion, rechazo, fuera de
-   orden, `event_id`, duplicados); comparacion con la salida de referencia; punta a punta local
-   (replay -> raw -> normalizador -> monitoring llena `vehicle_state`). monitoring no cambia.
-9. Documentacion: este README y el estado de la etapa en `docs/eventos-kafka.md`.
+- Comparacion con la salida anterior (19 de marzo, 05:00-09:00 en reloj simulado): 6.822 de
+  6.822 `VehiclePosition` identicos salvo `event_id`, `trace_id` e `ingest_ts`.
+- 27 pruebas de la ingesta (`test_tick.py` adaptado, `test_normalize.py` nuevo) y 28 de
+  Monitoreo, incluida la de contrato con los fixtures regenerados (solo cambio el `event_id`).
+- Punta a punta con `npm run docker:full`: replay -> `telemetry.raw` -> normalizador ->
+  Monitoreo aplica las posiciones en `transport_monitoring.vehicle_state`. Con el normalizador
+  detenido un minuto, lo recibido quedo en `telemetry.raw`; al reiniciarlo proceso el lote
+  pendiente y el lag volvio a 0.
+- Terraform: `terraform validate` correcto; falta desplegarlo en el Learner Lab.
 
 ### Etapa 2. Receptor HTTP (las agencias nos envian datos)
 
@@ -231,8 +240,8 @@ Objetivo: el piloto usa la arquitectura final de punta a punta sin depender de n
 
 ## Pendiente
 
-- Desplegar `infra/ingestion` en el Learner Lab y repetir la prueba de punta a punta contra AWS
-  (la local esta en `src/modules/monitoring/README.md`).
+- Desplegar `infra/ingestion` (EC2 de ingesta) en el Learner Lab y repetir la prueba de punta a
+  punta contra AWS (la local esta en `src/modules/monitoring/README.md`).
 - Paso 7 de la seccion 6.3: consumidor historico a S3/Parquet.
 - Confirmar con el equipo la extension de `IngestionInfo` (campos 7-11) y la lista de flota
   accesible con el operador.

@@ -1,7 +1,7 @@
 {
   "key": "secretaria_aranjuez:6522",
   "value": {
-    "event_id": "ac0415d6-d2d8-5b23-827f-799dbe31daf8",
+    "event_id": "5cfd3420-4f76-5506-a9ac-0a26cd9ad9b5",
     "event_type": "telemetry.vehicle-position",
     "schema_version": 1,
     "event_ts": "2026-12-09T12:05:00Z",

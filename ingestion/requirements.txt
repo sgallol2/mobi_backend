@@ -1,4 +1,6 @@
-# Dependencias del paquete de Lambda (boto3 ya viene en el runtime de Lambda).
+# Dependencias de ejecucion de la imagen (ingestion/Dockerfile). boto3: zona de trabajo y
+# configuracion en S3 (EC2 de ingesta).
 protobuf==7.37.0
 kafka-python==3.0.13
 tzdata==2026.6
+boto3==1.44.21

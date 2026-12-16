@@ -1,0 +1,10 @@
+{
+  "gtfs_uri": "../data/gtfs/041-kml-2026.12.0/gtfs.zip",
+  "fuentes_uri": "fuentes.local.json",
+  "kafka": {
+    "topic_entrada": "telemetry.raw",
+    "topic_salida": "telemetry.vehicle-position",
+    "topic_rechazos": "telemetry.raw.rejected",
+    "grupo": "ingestion-normalizer"
+  }
+}

@@ -1,17 +1,17 @@
 [project]
 name = "mobi-ingestion"
 version = "0.1.0"
-description = "Ingesta de telemetria de MOBI: fuente -> GTFS-RT -> Kafka (seccion 6.3)"
+description = "Ingesta de telemetria de MOBI: receptores -> telemetry.raw -> normalizador -> GTFS-RT"
 requires-python = ">=3.12"
 dependencies = [
   "protobuf>=6",
   "kafka-python>=2.1",
   "tzdata",
+  "boto3",
 ]
 
 [project.optional-dependencies]
-aws = ["boto3"]
-dev = ["pytest", "grpcio-tools", "boto3"]
+dev = ["pytest", "grpcio-tools"]
 
 [tool.pytest.ini_options]
 pythonpath = [".."]  # el paquete es la carpeta ingestion/

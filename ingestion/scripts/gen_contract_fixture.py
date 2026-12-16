@@ -18,6 +18,7 @@ sys.path.insert(0, str(RAIZ))
 from google.protobuf.json_format import MessageToDict  # noqa: E402
 
 from ingestion.application.ports import ContextoPublicacion, RutaGtfs  # noqa: E402
+from ingestion.application.tick import a_reloj_simulado  # noqa: E402
 from ingestion.domain.replay_clock import RelojReplay  # noqa: E402
 from ingestion.domain.telemetry import TelemetryRecord  # noqa: E402
 from ingestion.infrastructure.contracts import envelope  # noqa: E402
@@ -32,9 +33,11 @@ def main():
     reloj = RelojReplay(inicio, inicio.replace(hour=23), datetime(2026, 12, 9, 10, 0, tzinfo=UTC))
     ctx = ContextoPublicacion(
         source_mode="REPLAY", replay_run_id="fixture", trace_id="fixture:1",
-        ingest_ts=datetime(2026, 12, 9, 12, 5, 30, tzinfo=UTC), reloj=reloj,
+        ingest_ts=datetime(2026, 12, 9, 12, 5, 30, tzinfo=UTC),
         zona_horaria="America/Bogota", gtfs_version="041-kml-2026.12.0",
         placas_accesibles=frozenset({"EQR887"}))
+    # Registros del 19 de marzo tal como los publica el receptor de replay (reloj simulado: 9 de
+    # diciembre; el instante historico queda en original_event_ts).
     casos = {
         # Paradero 1 del KML (54409, sobre el trazado oficial), ruta 041 del GTFS.
         "vehicle_position_041": (TelemetryRecord(
@@ -55,7 +58,7 @@ def main():
     SALIDA.mkdir(parents=True, exist_ok=True)
     cod = CodificadorGtfsRt("telemetry.vehicle-position")
     for nombre, (registro, ruta) in casos.items():
-        m = cod.codificar(registro, ruta, ctx)
+        m = cod.codificar(a_reloj_simulado(registro, reloj), ruta, ctx)
         (SALIDA / f"{nombre}.bin").write_bytes(m.valor)
         dec = MessageToDict(envelope.EventEnvelope.FromString(m.valor), preserving_proto_field_name=True)
         (SALIDA / f"{nombre}.json").write_text(

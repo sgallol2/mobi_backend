@@ -1,4 +1,5 @@
-# Ingesta de telemetria (CLI). Replica local de la Lambda: mismo paquete, otro punto de entrada.
+# Ingesta de telemetria: receptor de replay y normalizador (misma imagen, distinto comando).
+# La usan docker-compose.yml (local) y la EC2 de ingesta (infra/ingestion).
 # Contexto de build: la raiz del backend (necesita libs/contracts/proto).
 
 # 1. Codigo generado de los contratos (gen_proto.py necesita grpcio-tools solo aqui).
@@ -10,7 +11,7 @@ COPY ingestion/scripts/gen_proto.py ./ingestion/scripts/gen_proto.py
 COPY ingestion/infrastructure/contracts/__init__.py ./ingestion/infrastructure/contracts/__init__.py
 RUN python ingestion/scripts/gen_proto.py
 
-# 2. Imagen final: dependencias de ejecucion (las mismas de la Lambda) + paquete + contratos.
+# 2. Imagen final: dependencias de ejecucion + paquete + contratos.
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app

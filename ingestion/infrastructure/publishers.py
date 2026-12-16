@@ -8,7 +8,7 @@ from pathlib import Path
 from google.protobuf.json_format import MessageToDict
 
 from ..application.ports import Mensaje
-from .contracts import envelope
+from .contracts import envelope, raw
 
 
 class PublicadorMemoria:
@@ -24,6 +24,20 @@ class PublicadorMemoria:
         self.mensajes.extend(mensajes)
 
 
+def a_dict(m: Mensaje) -> dict:
+    """Mensaje decodificado (EventEnvelope o RawTelemetry) como dict, para inspeccion."""
+    if m.topic.startswith("telemetry.raw"):
+        valor = MessageToDict(raw.RawTelemetry.FromString(m.valor), preserving_proto_field_name=True)
+        try:  # el payload como texto si lo es (base64 en MessageToDict)
+            valor["payload"] = raw.RawTelemetry.FromString(m.valor).payload.decode("utf-8")
+        except UnicodeDecodeError:
+            pass
+    else:
+        valor = MessageToDict(envelope.EventEnvelope.FromString(m.valor),
+                              preserving_proto_field_name=True)
+    return {"topic": m.topic, "key": m.clave.decode(), "value": valor}
+
+
 class PublicadorJsonl:
     """Escribe cada mensaje decodificado como JSON, para revisar el contrato sin Kafka."""
 
@@ -34,15 +48,12 @@ class PublicadorJsonl:
     def publicar(self, mensajes: list[Mensaje]) -> None:
         with open(self.ruta, "a", encoding="utf-8") as f:
             for m in mensajes:
-                env = envelope.EventEnvelope.FromString(m.valor)
-                f.write(json.dumps({"topic": m.topic, "key": m.clave.decode(),
-                                    "value": MessageToDict(env, preserving_proto_field_name=True)},
-                                   ensure_ascii=False) + "\n")
+                f.write(json.dumps(a_dict(m), ensure_ascii=False) + "\n")
 
 
 class PublicadorKafka:
-    """Kafka privado (broker en EC2). La clave (vehicle_key) conserva el orden por vehiculo
-    dentro de una particion; no se promete orden global."""
+    """Kafka privado (broker en EC2). La clave (source_id en telemetry.raw, vehicle_key en
+    telemetry.vehicle-position) conserva el orden dentro de una particion; no hay orden global."""
 
     def __init__(self, bootstrap: str, client_id: str = "mobi-ingestion", **extra):
         from kafka import KafkaProducer
@@ -62,7 +73,7 @@ class PublicadorKafka:
                    for m in mensajes]
         self._p.flush()
         for f in futuros:
-            f.get(timeout=30)  # lanza si algun envio fallo: el checkpoint no avanza
+            f.get(timeout=30)  # lanza si algun envio fallo: no se avanza checkpoint ni offset
 
-    def cerrar(self):
-        self._p.close()
+    def cerrar(self, timeout: float = 5):
+        self._p.close(timeout=timeout)

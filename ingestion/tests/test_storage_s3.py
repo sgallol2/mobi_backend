@@ -1,4 +1,4 @@
-"""AlmacenS3 con un cliente falso: el flujo preparar -> tick tal como corre en Lambda."""
+"""AlmacenS3 con un cliente falso: preparar -> tick del replay con la zona de trabajo en S3."""
 
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -7,9 +7,7 @@ from ingestion.application.prepare import preparar
 from ingestion.application.tick import ejecutar_tick
 from ingestion.infrastructure.contracts import envelope
 from ingestion.infrastructure.entrypoints.wiring import fuente
-from ingestion.infrastructure.gtfs_reference import ReferenciaGtfsZip
-from ingestion.infrastructure.gtfs_rt_encoder import CodificadorGtfsRt
-from ingestion.infrastructure.publishers import PublicadorMemoria
+from ingestion.infrastructure.raw_codec import CodificadorRaw
 from ingestion.infrastructure.storage import AlmacenS3
 
 
@@ -57,17 +55,18 @@ def test_almacen_s3_con_prefijo():
     assert a.listar("replay/x") == ["replay/x/0.json", "replay/x/1.json", "replay/x/2.json"]
 
 
-def test_preparar_y_tick_sobre_s3(entorno):
+def test_preparar_y_tick_sobre_s3(entorno, cadena):
     cfg, _ = entorno()
     trabajo = AlmacenS3("bucket", "trabajo", cliente=S3Falso())
-    manifest = preparar(fuente(cfg), trabajo, cfg.source_id, cfg.zona, cfg.caja_valida)
-    assert manifest["validos"] == 5
+    manifest = preparar(fuente(cfg), trabajo, cfg.source_id, cfg.zona)
+    assert manifest["validos"] == 7
     assert trabajo.leer("replay/prueba/manifest.json") is not None
 
-    ref = ReferenciaGtfsZip(open(cfg.resolver(cfg.gtfs_uri), "rb").read(), cfg.gtfs_regla_codigo_ruta)
-    pub = PublicadorMemoria()
+    pub, salida = cadena()
     ahora = datetime(2026, 12, 9, 7, 5, tzinfo=ZoneInfo("America/Bogota")).astimezone(timezone.utc)
-    r = ejecutar_tick(cfg, trabajo, ref, CodificadorGtfsRt(cfg.topic), pub, ahora)
-    assert r["publicados"] == 3
+    r = ejecutar_tick(cfg, trabajo, CodificadorRaw(), pub, ahora)
+    assert r["publicados"] == 4  # a telemetry.raw, con el repetido de la fuente
     assert trabajo.leer("replay/prueba/corridas/r1/checkpoint.json") is not None
-    assert envelope.EventEnvelope.FromString(pub.mensajes[0].valor).vehicle_position.trip.route_id == "90210"
+    assert len(salida.mensajes) == 3  # el normalizador descarta el repetido
+    vp = envelope.EventEnvelope.FromString(salida.mensajes[0].valor).vehicle_position
+    assert vp.trip.route_id == "90210"

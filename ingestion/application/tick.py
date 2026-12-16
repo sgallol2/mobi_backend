@@ -1,29 +1,35 @@
 """
-Caso de uso: un tick de reproduccion (lo dispara EventBridge, p. ej. cada minuto).
+Caso de uso: un tick del receptor de replay (agencia simulada; lo repite el proceso `replay`,
+p. ej. cada minuto).
 
 1. Calcula hasta donde de la fuente se debe haber publicado "ahora" (reloj de replay).
 2. Lee de la zona de trabajo los registros entre el checkpoint y ese punto.
-3. Marca los fuera de orden, los mapea al GTFS y los publica en Kafka (clave = vehiculo).
-4. Solo si la publicacion completa tuvo exito, avanza el checkpoint.
+3. Corre sus instantes al reloj simulado (el original queda en original_event_ts) y publica cada
+   registro como JSON en telemetry.raw (RawTelemetry REPLAY, clave = source_id).
+4. Solo si Kafka confirmo el lote completo, avanza el checkpoint.
 
-Si el tick falla despues de publicar parte del lote, el siguiente reintenta el mismo tramo
-con los mismos event_id: Monitoreo los descarta como ya procesados (processed_event).
+No valida, no empareja con el GTFS ni codifica GTFS-RT: eso lo hace el normalizador, igual que
+con cualquier agencia. Si el tick falla despues de publicar parte del lote, el siguiente reintenta
+el mismo tramo con los mismos raw_id e instantes, asi que el normalizador produce los mismos
+event_id y Monitoreo descarta los repetidos (processed_event).
 """
 
 from __future__ import annotations
 
 import json
-from collections import Counter
+import uuid
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
-from ..domain.quality import marcar_fuera_de_orden
 from ..domain.replay_clock import RelojReplay, tramo_a_publicar
-from ..domain.telemetry import QualityFlag
+from ..domain.telemetry import TelemetryRecord
 from .config import Config
-from .ports import Almacen, CodificadorEventos, ContextoPublicacion, Publicador, ReferenciaGtfs
+from .ports import Almacen, CodificadorRecepcion, Publicador, Recepcion, TipoReceptor
 from .prepare import leer_particion, prefijo_replay, ruta_particion
 
 UN_MICRO = timedelta(microseconds=1)
+NS_RAW = uuid.UUID("6f1c2d8e-3b7a-4c5e-9a1f-0d2e4b6c8a10")
+CONTENT_TYPE_JSON = "application/json"
 
 
 def _ruta_checkpoint(cfg: Config) -> str:
@@ -54,9 +60,34 @@ def _reloj(cfg: Config, ahora: datetime, ckpt: dict | None) -> tuple[RelojReplay
     raise ValueError(f"Modo de replay desconocido: {cfg.replay.modo}")
 
 
-def ejecutar_tick(cfg: Config, trabajo: Almacen, referencia: ReferenciaGtfs,
-                  codificador: CodificadorEventos, publicador: Publicador,
-                  ahora: datetime | None = None) -> dict:
+def a_reloj_simulado(r: TelemetryRecord, reloj: RelojReplay) -> TelemetryRecord:
+    """El registro tal como lo enviaria una agencia hoy: instantes en reloj simulado."""
+    return replace(
+        r, event_ts=reloj.a_simulado(r.event_ts),
+        trip_start_ts=reloj.a_simulado(r.trip_start_ts) if r.trip_start_ts else None,
+        original_event_ts=r.event_ts)
+
+
+def recepcion_replay(cfg: Config, r: TelemetryRecord, reloj: RelojReplay,
+                     ahora: datetime) -> Recepcion:
+    simulado = a_reloj_simulado(r, reloj)
+    return Recepcion(
+        # Deterministico: un reintento del mismo tramo produce el mismo raw_id.
+        raw_id=str(uuid.uuid5(NS_RAW, "|".join([
+            cfg.replay.run_id, reloj.ancla_simulada.isoformat(), r.source_record_ref]))),
+        source_id=cfg.source_id,
+        receiver_type=TipoReceptor.REPLAY,
+        receiver_id=f"replay:{cfg.replay.run_id}",
+        received_at=ahora,
+        content_type=CONTENT_TYPE_JSON,
+        payload=json.dumps(simulado.a_dict(), ensure_ascii=False).encode("utf-8"),
+        request_id=f"{cfg.replay.run_id}:{ahora.isoformat(timespec='seconds')}",
+        attributes={"replay_run_id": cfg.replay.run_id, "formato": cfg.formato},
+    )
+
+
+def ejecutar_tick(cfg: Config, trabajo: Almacen, codificador: CodificadorRecepcion,
+                  publicador: Publicador, ahora: datetime | None = None) -> dict:
     ahora = ahora or datetime.now(timezone.utc)
     if trabajo.leer(f"{prefijo_replay(cfg.source_id)}/manifest.json") is None:
         raise RuntimeError(f"La fuente {cfg.source_id} no esta preparada: ejecute 'preparar'")
@@ -68,7 +99,7 @@ def ejecutar_tick(cfg: Config, trabajo: Almacen, referencia: ReferenciaGtfs,
         ckpt = {"run_id": cfg.replay.run_id, "vueltas": (ckpt or {}).get("vueltas", 0) + 1,
                 "ancla_simulada": reloj.ancla_simulada.isoformat(),
                 "cursor_fuente": (reloj.inicio_fuente - UN_MICRO).isoformat(),
-                "ultimo_por_vehiculo": {}, "publicados_total": (ckpt or {}).get("publicados_total", 0),
+                "publicados_total": (ckpt or {}).get("publicados_total", 0),
                 "ticks": (ckpt or {}).get("ticks", 0), "saltos": []}
 
     cursor = datetime.fromisoformat(ckpt["cursor_fuente"])
@@ -93,33 +124,16 @@ def ejecutar_tick(cfg: Config, trabajo: Almacen, referencia: ReferenciaGtfs,
             hora += timedelta(hours=1)
         registros.sort(key=lambda r: (r.event_ts, r.vehicle_key, r.source_record_ref))
 
-        ultimo = {k: datetime.fromisoformat(v) for k, v in ckpt["ultimo_por_vehiculo"].items()}
-        registros = marcar_fuera_de_orden(registros, ultimo)
-
-        ctx = ContextoPublicacion(
-            source_mode="REPLAY", replay_run_id=cfg.replay.run_id,
-            trace_id=f"{cfg.replay.run_id}:{ahora.isoformat(timespec='seconds')}",
-            ingest_ts=ahora, reloj=reloj, zona_horaria=cfg.zona_horaria,
-            gtfs_version=referencia.version, placas_accesibles=cfg.placas_accesibles)
-        mensajes, sin_ruta = [], 0
-        for r in registros:
-            ruta_gtfs = referencia.resolver(r.source_route_code)
-            sin_ruta += ruta_gtfs is None
-            mensajes.append(codificador.codificar(r, ruta_gtfs, ctx))
+        mensajes = [codificador.codificar(recepcion_replay(cfg, r, reloj, ahora), cfg.topic)
+                    for r in registros]
         if mensajes:
             publicador.publicar(mensajes)  # si falla, el checkpoint no avanza
 
-        ckpt["ultimo_por_vehiculo"] = {k: v.isoformat() for k, v in ultimo.items()}
         ckpt["publicados_total"] += len(mensajes)
         resumen.update(
             publicados=len(mensajes), vehiculos=len({r.vehicle_key for r in registros}),
-            sin_ruta_gtfs=sin_ruta,
-            banderas=dict(Counter(b for r in registros for b in r.quality_flags)),
             simulado_desde=reloj.a_simulado(desde).isoformat(),
             simulado_hasta=reloj.a_simulado(hasta).isoformat())
-        if any(QualityFlag.OUT_OF_ORDER in r.quality_flags for r in registros):
-            resumen["fuera_de_orden"] = sum(QualityFlag.OUT_OF_ORDER in r.quality_flags
-                                            for r in registros)
 
     if salto:
         ckpt["saltos"] = (ckpt["saltos"] + [{"en": ahora.isoformat(), "de": cursor.isoformat(),

@@ -1,7 +1,7 @@
 {
   "key": "secretaria_aranjuez:placa-ZZZ999",
   "value": {
-    "event_id": "ab192a31-ed5e-51a6-bb00-a77e087d326b",
+    "event_id": "3fae999f-ef69-5516-b62a-2916fb927086",
     "event_type": "telemetry.vehicle-position",
     "schema_version": 1,
     "event_ts": "2026-12-09T13:01:00Z",

@@ -76,7 +76,7 @@ import "gtfs-realtime.proto";
 enum SourceMode {
   SOURCE_MODE_UNSPECIFIED = 0;
   LIVE = 1;       // fuente en vivo
-  REPLAY = 2;     // historicos con reloj simulado
+  RECEIVER_TYPE_REPLAY = 2;     // historicos con reloj simulado
   SIMULATED = 3;  // datos sinteticos
 }
 
@@ -126,9 +126,9 @@ Reglas:
 - **Clave de particion:** no va en el sobre; es la clave del mensaje Kafka (`vehicle_key` en telemetria, `aggregate_id` en dominio).
 - **Datos personales:** ningun payload incluye restricciones de accesibilidad; lake-sink pseudonimiza `user_id` antes de escribir en Trusted.
 
-### 3.2 `RawTelemetry` (propuesto, por implementar)
+### 3.2 `RawTelemetry`
 
-Sobre de `telemetry.raw` y `telemetry.raw.rejected`. El receptor guarda los bytes tal como llegaron, sin interpretarlos, con los datos de la recepcion.
+Sobre de `telemetry.raw` y `telemetry.raw.rejected` (`libs/contracts/proto/mobi/events/v1/raw.proto`). El receptor guarda los bytes tal como llegaron, sin interpretarlos, con los datos de la recepcion.
 
 ```protobuf
 message RawTelemetry {
@@ -147,11 +147,11 @@ message RawTelemetry {
 
 enum ReceiverType {
   RECEIVER_TYPE_UNSPECIFIED = 0;
-  HTTP_PUSH = 1;  // la agencia nos envia
-  PULL = 2;       // consultamos su API o feed
-  STREAM = 3;     // WebSocket o SSE
-  FILE = 4;       // archivos en S3 o SFTP
-  REPLAY = 5;     // historicos (CSV del piloto)
+  RECEIVER_TYPE_HTTP_PUSH = 1;  // la agencia nos envia
+  RECEIVER_TYPE_PULL = 2;       // consultamos su API o feed
+  RECEIVER_TYPE_STREAM = 3;     // WebSocket o SSE
+  RECEIVER_TYPE_FILE = 4;       // archivos en S3 o SFTP
+  RECEIVER_TYPE_REPLAY = 5;     // historicos (CSV del piloto)
 }
 ```
 
@@ -161,9 +161,9 @@ La clave es `source_id` (o `source_id:vehiculo` si una fuente grande lo expone s
 
 | Topic | Payload | `event_type` | Productor | Consumidores por Kafka | Por puerto | Clave | Estado |
 |---|---|---|---|---|---|---|---|
-| `telemetry.raw` | `RawTelemetry` | - | Receptores | Normalizador; lake-sink (original a S3 Raw) | - | `source_id` | Etapa 1 |
-| `telemetry.raw.rejected` | `RawTelemetry` + `reject_reason` | - | Normalizador (no decodificable o invalido) | lake-sink (cuarentena en S3 Raw) | - | `source_id` | Etapa 1 |
-| `telemetry.vehicle-position` | `VehiclePosition` + `IngestionInfo` | el topic | Normalizador (hoy, la ingesta del replay directamente) | monitoring (`vehicle_state`); lake-sink (`vehicle_position`) | - | `vehicle_key` | Implementado; pasa al normalizador en la etapa 1 |
+| `telemetry.raw` | `RawTelemetry` | - | Receptores (hoy, el de replay) | Normalizador; lake-sink (original a S3 Raw) | - | `source_id` | Implementado |
+| `telemetry.raw.rejected` | `RawTelemetry` + `reject_reason` | - | Normalizador (no decodificable o invalido) | lake-sink (cuarentena en S3 Raw) | - | `source_id` | Implementado (sin lake-sink) |
+| `telemetry.vehicle-position` | `VehiclePosition` + `IngestionInfo` | el topic | Normalizador | monitoring (`vehicle_state`); lake-sink (`vehicle_position`) | - | `vehicle_key` | Implementado |
 | `telemetry.trip-update` | `TripUpdate` + `IngestionInfo` | el topic | Ninguno en el piloto (fuente externa o modelo, seccion 4 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)) | monitoring (`trip_update`, `stop_time_update`); lake-sink | - | Por definir | Se crea cuando haya productor |
 | `monitoring.operational-event` | `OperationalEvent` (pendiente) | `ALERT_ACTIVATED`, `ALERT_CLEARED`, `VEHICLE_STALE` | monitoring (outbox) | lake-sink (`operational_event`) | journeys: recalcula viajes afectados | `alert_id` | Por implementar |
 | `journey.lifecycle` | `JourneyEvent` (pendiente) | `PLANNED`, `STARTED`, `PAUSED`, `RESUMED`, `DEVIATION_DETECTED`, `ROUTE_RECALCULATED`, `COMPLETED`, `CANCELLED`, `EXPIRED` | journeys (outbox) | lake-sink (`journey_lifecycle_event`) | - | `journey_id` | Por implementar |
@@ -205,7 +205,7 @@ flowchart LR
 
 - **Receptor:** uno por protocolo. Autentica, identifica la fuente y escribe lo recibido en `telemetry.raw` sin interpretarlo. Casi sin logica, admite replicas, y es lo unico que debe estar arriba para no perder datos.
 - **Normalizador:** consumidor de `telemetry.raw` que reutiliza la ingesta actual: decodificador por formato (GTFS-RT, JSON, CSV) a `TelemetryRecord`, reglas de calidad, emparejamiento con el GTFS y codificador a `EventEnvelope`. Confirma su posicion en `telemetry.raw` solo despues de publicar. Si falla, lo recibido espera en Kafka; si traduce mal, se corrige y se reprocesa desde el original.
-- **Registro de fuentes:** por agencia, `source_id`, tipo de receptor, formato, referencia a credenciales (gestor de secretos), frecuencia de consulta y estado. Por decidir si vive en la configuracion de la ingesta o como tabla de transport (que ya tiene `vehicle_identifier` y `source_route_mapping`).
+- **Registro de fuentes:** por agencia, `source_id`, tipo de receptor, formato, referencia a credenciales (gestor de secretos), frecuencia de consulta y estado. Hoy es un JSON de la ingesta (`ingestion/config/fuentes.local.json`); por decidir si pasa a una tabla de transport (que ya tiene `vehicle_identifier` y `source_route_mapping`).
 - **Replay del CSV:** pasa a ser un receptor `REPLAY`, para que el piloto pruebe el mismo camino que las agencias.
 
 ### 5.2 Donde corren los receptores
@@ -253,7 +253,7 @@ En la etapa inicial hay un solo broker. Si no esta disponible, el receptor HTTP 
 
 ### 5.5 Etapas de implementacion
 
-1. **Base comun:** `RawTelemetry`, `telemetry.raw`, normalizador (reutilizando `ingestion/`) y replay publicando en `telemetry.raw`.
+1. **Base comun:** `RawTelemetry`, `telemetry.raw`, normalizador (reutilizando `ingestion/`) y replay publicando en `telemetry.raw`. Hecha; detalle y verificacion en [ingestion/README.md](../ingestion/README.md).
 2. **Receptor HTTP.**
 3. **Consultor de APIs y feeds GTFS-RT.**
 4. **Cliente de stream,** solo si una agencia lo exige.

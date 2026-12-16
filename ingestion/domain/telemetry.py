@@ -1,6 +1,7 @@
 """
-Modelo interno de telemetria: independiente del formato de la fuente (CSV, MQTT...) y del
-formato de salida (GTFS-RT en Kafka). Los adaptadores traducen desde y hacia este modelo.
+Modelo interno de telemetria: independiente del formato de la fuente (CSV, JSON, GTFS-RT...) y
+del formato de salida (GTFS-RT en Kafka). Los decodificadores del normalizador traducen hacia
+este modelo y el codificador, desde el.
 """
 
 from __future__ import annotations
@@ -41,6 +42,9 @@ class TelemetryRecord:
     boarded: int | None = None
     alighted: int | None = None
     quality_flags: tuple[str, ...] = field(default_factory=tuple)
+    # Instante original cuando event_ts no es el de la fuente (en el replay, event_ts ya va en
+    # reloj simulado y aqui queda el historico). None = igual a event_ts.
+    original_event_ts: datetime | None = None
 
     @property
     def vehicle_key(self) -> str:
@@ -55,10 +59,10 @@ class TelemetryRecord:
             return self
         return replace(self, quality_flags=self.quality_flags + (bandera,))
 
-    # Serializacion para la zona de trabajo (JSON por linea).
+    # Serializacion JSON: zona de trabajo del replay y formato "secretaria_json" de telemetry.raw.
     def a_dict(self) -> dict:
         d = asdict(self)
-        for k in ("event_ts", "trip_start_ts"):
+        for k in ("event_ts", "trip_start_ts", "original_event_ts"):
             d[k] = d[k].isoformat() if d[k] else None
         d["quality_flags"] = list(self.quality_flags)
         return d
@@ -66,7 +70,7 @@ class TelemetryRecord:
     @classmethod
     def de_dict(cls, d: dict) -> TelemetryRecord:
         d = dict(d)
-        for k in ("event_ts", "trip_start_ts"):
+        for k in ("event_ts", "trip_start_ts", "original_event_ts"):
             d[k] = datetime.fromisoformat(d[k]) if d.get(k) else None
         d["quality_flags"] = tuple(d.get("quality_flags") or ())
         return cls(**d)

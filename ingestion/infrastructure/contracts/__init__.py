@@ -14,5 +14,6 @@ if _AQUI not in sys.path:
 
 import gtfs_realtime_pb2 as gtfs_rt  # noqa: E402
 from mobi.events.v1 import envelope_pb2 as envelope  # noqa: E402
+from mobi.events.v1 import raw_pb2 as raw  # noqa: E402
 
-__all__ = ["gtfs_rt", "envelope"]
+__all__ = ["gtfs_rt", "envelope", "raw"]

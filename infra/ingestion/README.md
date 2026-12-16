@@ -1,30 +1,35 @@
-# Infraestructura del flujo de ingesta 6.3
+# Infraestructura de la ingesta de telemetria
 
 ```
-                 ┌──────────────── VPC por defecto ────────────────────────────┐
-S3 (bucket)      │                                                             │
- raw/ config/ ◄──┼── endpoint gateway S3 ──┐                                   │
- trabajo/        │                         │                                   │
-                 │   Lambda preparar ──────┤ (al aplicar)                      │
-EventBridge ─────┼─► Lambda tick ──────────┘── 9092 ──► EC2 Kafka (KRaft)      │
- rate(1 minute)  │                                       topic telemetry.      │
-                 │                                       vehicle-position (3p) │
-                 └───────────────────────────────────────── ▲ ─────────────────┘
-                                                            │ tunel SSM 19092
+                 ┌──────────────── VPC por defecto ──────────────────────────────────┐
+S3 (bucket)      │                                                                   │
+ raw/ config/ ◄──┼── endpoint gateway S3 ──┐                                         │
+ codigo/         │                         │                                         │
+ trabajo/        │   EC2 de ingesta (Docker)                                         │
+                 │    ingestion-replay ───────── 9092 ──► EC2 Kafka (KRaft)          │
+                 │    ingestion-normalizer ◄──── 9092 ──┤  telemetry.raw             │
+                 │                         ──── 9092 ──►│  telemetry.raw.rejected    │
+                 │                                      │  telemetry.vehicle-position│
+                 └───────────────────────────────────── ▲ ───────────────────────────┘
+                                                        │ tunel SSM 19092
                                                Monitoreo local (NestJS)
 ```
 
 | Recurso | Para que |
 |---|---|
-| `aws_s3_bucket.ingestion` | `raw/` (CSV de la Secretaria, GTFS, placas accesibles; fuente de verdad), `config/replay_041.json`, `trabajo/` (particiones por hora y checkpoints) |
-| `aws_lambda_function.preparar` | Lee el CSV una vez y lo deja particionado. Terraform la ejecuta al aplicar y cuando cambian datos, configuracion o codigo |
-| `aws_lambda_function.tick` + `aws_cloudwatch_event_rule.tick` | Cada minuto publica en Kafka lo que corresponde al reloj de replay |
-| `aws_instance.kafka` | Kafka de un nodo en Docker (`apache/kafka`, sin ZooKeeper) |
-| `aws_vpc_endpoint.s3` | La Lambda en la VPC llega a S3 sin NAT Gateway (el NAT costaria ~32 USD/mes) |
-| Security groups | Kafka solo acepta 9092 desde las Lambdas; nada abierto a internet |
+| `aws_s3_bucket.ingestion` | `raw/` (CSV de la Secretaria, GTFS, placas accesibles; fuente de verdad), `config/` (replay, normalizador, registro de fuentes), `codigo/` (lo que necesita la imagen), `trabajo/` (particiones por hora y checkpoint del replay) |
+| `aws_instance.ingestion` | EC2 de ingesta (opcion A de `docs/eventos-kafka.md`, seccion 5.2): construye `ingestion/Dockerfile` y levanta `ingestion-normalizer` y, si `replay_enabled`, `preparar` + `ingestion-replay`. Aqui iran el receptor HTTP y el consultor (etapas 2 y 3) |
+| `aws_instance.kafka` | Kafka de un nodo en Docker (`apache/kafka`, sin ZooKeeper); crea los tres topics de telemetria |
+| `aws_vpc_endpoint.s3` | Las EC2 llegan a S3 sin NAT Gateway (el NAT costaria ~32 USD/mes) |
+| Security groups | Kafka solo acepta 9092 desde la EC2 de ingesta; ninguna acepta entradas desde internet |
 
-Pensado para **AWS Academy Learner Lab** (como `infra/` e `infra/cognito`): usa `LabRole` para las
-Lambdas y `LabInstanceProfile` (con SSM) para la EC2, porque el laboratorio no permite crear roles.
+Pensado para **AWS Academy Learner Lab** (como `infra/` e `infra/cognito`): las dos EC2 usan
+`LabInstanceProfile` (S3 y SSM), porque el laboratorio no permite crear roles. Los contenedores
+toman las credenciales del rol por IMDSv2 (`http_put_response_hop_limit = 2`).
+
+La EC2 de ingesta no guarda estado propio (el checkpoint del replay vive en S3 y lo recibido en
+Kafka): si cambian el codigo o la configuracion, Terraform la reemplaza y al arrancar retoma
+desde el checkpoint (saltando hacia adelante si el atraso supera 10 minutos).
 
 ## Requisitos
 
@@ -36,27 +41,26 @@ Lambdas y `LabInstanceProfile` (con SSM) para la EC2, porque el laboratorio no p
 ## Despliegue
 
 ```cmd
-rem 1. Paquete de la Lambda (desde la raiz del backend)
-ingestion\.venv\Scripts\python ingestion\scripts\build_lambda.py
-
-rem 2. Terraform
 cd infra\ingestion
 terraform init
 terraform plan
 terraform apply
 ```
 
-Al terminar, `preparar_result` muestra cuantos registros quedaron listos. La EC2 tarda unos 3
-minutos en instalar Docker y levantar Kafka: los primeros ticks fallan hasta entonces y el
-siguiente retoma desde el checkpoint (saltando hacia adelante si el atraso supera 10 minutos).
+Las EC2 tardan unos 5 minutos en instalar Docker; la de ingesta ademas construye la imagen y
+ejecuta `preparar`. Hasta que Kafka responde, el normalizador se reinicia y los ticks del replay
+fallan; el siguiente tick retoma desde el checkpoint.
 
 ## Verificacion
 
 ```cmd
-rem Logs de los ticks (publicados, vehiculos, saltos)
-aws logs tail /aws/lambda/mobi-ingestion-tick --follow
+rem Sesion en la EC2 de ingesta (sin SSH; comando completo en ingestion_session_command)
+aws ssm start-session --target <ingestion_instance_id>
+sudo tail /var/log/ingestion-setup.log
+sudo docker logs -f ingestion-replay
+sudo docker logs -f ingestion-normalizer
 
-rem Estado de Kafka dentro de la EC2 (sin SSH)
+rem Estado de Kafka
 aws ssm start-session --target <kafka_instance_id>
 sudo tail /var/log/kafka-setup.log
 ```
@@ -71,39 +75,39 @@ rem Terminal 2: backend con KAFKA_BROKERS=localhost:19092 y MONITORING_FROM_BEGI
 npm run start:prod
 ```
 
-Kafka anuncia dos listeners: `INTERNAL` (IP privada, para la Lambda) y `TUNNEL`
+Kafka anuncia dos listeners: `INTERNAL` (IP privada, para la EC2 de ingesta) y `TUNNEL`
 (`localhost:19092`, para el tunel). Asi el cliente local recibe una direccion que puede alcanzar.
 
 ## Costos estimados (us-east-1, encendido 24x7)
 
 | Recurso | Costo aproximado |
 |---|---|
-| EC2 `t3.small` | 0,0208 USD/h, ~15 USD/mes |
-| IPv4 publica de la EC2 (solo salida) | 0,005 USD/h, ~3,6 USD/mes |
-| EBS gp3 20 GB | ~1,6 USD/mes |
-| Lambda tick (43.200 invocaciones/mes, ~1 s, 512 MB) | ~0,4 USD/mes |
-| S3 (40 MB + ~260.000 solicitudes/mes) | ~0,3 USD/mes |
-| Endpoint gateway S3, EventBridge, logs (7 dias) | ~0 |
-| **Total** | **~21 USD/mes, ~0,03 USD por hora de laboratorio** |
+| 2 EC2 `t3.small` (Kafka e ingesta) | 2 x 0,0208 USD/h, ~30 USD/mes |
+| 2 IPv4 publicas (solo salida) | 2 x 0,005 USD/h, ~7,2 USD/mes |
+| EBS gp3 2 x 20 GB | ~3,2 USD/mes |
+| S3 (40 MB + ~220.000 solicitudes/mes: checkpoint y particiones de cada tick) | ~0,3 USD/mes |
+| Endpoint gateway S3 | ~0 |
+| **Total** | **~41 USD/mes, ~0,06 USD por hora de laboratorio** |
 
-El Learner Lab detiene la EC2 al cerrar la sesion y la vuelve a encender al abrirla (la IP privada
-se conserva). Para no gastar invocaciones mientras no se usa: `terraform apply -var tick_enabled=false`.
+El Learner Lab detiene las EC2 al cerrar la sesion y las vuelve a encender al abrirla (la IP
+privada se conserva y Docker reinicia los contenedores). Para dejar de reproducir el historico sin
+destruir nada: `terraform apply -var replay_enabled=false` (reemplaza la EC2 de ingesta; el
+normalizador sigue arriba).
 
 ```cmd
 rem Borrar todo (el bucket se vacia: force_destroy_bucket = true)
 terraform destroy
 ```
 
-`terraform destroy` puede tardar ~20 minutos en borrar las interfaces de red de las Lambdas en VPC.
-
 ## Decisiones y limitaciones
 
 - **Kafka en EC2 de un nodo**: suficiente para la prueba de concepto, sin replicacion ni
   autenticacion (solo accesible dentro de la VPC). Amazon MSK es la alternativa administrada, con
   un costo mucho mayor.
-- **Sin concurrencia reservada para el tick**: el Learner Lab limita la concurrencia de la cuenta.
-  Si dos ticks se cruzan, publican eventos con el mismo `event_id` y Monitoreo descarta el
-  duplicado.
-- **Fuera de alcance**: el paso 7 de la seccion 6.3 (consumidor historico a S3/Parquet) y el
-  despliegue del backend NestJS (Monitoreo).
-- No validado con `terraform validate` ni desplegado todavia.
+- **Un solo replay y un solo normalizador**: si un tick se repite (reinicio antes de guardar el
+  checkpoint), el normalizador produce los mismos `event_id` y Monitoreo descarta el duplicado.
+- **La imagen se construye en la instancia** (sin ECR): mas lento al arrancar, pero sin otro
+  servicio que pagar ni permisos que el laboratorio no da.
+- **Fuera de alcance**: `lake-sink` (copia de los topics a S3) y el despliegue del backend NestJS
+  (Monitoreo).
+- Validado con `terraform validate`; no desplegado todavia.

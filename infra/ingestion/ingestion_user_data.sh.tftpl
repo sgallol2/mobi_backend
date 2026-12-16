@@ -1,0 +1,32 @@
+#!/bin/bash
+# EC2 de ingesta: construye la imagen desde S3 y levanta replay y normalizador.
+# version: ${version}
+exec > /var/log/ingestion-setup.log 2>&1
+set -euxo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y docker.io
+systemctl enable --now docker
+
+# Codigo desde S3 (con la imagen oficial de la AWS CLI; usa las credenciales del rol).
+mkdir -p /opt/mobi
+docker run --rm -v /opt/mobi:/aws -e AWS_DEFAULT_REGION=${region} amazon/aws-cli \
+  s3 sync s3://${bucket}/codigo /aws --delete
+docker build -f /opt/mobi/ingestion/Dockerfile -t mobi-ingestion /opt/mobi
+
+ENV_COMUNES="-e AWS_DEFAULT_REGION=${region} -e KAFKA_BOOTSTRAP=${kafka_bootstrap}"
+LOGS="--log-driver json-file --log-opt max-size=20m --log-opt max-file=3"
+
+# Normalizador: siempre arriba. Si no puede publicar, termina sin confirmar y Docker lo reinicia.
+docker run -d --name ingestion-normalizer --restart unless-stopped $ENV_COMUNES $LOGS \
+  mobi-ingestion normalizar --config ${config_norm} --salida kafka
+
+%{ if replay_enabled ~}
+# Replay: prepara el historico en S3 (trabajo/) y publica un tick por intervalo en telemetry.raw.
+docker run --rm $ENV_COMUNES mobi-ingestion preparar --config ${config_replay}
+docker run -d --name ingestion-replay --restart unless-stopped $ENV_COMUNES $LOGS \
+  mobi-ingestion replay --config ${config_replay} --salida kafka --cada ${replay_tick_s}
+%{ endif ~}
+
+echo "INGESTION_SETUP_DONE"

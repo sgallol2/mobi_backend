@@ -1,0 +1,13 @@
+{
+  "fuentes": [
+    {
+      "source_id": "secretaria_aranjuez",
+      "receptor": "REPLAY",
+      "formato": "secretaria_json",
+      "zona_horaria": "America/Bogota",
+      "gtfs_regla_codigo_ruta": "^([0-9]+)",
+      "placas_accesibles_uri": "../data/raw/flota/placas_accesibles.csv",
+      "activa": true
+    }
+  ]
+}

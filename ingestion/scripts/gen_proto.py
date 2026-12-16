@@ -21,6 +21,7 @@ PROTO = RAIZ.parent / "libs" / "contracts" / "proto"
 SALIDA = RAIZ / "infrastructure" / "contracts"
 INCLUDE_WKT = Path(grpc_tools.__file__).parent / "_proto"  # google/protobuf/*.proto
 ENVELOPE = "mobi/events/v1/envelope.proto"
+RAW = "mobi/events/v1/raw.proto"
 GTFS_RT = "gtfs-realtime.proto"
 
 
@@ -38,7 +39,7 @@ def main():
 
     base = [f"-I{PROTO}", f"-I{INCLUDE_WKT}", f"--python_out={SALIDA}", f"--pyi_out={SALIDA}"]
     if (PROTO / GTFS_RT).exists():
-        correr(base + [GTFS_RT, ENVELOPE])
+        correr(base + [GTFS_RT, ENVELOPE, RAW])
         print(f"Generado desde {PROTO / GTFS_RT} (oficial)")
         return
 
@@ -57,12 +58,13 @@ def main():
         desc = Path(tmp) / "deps.desc"
         desc.write_bytes(conjunto.SerializeToString())
         # Con --descriptor_set_in las dependencias salen del descriptor, no de archivos .proto.
-        # El envelope se copia a una carpeta propia para compilarlo solo a el.
+        # Los .proto propios se copian a una carpeta aparte para compilar solo esos.
         src = Path(tmp) / "src"
         (src / Path(ENVELOPE).parent).mkdir(parents=True)
-        shutil.copy(PROTO / ENVELOPE, src / ENVELOPE)
+        for archivo in (ENVELOPE, RAW):
+            shutil.copy(PROTO / archivo, src / archivo)
         correr([f"--descriptor_set_in={desc}", f"-I{src}", f"--python_out={SALIDA}",
-                f"--pyi_out={SALIDA}", ENVELOPE])
+                f"--pyi_out={SALIDA}", ENVELOPE, RAW])
     # Modulo puente: el codigo generado importa `gtfs_realtime_pb2` como modulo de primer nivel.
     (SALIDA / "gtfs_realtime_pb2.py").write_text(
         "# Respaldo temporal: re-exporta gtfs-realtime-bindings hasta tener el .proto oficial.\n"

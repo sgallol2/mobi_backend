@@ -6,6 +6,7 @@ estos contratos (seccion 4 de la propuesta de arquitectura).
 | Archivo | Contenido |
 |---|---|
 | `proto/mobi/events/v1/envelope.proto` | `EventEnvelope`, `IngestionInfo`, `SourceMode`, `PassengerCounts` |
+| `proto/mobi/events/v1/raw.proto` | `RawTelemetry`, `ReceiverType`: sobre de `telemetry.raw` y `telemetry.raw.rejected`. Solo lo usa la ingesta (receptores y normalizador) |
 | `proto/gtfs-realtime.proto` | Especificacion oficial GTFS Realtime (`transit_realtime`), copiada de `google/transit` (`gtfs-realtime/proto/gtfs-realtime.proto`, licencia Apache 2.0). |
 
 Reglas:
