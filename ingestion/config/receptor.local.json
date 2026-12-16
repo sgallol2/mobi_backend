@@ -1,0 +1,7 @@
+{
+  "fuentes_uri": "fuentes.local.json",
+  "credenciales_uri": "credenciales.local.json",
+  "kafka": {"topic": "telemetry.raw"},
+  "max_bytes": 1048576,
+  "receiver_id": "http-local"
+}

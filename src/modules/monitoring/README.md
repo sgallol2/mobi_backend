@@ -86,7 +86,7 @@ npx jest src/modules/monitoring src/modules/network
 
 ```cmd
 npm run docker:full
-rem Tras 1-2 minutos (primer tick de la ingesta):
+rem Tras 1-2 minutos (primer tick del replay y su paso por el normalizador):
 curl localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
 docker compose exec postgres psql -U mobi -d user_incidents -c "select match_status, count(*) from transport_monitoring.vehicle_state group by 1"
 ```
@@ -105,9 +105,12 @@ rem Con DATABASE_URL, KAFKA_BROKERS y NETWORK_GTFS_DIR en .env (ver .env.example
 npm run migration:run
 npm run build
 npm run start:prod
-rem En otra terminal: replay real de la 041 hacia Kafka (ventana que termine "ahora")
+rem En otra terminal: replay real de la 041 hacia Kafka (ventana que termine "ahora"). Con
+rem --normalizador, el replay y el normalizador corren en el mismo proceso y solo se publica en
+rem telemetry.vehicle-position (y telemetry.raw.rejected si hay rechazos).
 set KAFKA_BOOTSTRAP=localhost:9092
 ingestion\.venv\Scripts\python -m ingestion simular --config ingestion\config\replay_041.local.json ^
+  --normalizador ingestion\config\normalizador.local.json ^
   --desde 2026-12-09T13:45:00-05:00 --hasta 2026-12-09T14:16:00-05:00 --salida kafka
 curl localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
 ```

@@ -1,3 +1,7 @@
+locals {
+  versions = jsondecode(file("${path.module}/versions.json"))
+}
+
 data "aws_vpc" "default" {
   default = true
 }
@@ -61,9 +65,15 @@ resource "aws_instance" "otp" {
   }
 
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
-    otp_version = var.otp_version
-    bbox        = var.bbox
-    public_port = var.public_port
+    otp_image     = local.versions.otp.image
+    otp_version   = local.versions.otp.tag
+    osm_source    = local.versions.osm.source
+    osm_strategy  = local.versions.osm.osmium_strategy
+    bbox          = local.versions.osm.bbox
+    public_port   = var.public_port
+    build_config  = trimspace(file("${path.module}/config/build-config.json"))
+    otp_config    = trimspace(file("${path.module}/config/otp-config.json"))
+    router_config = trimspace(file("${path.module}/config/router-config.json"))
   })
   user_data_replace_on_change = true
 

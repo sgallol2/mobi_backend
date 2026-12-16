@@ -1,0 +1,112 @@
+{
+  "_descripcion": "Diseno de la prueba T2: el filtro de accesibilidad de OTP se aplica a los tramos de transporte publico. Los resultados esperados se escriben ANTES de correr OTP. generar_gtfs_t2.py construye el GTFS a partir de la geometria real de la ruta 041 (paradas y trazado sobre calles del extracto OSM) y de este archivo.",
+
+  "base": "ingestion/data/gtfs/041-kml-2026.12.0",
+  "version": "t2-sintetico-2026.12.0",
+
+  "paradas": {
+    "_regla": "wheelchair_boarding: 1 accesible, 2 no accesible, 0 desconocido. Las no listadas quedan en 'resto'.",
+    "resto": 1,
+    "54155": { "wheelchair_boarding": 2, "_nombre": "Parada 4, CL 83 46-04 (no accesible, aborda)" },
+    "53826": { "wheelchair_boarding": 2, "_nombre": "Parada 7, CR 48 63A-123 (no accesible, baja)" },
+    "53663": { "wheelchair_boarding": 0, "_nombre": "Parada 19, CR 51 x CL 77 (desconocida)" }
+  },
+
+  "viajes": {
+    "_regla": "Un viaje por salida desde la parada 1, con los tiempos entre paradas de la 041. Ventanas separadas para que la hora de la consulta decida que clase de viaje hay disponible.",
+    "ACC":   { "wheelchair_accessible": 1, "primera_salida": "06:00:00", "ultima_salida": "08:40:00", "intervalo_min": 20 },
+    "NOACC": { "wheelchair_accessible": 2, "primera_salida": "12:00:00", "ultima_salida": "14:40:00", "intervalo_min": 20 },
+    "UNK":   { "wheelchair_accessible": 0, "primera_salida": "17:00:00", "ultima_salida": "19:40:00", "intervalo_min": 20 }
+  },
+
+  "perfiles_router": {
+    "_regla": "Cada caso se evalua con los dos perfiles de router-config (ver router-config.*.json). En 'costos' lo no accesible y lo desconocido se permiten con penalizacion, asi que varios casos no exigen nada.",
+    "estricto": "router-config.estricto.json",
+    "costos": "router-config.costos.json"
+  },
+
+  "fecha_consulta": "2027-01-13",
+
+  "_vocabulario_esperado": {
+    "hay_bus": "true: al menos un itinerario usa la ruta en bus; false: ninguno la usa",
+    "clases_permitidas": "clases de viaje (ACC, NOACC, UNK) que pueden aparecer en tramos de bus",
+    "aborda_en / baja_en": "al menos un itinerario aborda / baja en esa parada",
+    "no_aborda_en / no_baja_en": "ningun itinerario aborda / baja en esa parada",
+    "null": "el perfil no exige nada en ese caso"
+  },
+
+  "casos": [
+    {
+      "id": "C1", "descripcion": "Control sin silla: viaje y paradas accesibles",
+      "origen": "54321", "destino": "53584", "hora": "07:00", "silla": false,
+      "esperado": {
+        "estricto": { "hay_bus": true, "clases_permitidas": ["ACC"], "aborda_en": "54321", "baja_en": "53584" },
+        "costos":   { "hay_bus": true, "clases_permitidas": ["ACC"], "aborda_en": "54321", "baja_en": "53584" }
+      }
+    },
+    {
+      "id": "C2", "descripcion": "Control con silla: todo accesible. Si falla, el problema esta en la red peatonal (OSM), no en el filtro de transporte",
+      "origen": "54321", "destino": "53584", "hora": "07:00", "silla": true,
+      "esperado": {
+        "estricto": { "hay_bus": true, "clases_permitidas": ["ACC"], "aborda_en": "54321", "baja_en": "53584" },
+        "costos":   { "hay_bus": true, "clases_permitidas": ["ACC"], "aborda_en": "54321", "baja_en": "53584" }
+      }
+    },
+    {
+      "id": "C3", "descripcion": "Viaje no accesible, sin silla: se usa",
+      "origen": "54321", "destino": "53584", "hora": "12:10", "silla": false,
+      "esperado": {
+        "estricto": { "hay_bus": true, "clases_permitidas": ["NOACC"] },
+        "costos":   { "hay_bus": true, "clases_permitidas": ["NOACC"] }
+      }
+    },
+    {
+      "id": "C4", "descripcion": "Viaje no accesible, con silla: no se usa en estricto",
+      "origen": "54321", "destino": "53584", "hora": "12:10", "silla": true,
+      "esperado": {
+        "estricto": { "clases_permitidas": ["ACC"] },
+        "costos":   null
+      }
+    },
+    {
+      "id": "C5", "descripcion": "Viaje de accesibilidad desconocida, con silla: excluido en estricto, permitido con costo",
+      "origen": "54321", "destino": "53584", "hora": "17:10", "silla": true,
+      "esperado": {
+        "estricto": { "clases_permitidas": ["ACC"] },
+        "costos":   { "hay_bus": true, "clases_permitidas": ["UNK"] }
+      }
+    },
+    {
+      "id": "C6", "descripcion": "Parada no accesible de origen, sin silla: aborda ahi",
+      "origen": "54155", "destino": "53584", "hora": "07:00", "silla": false,
+      "esperado": {
+        "estricto": { "hay_bus": true, "aborda_en": "54155" },
+        "costos":   { "hay_bus": true, "aborda_en": "54155" }
+      }
+    },
+    {
+      "id": "C7", "descripcion": "Parada no accesible de origen, con silla: aborda en otra (3 o 5)",
+      "origen": "54155", "destino": "53584", "hora": "07:00", "silla": true,
+      "esperado": {
+        "estricto": { "hay_bus": true, "no_aborda_en": "54155" },
+        "costos":   { "hay_bus": true }
+      }
+    },
+    {
+      "id": "C8", "descripcion": "Parada no accesible de destino, con silla: baja en otra (6 u 8)",
+      "origen": "54321", "destino": "53826", "hora": "07:00", "silla": true,
+      "esperado": {
+        "estricto": { "hay_bus": true, "no_baja_en": "53826" },
+        "costos":   { "hay_bus": true }
+      }
+    },
+    {
+      "id": "C9", "descripcion": "Parada de accesibilidad desconocida, con silla: excluida en estricto, permitida con costo",
+      "origen": "53663", "destino": "53648", "hora": "07:00", "silla": true,
+      "esperado": {
+        "estricto": { "hay_bus": true, "no_aborda_en": "53663" },
+        "costos":   { "hay_bus": true }
+      }
+    }
+  ]
+}

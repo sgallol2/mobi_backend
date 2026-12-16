@@ -10,6 +10,7 @@ carpeta. Ningun componente lee archivos de fuera del repositorio.
 | `raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv` | Despachos: una vuelta de un bus por fila (`idvehiculo`, hora de salida) | Fuente de telemetria | Secretaria de Movilidad |
 | `raw/flota/placas_accesibles.csv` | 44 placas de buses accesibles | CURATED | Lista usada en la fase 1 del proyecto; por confirmar con el operador |
 | `gtfs/041-kml-2026.12.0/` | GTFS estatico generado (`gtfs.zip`, `provenance.json`, `reporte.json`) | Derivado | `construir_gtfs.py` a partir del KML + supuestos `ASSUMED` |
+| `gtfs/metro-2025-ext-2026.12.0/` | GTFS del Metro con calendario extendido a 2027 (`provenance.json`, `reporte.json`; el `gtfs.zip` no se versiona por licencia) | Derivado | `tools/gtfs_metro` a partir de `raw/gtfs/metro-medellin-2025-*.zip` + supuestos `ASSUMED` |
 
 Generado localmente y no versionado (`.gitignore`):
 
@@ -18,6 +19,7 @@ Generado localmente y no versionado (`.gitignore`):
 | `trabajo/` | `ingestion preparar` y `tick`: particiones del replay, cuarentena, manifest y checkpoints (en AWS es el bucket de trabajo) |
 | `diagnosticos/gtfs_041/` | Diagnosticos AVL del constructor GTFS (mapas, shapes reconstruidos) |
 | `cache/osm/` | Red vial de OpenStreetMap descargada por `diag2_osm.py` |
+| `raw/osm/`, `raw/dem/`, `raw/gtfs/` | Entradas del motor de rutas (OSM recortado, DEM, GTFS de otras agencias). No se generan aqui: se copian del archivo compartido y se verifican contra `infra/otp/versions.json` (ver `tools/routing_data`) |
 
 Notas:
 

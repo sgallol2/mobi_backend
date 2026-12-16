@@ -1,6 +1,6 @@
 # Kafka de un nodo (KRaft, sin ZooKeeper) en EC2 para la prueba de concepto (seccion 6.4).
-# Sin puertos abiertos a internet: la Lambda entra por 9092 (IP privada) y las personas por un
-# tunel de SSM Session Manager al listener 19092 (ver README).
+# Sin puertos abiertos a internet: la EC2 de ingesta entra por 9092 (IP privada) y las personas
+# por un tunel de SSM Session Manager al listener 19092 (ver README).
 
 data "aws_ami" "ubuntu" {
   most_recent = true
@@ -13,15 +13,15 @@ data "aws_ami" "ubuntu" {
 
 resource "aws_security_group" "kafka" {
   name_prefix = "${var.name}-kafka-"
-  description = "Kafka privado: 9092 solo desde las Lambdas de ingesta"
+  description = "Kafka privado: 9092 solo desde la EC2 de ingesta"
   vpc_id      = data.aws_vpc.default.id
 
   ingress {
-    description     = "Kafka desde Lambda"
+    description     = "Kafka desde la EC2 de ingesta"
     from_port       = 9092
     to_port         = 9092
     protocol        = "tcp"
-    security_groups = [aws_security_group.lambda.id]
+    security_groups = [aws_security_group.ingestion.id]
   }
 
   # Salida para instalar Docker, bajar la imagen de Kafka y hablar con SSM.
@@ -57,7 +57,7 @@ resource "aws_instance" "kafka" {
 
   user_data = templatefile("${path.module}/kafka_user_data.sh.tftpl", {
     kafka_image = var.kafka_image
-    topic       = "telemetry.vehicle-position"
+    topics      = ["telemetry.raw", "telemetry.raw.rejected", "telemetry.vehicle-position"]
     partitions  = var.kafka_topic_partitions
   })
   user_data_replace_on_change = true

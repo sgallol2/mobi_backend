@@ -8,12 +8,6 @@ variable "name" {
   default = "mobi-ingestion"
 }
 
-# Rol unico disponible en AWS Academy Learner Lab (no se pueden crear roles IAM).
-variable "lambda_role_name" {
-  type    = string
-  default = "LabRole"
-}
-
 variable "kafka_instance_type" {
   type    = string
   default = "t3.small"
@@ -29,10 +23,11 @@ variable "kafka_topic_partitions" {
   default = 3
 }
 
-# Paquete de la Lambda generado por ingestion/scripts/build_lambda.py
-variable "lambda_zip" {
+# Receptores y normalizador. preparar carga el CSV completo en memoria (la Lambda usaba 2 GB),
+# por eso se evita una t3.micro.
+variable "ingestion_instance_type" {
   type    = string
-  default = "../../ingestion/build/lambda.zip"
+  default = "t3.small"
 }
 
 # Ventana del historico que se reproduce (hora local). Por defecto el 19 de marzo de 2026 (041 I).
@@ -55,20 +50,44 @@ variable "replay" {
   }
 }
 
-# Apagar (false) para detener la publicacion sin destruir nada.
-variable "tick_enabled" {
+# false: la EC2 de ingesta no levanta el replay (el normalizador sigue arriba para otras fuentes).
+# Cambiarlo reemplaza la instancia.
+variable "replay_enabled" {
   type    = bool
   default = true
 }
 
-# Ejecuta la Lambda "preparar" al aplicar (y de nuevo si cambian los CSV o la configuracion).
-variable "prepare_on_apply" {
-  type    = bool
-  default = true
+# Segundos de reloj real entre ticks del replay.
+variable "replay_tick_s" {
+  type    = number
+  default = 60
 }
 
 # true permite terraform destroy aunque el bucket tenga objetos (laboratorio).
 variable "force_destroy_bucket" {
   type    = bool
   default = true
+}
+
+# Receptor HTTP (puerto 8081): quien puede llegar. Vacios por defecto: solo el replay, dentro de
+# la instancia. Para un ALB, su security group; CIDR solo para pruebas puntuales.
+variable "receiver_ingress_cidrs" {
+  type    = list(string)
+  default = []
+}
+
+variable "receiver_ingress_sg_ids" {
+  type    = list(string)
+  default = []
+}
+
+# API keys de agencias reales (solo hashes): python -m ingestion crear-clave --source-id ...
+variable "extra_api_keys" {
+  type = list(object({
+    source_id = string
+    sha256    = string
+    nombre    = string
+    activa    = bool
+  }))
+  default = []
 }

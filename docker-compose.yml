@@ -1,6 +1,6 @@
 # Entorno local (ver README, "Entorno local con Docker").
 #   docker compose up -d                                         Postgres + Kafka (backend en el host)
-#   docker compose --profile app --profile ingestion up -d       flujo completo: ingesta -> Kafka -> backend
+#   docker compose --profile app --profile ingestion up -d       flujo completo: replay -> receptor -> raw -> normalizador -> backend
 #   --profile tools                                              Kafka UI en http://localhost:8080
 #   BACKEND_ROLE=api + --profile worker                          api y worker separados, como en AWS
 # Sin `name:` a proposito: se conserva el proyecto (y el volumen pgdata) que ya existia.
@@ -70,7 +70,9 @@ services:
       timeout: 10s
       retries: 30
 
-  # Crea el topic como en AWS (3 particiones) y termina.
+  # Crea los topics de telemetria como en AWS (3 particiones) y termina.
+  #   telemetry.raw y telemetry.raw.rejected: clave source_id (receptores -> normalizador)
+  #   telemetry.vehicle-position: clave vehicle_key (normalizador -> monitoring)
   kafka-init:
     image: apache/kafka:3.9.1
     depends_on:
@@ -78,8 +80,11 @@ services:
         condition: service_healthy
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists
-        --topic telemetry.vehicle-position --partitions 3 --replication-factor 1
+      - |
+        for t in telemetry.raw telemetry.raw.rejected telemetry.vehicle-position; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists \
+            --topic "$$t" --partitions 3 --replication-factor 1 || exit 1
+        done
     restart: "no"
 
   # --- perfil app: backend en contenedor ---------------------------------------------------------
@@ -156,28 +161,57 @@ services:
       retries: 10
       start_period: 20s
 
-  # --- perfil ingestion: replica local de Lambda preparar + EventBridge/Lambda tick ---------------
+  # --- perfil ingestion: replay -> receptor HTTP -> telemetry.raw -> normalizador -> vehicle-position
+  # Los mismos contenedores que en la EC2 de ingesta (infra/ingestion).
 
   ingestion-prepare:
     <<: *ingestion
     command: ["preparar", "--config", "ingestion/config/replay_041.local.json"]
     restart: "no"
 
-  ingestion-replay:
+  # Receptor HTTP de las agencias: POST /telemetry/v1/positions; documentacion en
+  # http://localhost:8081/docs. Responde 202 solo cuando Kafka confirmo la escritura.
+  ingestion-receiver:
     <<: *ingestion
     environment:
       KAFKA_BOOTSTRAP: kafka:29092
-      INGESTION_TICK_S: ${INGESTION_TICK_S:-60}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        while true; do
-          python -m ingestion tick --config ingestion/config/replay_041.local.json --salida kafka || echo "tick fallido; se reintenta en el siguiente"
-          sleep "$$INGESTION_TICK_S"
-        done
+    command: ["recibir", "--config", "ingestion/config/receptor.local.json", "--puerto", "8081"]
+    ports:
+      - "${RECEIVER_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Agencia simulada: reproduce el historico con reloj simulado y lo envia por HTTP al receptor,
+  # como una agencia real. La API key es de prueba, solo para desarrollo local (su hash esta en
+  # ingestion/config/credenciales.local.json).
+  ingestion-replay:
+    <<: *ingestion
+    environment:
+      INGESTION_API_KEY: ${INGESTION_API_KEY:-mobi_iCW1tyU8xmZBTiII6_feafIQQSGxurKYIatMj7OXz-c}
+    command: ["replay", "--config", "ingestion/config/replay_041.local.json",
+              "--salida", "http://ingestion-receiver:8081", "--cada", "${INGESTION_TICK_S:-60}"]
     depends_on:
       ingestion-prepare:
         condition: service_completed_successfully
+      ingestion-receiver:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Consume telemetry.raw (grupo ingestion-normalizer) y publica en telemetry.vehicle-position y
+  # telemetry.raw.rejected. Si Kafka falla al publicar, el proceso termina sin confirmar y se reinicia.
+  ingestion-normalizer:
+    <<: *ingestion
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+    command: ["normalizar", "--config", "ingestion/config/normalizador.local.json", "--salida", "kafka"]
+    depends_on:
       kafka-init:
         condition: service_completed_successfully
     restart: unless-stopped

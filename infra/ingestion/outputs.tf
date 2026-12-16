@@ -15,8 +15,8 @@ output "kafka_bootstrap_vpc" {
   value       = local.kafka_bootstrap
 }
 
-output "preparar_result" {
-  value = var.prepare_on_apply ? jsondecode(aws_lambda_invocation.preparar[0].result) : null
+output "ingestion_instance_id" {
+  value = aws_instance.ingestion.id
 }
 
 # Tunel para consumir desde un equipo local (Monitoreo con KAFKA_BROKERS=localhost:19092).
@@ -24,6 +24,23 @@ output "kafka_tunnel_command" {
   value = "aws ssm start-session --target ${aws_instance.kafka.id} --document-name AWS-StartPortForwardingSession --parameters portNumber=19092,localPortNumber=19092"
 }
 
-output "tick_logs_command" {
-  value = "aws logs tail ${aws_cloudwatch_log_group.tick.name} --follow"
+# Abre una sesion en la EC2 de ingesta; dentro: sudo docker logs -f ingestion-normalizer
+# (o ingestion-receiver, ingestion-replay) y sudo tail /var/log/ingestion-setup.log
+output "ingestion_session_command" {
+  value = "aws ssm start-session --target ${aws_instance.ingestion.id}"
+}
+
+# Dentro de la VPC (o desde lo autorizado en el security group).
+output "receiver_url_vpc" {
+  value = "http://${aws_instance.ingestion.private_ip}:8081"
+}
+
+# Probar el receptor desde un equipo local: abrir el tunel y usar http://localhost:18081/docs
+output "receiver_tunnel_command" {
+  value = "aws ssm start-session --target ${aws_instance.ingestion.id} --document-name AWS-StartPortForwardingSession --parameters portNumber=8081,localPortNumber=18081"
+}
+
+output "replay_api_key_parameter" {
+  description = "Parametro SSM con la API key del replay (aws ssm get-parameter --with-decryption)"
+  value       = aws_ssm_parameter.replay_api_key.name
 }

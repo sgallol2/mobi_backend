@@ -3,16 +3,18 @@ Adaptador de salida: registro interno -> EventEnvelope con VehiclePosition (GTFS
 
 - vehicle.id = vehicle_key (clave de particion), label y license_plate = placa,
   wheelchair_accessible segun la lista curada de flota (si no esta: UNKNOWN).
-- trip: route_id y trip_id del GTFS; start_date/start_time = salida del despacho en reloj
-  simulado (identifica la ejecucion de un viaje basado en frecuencias).
-- timestamp y event_ts en reloj simulado; el instante original va en ingestion.original_event_ts.
-- event_id deterministico (run, ancla del reloj, registro): un reintento produce el mismo id.
+- trip: route_id y trip_id del GTFS; start_date/start_time = salida del despacho (identifica la
+  ejecucion de un viaje basado en frecuencias).
+- timestamp y event_ts = event_ts del registro (en el replay ya viene en reloj simulado); el
+  instante de la fuente va en ingestion.original_event_ts.
+- event_id deterministico para todas las fuentes: (vehicle_key, event_ts). Un reintento, o la
+  misma posicion recibida dos veces, produce el mismo id y Monitoreo la descarta.
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from google.protobuf.timestamp_pb2 import Timestamp
@@ -33,9 +35,8 @@ def _ts(dt: datetime) -> Timestamp:
     return t
 
 
-def id_evento(ctx: ContextoPublicacion, registro: TelemetryRecord) -> str:
-    return str(uuid.uuid5(NS_EVENTOS, "|".join([
-        ctx.replay_run_id, ctx.reloj.ancla_simulada.isoformat(), registro.source_record_ref])))
+def id_evento(registro: TelemetryRecord) -> str:
+    return str(uuid.uuid5(NS_EVENTOS, f"{registro.vehicle_key}|{registro.event_ts.astimezone(timezone.utc).isoformat()}"))
 
 
 class CodificadorGtfsRt:
@@ -45,7 +46,7 @@ class CodificadorGtfsRt:
     def codificar(self, registro: TelemetryRecord, ruta: RutaGtfs | None,
                   ctx: ContextoPublicacion) -> Mensaje:
         zona = ZoneInfo(ctx.zona_horaria)
-        instante = ctx.reloj.a_simulado(registro.event_ts)
+        instante = registro.event_ts
         banderas = list(registro.quality_flags)
 
         vp = gtfs_rt.VehiclePosition()
@@ -72,13 +73,13 @@ class CodificadorGtfsRt:
             if ruta.direction_id is not None:
                 vp.trip.direction_id = ruta.direction_id
             if registro.trip_start_ts:
-                salida = ctx.reloj.a_simulado(registro.trip_start_ts).astimezone(zona)
+                salida = registro.trip_start_ts.astimezone(zona)
                 vp.trip.start_date = salida.strftime("%Y%m%d")
                 vp.trip.start_time = salida.strftime("%H:%M:%S")
             vp.trip.schedule_relationship = gtfs_rt.TripDescriptor.SCHEDULED
 
         env = envelope.EventEnvelope(
-            event_id=id_evento(ctx, registro),
+            event_id=id_evento(registro),
             event_type=EVENT_TYPE,
             schema_version=SCHEMA_VERSION,
             trace_id=ctx.trace_id,
@@ -89,7 +90,7 @@ class CodificadorGtfsRt:
         ing.source_mode = MODOS[ctx.source_mode]
         ing.replay_run_id = ctx.replay_run_id
         ing.ingest_ts.CopyFrom(_ts(ctx.ingest_ts))
-        ing.original_event_ts.CopyFrom(_ts(registro.event_ts))
+        ing.original_event_ts.CopyFrom(_ts(registro.original_event_ts or registro.event_ts))
         ing.gtfs_version = ctx.gtfs_version
         ing.source_record_ref = registro.source_record_ref
         ing.source_trip_ref = registro.source_trip_ref or ""

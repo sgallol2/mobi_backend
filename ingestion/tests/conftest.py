@@ -6,6 +6,14 @@ from pathlib import Path
 import pytest
 
 from ingestion.application.config import cargar_config
+from ingestion.application.normalize import Normalizador
+from ingestion.infrastructure.decoders import decodificadores
+from ingestion.infrastructure.entrypoints.wiring import PublicadorNormalizando
+from ingestion.infrastructure.gtfs_reference import ReferenciaGtfsZip
+from ingestion.infrastructure.gtfs_rt_encoder import CodificadorGtfsRt
+from ingestion.infrastructure.publishers import PublicadorMemoria
+from ingestion.infrastructure.raw_codec import CodificadorRaw
+from ingestion.infrastructure.sources_registry import RegistroFuentesJson
 
 ENC_PAS = "EMPRESA;CODIGORUTA;RUTAOT;DESCRIPCION;FECHA;HORAREGISTRO;LONGITUD;LATITUD;VELOCIDAD;PASSUBEN;PASBAJAN;NOMBREARCHIVO;CONSECUTIVO"
 ENC_REC = "NOMBREARCHIVO;IDVEHICULO;PLACAVEHICULO;CODIGO_RUTA;FECHAINICIODESPACHO;FECHAFINDESPACHO"
@@ -80,14 +88,36 @@ def entorno(tmp_path: Path, csv_pasajeros, csv_recorridos, gtfs_zip):
             "fuente": {"tipo": "secretaria_csv", "pasajeros": "raw/pas.csv",
                        "recorridos": "raw/rec.csv", "rutas": rutas},
             "trabajo_uri": "trabajo",
-            "gtfs": {"uri": "gtfs.zip", "regla_codigo_ruta": "^([0-9]+)"},
             "replay": {"run_id": "r1", "inicio": "2026-03-19T07:00:00",
                        "fin": "2026-03-19T09:00:00", "modo": "alineado", "max_atraso_min": 10,
                        **replay},
-            "flota": {"placas_accesibles": ["EQR887"]},
         }
         ruta = tmp_path / "config.json"
         ruta.write_text(json.dumps(cfg), encoding="utf-8")
         return cargar_config(ruta.read_text(encoding="utf-8"), base_dir=str(tmp_path)), ruta
 
+    return hacer
+
+
+FUENTES = {"fuentes": [{"source_id": "prueba", "formato": "secretaria_json",
+                        "gtfs_regla_codigo_ruta": "^([0-9]+)", "placas_accesibles": ["EQR887"]}]}
+
+
+@pytest.fixture
+def normalizador(gtfs_zip):
+    """Normalizador con el registro de fuentes de prueba (fuente "prueba")."""
+    def hacer():
+        ref = ReferenciaGtfsZip(gtfs_zip, "^([0-9]+)")
+        return Normalizador(RegistroFuentesJson(json.dumps(FUENTES)), decodificadores(),
+                            lambda f: ref, CodificadorGtfsRt("telemetry.vehicle-position"),
+                            CodificadorRaw())
+    return hacer
+
+
+@pytest.fixture
+def cadena(normalizador):
+    """Replay -> normalizador sin Kafka. Devuelve (publicador para el tick, salida en memoria)."""
+    def hacer(destino=None):
+        salida = destino or PublicadorMemoria()
+        return PublicadorNormalizando(normalizador(), salida), salida
     return hacer
