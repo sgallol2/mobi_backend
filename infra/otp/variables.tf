@@ -13,16 +13,8 @@ variable "instance_type" {
   default = "t3.large"
 }
 
-variable "otp_version" {
-  type    = string
-  default = "2.8.1"
-}
-
-# bbox Valle de Aburrá: minLon,minLat,maxLon,maxLat
-variable "bbox" {
-  type    = string
-  default = "-75.80,5.98,-75.25,6.50"
-}
+# La version de OTP, el bbox del Valle de Aburra y la fuente de OSM se leen de versions.json
+# (fuente unica compartida con ingestion/tools/routing_data y la visualizacion de mapas).
 
 # Puerto publico. 80 porque algunas redes bloquean puertos no estandar.
 variable "public_port" {

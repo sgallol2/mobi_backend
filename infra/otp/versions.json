@@ -1,0 +1,38 @@
+{
+  "_descripcion": "Versiones fijadas de las entradas del motor de rutas. Fuente unica para Terraform (infra/otp), ingestion/tools/routing_data, poc/routing y la visualizacion de mapas. Un valor null significa pendiente de fijar.",
+  "otp": {
+    "image": "docker.io/opentripplanner/opentripplanner",
+    "tag": "2.8.1",
+    "_nota": "Version desplegada hoy. Cambiarla reemplaza la instancia EC2 (user_data_replace_on_change)."
+  },
+  "osm": {
+    "source": "https://download.geofabrik.de/south-america/colombia-latest.osm.pbf",
+    "date": null,
+    "bbox": "-75.80,5.98,-75.25,6.50",
+    "osmium_strategy": "smart",
+    "file": null,
+    "sha256": null,
+    "_nota": "Pendiente: descargar una vez, recortar con bbox y estrategia, y registrar fecha, archivo y sha256. Mientras sea null, el despliegue descarga colombia-latest (no reproducible)."
+  },
+  "dem": {
+    "source": "s3://copernicus-dem-30m",
+    "product": "Copernicus GLO-30 (DSM, geoide EGM2008, metros)",
+    "tile": "Copernicus_DSM_COG_10_N06_00_W076_00_DEM",
+    "file": null,
+    "sha256": null
+  },
+  "gtfs": [
+    {
+      "id": "041-kml-2026.12.0",
+      "path": "ingestion/data/gtfs/041-kml-2026.12.0/gtfs.zip",
+      "sha256": "1792fef5e4d6a701e5cf8760cef1ec3868813e525d8a372dd85a1a1840f29d43"
+    },
+    {
+      "id": "metro-tumi",
+      "source": "TUMI DataHub",
+      "date": null,
+      "file": null,
+      "sha256": null
+    }
+  ]
+}

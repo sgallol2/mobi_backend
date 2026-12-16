@@ -18,6 +18,7 @@ Generado localmente y no versionado (`.gitignore`):
 | `trabajo/` | `ingestion preparar` y `tick`: particiones del replay, cuarentena, manifest y checkpoints (en AWS es el bucket de trabajo) |
 | `diagnosticos/gtfs_041/` | Diagnosticos AVL del constructor GTFS (mapas, shapes reconstruidos) |
 | `cache/osm/` | Red vial de OpenStreetMap descargada por `diag2_osm.py` |
+| `raw/osm/`, `raw/dem/`, `raw/gtfs/` | Entradas del motor de rutas (OSM recortado, DEM, GTFS de otras agencias). No se generan aqui: se copian del archivo compartido y se verifican contra `infra/otp/versions.json` (ver `tools/routing_data`) |
 
 Notas:
 

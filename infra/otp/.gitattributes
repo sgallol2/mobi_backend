@@ -1,0 +1,2 @@
+# El user_data se ejecuta en Linux: con CRLF cambia el script renderizado y reemplaza la instancia
+*.tftpl text eol=lf

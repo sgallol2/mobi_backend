@@ -1,0 +1,3 @@
+{
+  "routingDefaults": { "walkSpeed": 1.3, "bikeSpeed": 4.0 }
+}

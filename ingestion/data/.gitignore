@@ -2,3 +2,8 @@
 cache/
 diagnosticos/
 trabajo/
+
+# Entradas del motor de rutas: se comparten por S3 y se verifican con infra/otp/versions.json
+raw/osm/
+raw/dem/
+raw/gtfs/
