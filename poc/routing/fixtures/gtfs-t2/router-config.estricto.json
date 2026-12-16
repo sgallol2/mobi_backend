@@ -1,0 +1,11 @@
+{
+  "routingDefaults": {
+    "walkSpeed": 1.3,
+    "bikeSpeed": 4.0,
+    "wheelchairAccessibility": {
+      "trip": { "onlyConsiderAccessible": true },
+      "stop": { "onlyConsiderAccessible": true },
+      "elevator": { "onlyConsiderAccessible": false }
+    }
+  }
+}

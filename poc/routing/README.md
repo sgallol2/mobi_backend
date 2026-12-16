@@ -33,7 +33,7 @@ evaluacion propia (cubre o no, agencias vistas, duracion aproximada).
 | ID | Estado | Versiones (`versions.json`) | Resultado | Decision |
 |---|---|---|---|---|
 | T1 | Pendiente | | | |
-| T2 | Pendiente | | | |
+| T2 | Fixture listo ([fixtures/gtfs-t2](fixtures/gtfs-t2/README.md)); falta correrlo en OTP | OSM 2026-12-01, sin DEM, GTFS `t2-sintetico-2026.12.0` | | |
 | T5 | Pendiente | | | |
 | T7 | Pendiente | | | |
 | T9 | Pendiente | | | |
