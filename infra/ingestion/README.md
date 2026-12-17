@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TB
-    S3[("S3 (bucket)<br/>raw/ config/<br/>codigo/ trabajo/")]
+    S3[("S3 (bucket)<br/>raw/ config/ codigo/<br/>trabajo/ trusted/")]
     SSM["SSM Parameter Store<br/>replay-api-key"]
     MON["Monitoreo local<br/>(NestJS)"]
     PC["Equipo local<br/>(pruebas del receptor)"]
@@ -13,6 +13,7 @@ flowchart TB
             REP["ingestion-replay<br/>agencia simulada"]
             REC["ingestion-receiver<br/>:8081"]
             NOR["ingestion-normalizer"]
+            LS["ingestion-lake-sink"]
         end
         subgraph EC2K["EC2 Kafka (KRaft)"]
             KAF{{"telemetry.raw<br/>telemetry.raw.rejected<br/>telemetry.vehicle-position"}}
@@ -24,14 +25,16 @@ flowchart TB
     REP -->|HTTP| REC
     REC -->|"9092 · raw"| KAF
     NOR <-->|"9092 · lee raw;<br/>publica vehicle-position y rejected"| KAF
+    KAF -->|"9092 · los tres topics"| LS
+    LS -->|"raw/telemetry, raw/quarantine,<br/>trusted/vehicle_position"| VPCE
     MON -.->|"tunel SSM 19092"| KAF
     PC -.->|"tunel SSM 18081"| REC
 ```
 
 | Recurso | Para que |
 |---|---|
-| `aws_s3_bucket.ingestion` | `raw/` (CSV de la Secretaria, GTFS, placas accesibles; fuente de verdad), `config/` (replay, receptor, credenciales con hashes, normalizador, registro de fuentes), `codigo/` (lo que necesita la imagen), `trabajo/` (particiones por hora y checkpoint del replay) |
-| `aws_instance.ingestion` | EC2 de ingesta (opcion A de `docs/eventos-kafka.md`, seccion 5.2): construye `ingestion/Dockerfile` y levanta `ingestion-receiver` (puerto 8081), `ingestion-normalizer` y, si `replay_enabled`, `preparar` + `ingestion-replay`, que envia al receptor. Aqui ira el consultor (etapa 3) |
+| Bucket `mobi-ingestion-<cuenta>` (se crea con la CLI; Terraform lo lee con `data.aws_s3_bucket`) | `raw/` (CSV de la Secretaria, GTFS, placas accesibles; fuente de verdad), `config/` (replay, receptor, credenciales con hashes, normalizador, registro de fuentes), `codigo/` (lo que necesita la imagen), `trabajo/` (particiones por hora y checkpoint del replay) y el lago que escribe lake-sink: `raw/telemetry/` y `raw/quarantine/` (JSONL.gz) y `trusted/vehicle_position/` (Parquet) |
+| `aws_instance.ingestion` | EC2 de ingesta (opcion A de `docs/eventos-kafka.md`, seccion 5.2): construye `ingestion/Dockerfile` y levanta `ingestion-receiver` (puerto 8081), `ingestion-normalizer`, `ingestion-lake-sink` (escribe en S3 cada `lake_sink_cada_s`, 120 s por defecto) y, si `replay_enabled`, `preparar` + `ingestion-replay`, que envia al receptor. Aqui ira el consultor (etapa 3) |
 | `random_password.replay_api_key`, `aws_ssm_parameter.replay_api_key` | API key del replay, en SSM `SecureString`; en S3 (`config/credenciales.json`) solo va su SHA-256 |
 | `aws_instance.kafka` | Kafka de un nodo en Docker (`apache/kafka`, sin ZooKeeper); crea los tres topics de telemetria |
 | `aws_vpc_endpoint.s3` | Las EC2 llegan a S3 sin NAT Gateway (el NAT costaria ~32 USD/mes) |
@@ -54,6 +57,19 @@ desde el checkpoint (saltando hacia adelante si el atraso supera 10 minutos).
 
 ## Despliegue
 
+El bucket se crea una vez con la CLI, antes del primer `apply`: el recurso `aws_s3_bucket` de
+Terraform lee la configuracion de Object Lock y el SCP del Learner Lab niega esa lectura
+(`s3:GetBucketObjectLockConfiguration`), asi que Terraform solo lo referencia.
+
+```powershell
+$CUENTA = aws sts get-caller-identity --query Account --output text
+aws s3api create-bucket --bucket "mobi-ingestion-$CUENTA" --region us-east-1
+```
+
+En otra cuenta, el estado de Terraform va en un bucket propio
+(`aws s3api create-bucket --bucket "mobi-otp-tfstate-$CUENTA"`) y se indica al inicializar:
+`terraform init -reconfigure -backend-config="bucket=mobi-otp-tfstate-$CUENTA"`.
+
 ```cmd
 cd infra\ingestion
 terraform init
@@ -74,6 +90,10 @@ sudo tail /var/log/ingestion-setup.log
 sudo docker logs -f ingestion-receiver
 sudo docker logs -f ingestion-replay
 sudo docker logs -f ingestion-normalizer
+sudo docker logs -f ingestion-lake-sink
+
+rem Lo que escribio lake-sink (rutas en el output lake_uris; aparece cada lake_sink_cada_s)
+aws s3 ls --recursive s3://<bucket>/trusted/vehicle_position/
 
 rem Estado de Kafka
 aws ssm start-session --target <kafka_instance_id>
@@ -123,8 +143,9 @@ destruir nada: `terraform apply -var replay_enabled=false` (reemplaza la EC2 de 
 normalizador sigue arriba).
 
 ```cmd
-rem Borrar todo (el bucket se vacia: force_destroy_bucket = true)
+rem Borrar todo. El bucket no es de Terraform: se vacia y borra aparte
 terraform destroy
+aws s3 rb s3://mobi-ingestion-<cuenta> --force
 ```
 
 ## Decisiones y limitaciones
@@ -137,11 +158,16 @@ terraform destroy
   haya una agencia real; entonces su security group va en `receiver_ingress_sg_ids`.
 - **API key en el estado de Terraform**: `random_password` guarda la clave en el estado (cifrado en
   el bucket de estado). Es la del replay; las de agencias solo entran como hash.
-- **Proveedor `random` y SSM** agregados en la etapa 2; no probados todavia en el Learner Lab.
+- **Proveedor `random` y SSM** agregados en la etapa 2; funcionan en el Learner Lab.
 - **Un solo replay y un solo normalizador**: si un tick se repite (reinicio antes de guardar el
   checkpoint), el normalizador produce los mismos `event_id` y Monitoreo descarta el duplicado.
 - **La imagen se construye en la instancia** (sin ECR): mas lento al arrancar, pero sin otro
   servicio que pagar ni permisos que el laboratorio no da.
-- **Fuera de alcance**: `lake-sink` (copia de los topics a S3) y el despliegue del backend NestJS
-  (Monitoreo).
-- Validado con `terraform validate`; no desplegado todavia.
+- **lake-sink en la EC2 de ingesta**, no en la de Kafka: un fallo suyo solo atrasa el lago y no
+  compite por memoria con el broker. Escribe en este mismo bucket; las tablas de Glue y Athena
+  todavia no se crean.
+- **Fuera de alcance**: el despliegue del backend NestJS (Monitoreo).
+- **Desplegado y probado en el AWS Academy Learner Lab (diciembre de 2026)**: replay, receptor,
+  normalizador y lake-sink funcionando de punta a punta, con archivos en `raw/telemetry/`,
+  `raw/quarantine/` y `trusted/vehicle_position/`. Unico ajuste: el bucket se crea con la CLI
+  (ver Despliegue) por el SCP que niega la lectura de Object Lock.

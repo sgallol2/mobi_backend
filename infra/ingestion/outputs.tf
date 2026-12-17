@@ -1,5 +1,5 @@
 output "bucket" {
-  value = aws_s3_bucket.ingestion.id
+  value = data.aws_s3_bucket.ingestion.id
 }
 
 output "config_uri" {
@@ -25,7 +25,7 @@ output "kafka_tunnel_command" {
 }
 
 # Abre una sesion en la EC2 de ingesta; dentro: sudo docker logs -f ingestion-normalizer
-# (o ingestion-receiver, ingestion-replay) y sudo tail /var/log/ingestion-setup.log
+# (o ingestion-receiver, ingestion-replay, ingestion-lake-sink) y sudo tail /var/log/ingestion-setup.log
 output "ingestion_session_command" {
   value = "aws ssm start-session --target ${aws_instance.ingestion.id}"
 }
@@ -38,6 +38,15 @@ output "receiver_url_vpc" {
 # Probar el receptor desde un equipo local: abrir el tunel y usar http://localhost:18081/docs
 output "receiver_tunnel_command" {
   value = "aws ssm start-session --target ${aws_instance.ingestion.id} --document-name AWS-StartPortForwardingSession --parameters portNumber=8081,localPortNumber=18081"
+}
+
+# Lo que escribe lake-sink: aws s3 ls --recursive <uri>
+output "lake_uris" {
+  value = {
+    raw_telemetry    = "s3://${data.aws_s3_bucket.ingestion.id}/raw/telemetry/"
+    raw_quarantine   = "s3://${data.aws_s3_bucket.ingestion.id}/raw/quarantine/"
+    vehicle_position = "s3://${data.aws_s3_bucket.ingestion.id}/trusted/vehicle_position/"
+  }
 }
 
 output "replay_api_key_parameter" {

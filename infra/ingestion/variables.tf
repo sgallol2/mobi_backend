@@ -63,10 +63,11 @@ variable "replay_tick_s" {
   default = 60
 }
 
-# true permite terraform destroy aunque el bucket tenga objetos (laboratorio).
-variable "force_destroy_bucket" {
-  type    = bool
-  default = true
+# Segundos maximos entre escrituras de lake-sink en S3: es el atraso maximo del lago respecto a
+# Kafka. Menos tiempo, mas archivos pequenos (unos 3.600 al dia con 120 s); la compactacion los une.
+variable "lake_sink_cada_s" {
+  type    = number
+  default = 120
 }
 
 # Receptor HTTP (puerto 8081): quien puede llegar. Vacios por defecto: solo el replay, dentro de
