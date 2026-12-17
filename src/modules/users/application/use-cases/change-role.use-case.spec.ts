@@ -11,6 +11,7 @@ const user = (id: string, role: Role): User => ({
   language: 'es',
   roleUpdatedAt: null,
   roleUpdatedBy: null,
+  registeredAt: null,
   createdAt: new Date('2026-01-01'),
 });
 

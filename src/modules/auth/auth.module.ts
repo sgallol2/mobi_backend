@@ -6,6 +6,7 @@ import { AuthenticateUserUseCase } from './application/use-cases/authenticate-us
 import { CognitoTokenVerifier } from './infrastructure/adapters/cognito/cognito-token-verifier';
 import { jwksProvider } from './infrastructure/adapters/cognito/jwks.provider';
 import { JwtAuthGuard } from './presentation/guards/jwt-auth.guard';
+import { RegistrationGuard } from './presentation/guards/registration.guard';
 import { RolesGuard } from './presentation/guards/roles.guard';
 
 @Module({
@@ -16,8 +17,9 @@ import { RolesGuard } from './presentation/guards/roles.guard';
     { provide: TOKEN_VERIFIER, useClass: CognitoTokenVerifier },
     // casos de uso
     AuthenticateUserUseCase,
-    // El orden importa: primero autenticar, luego autorizar por rol.
+    // El orden importa: autenticar, exigir registro completo (citizen) y luego autorizar por rol.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RegistrationGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

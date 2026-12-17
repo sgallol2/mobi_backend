@@ -22,6 +22,9 @@ export class UserProfileOrmEntity {
   @Column({ type: 'varchar', length: 10, default: 'es' })
   language: string;
 
+  @Column({ name: 'registered_at', type: 'timestamptz', nullable: true })
+  registeredAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

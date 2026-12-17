@@ -9,6 +9,7 @@ export function toUser(e: UserProfileOrmEntity): User {
     language: e.language,
     roleUpdatedAt: e.roleUpdatedAt,
     roleUpdatedBy: e.roleUpdatedBy,
+    registeredAt: e.registeredAt,
     createdAt: e.createdAt,
   };
 }
