@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ACCESSIBILITY_POLICY_VERSION } from './application/policy-version.token';
 import { ACCESSIBILITY_QUERIES } from './application/ports/accessibility-queries.port';
 import { ACCESSIBILITY_UNIT_OF_WORK } from './application/ports/accessibility-unit-of-work.port';
+import { GetAccessibilityPolicyUseCase } from './application/use-cases/get-accessibility-policy.use-case';
 import { GetAccessibilityProfileUseCase } from './application/use-cases/get-accessibility-profile.use-case';
 import { ListConsentsUseCase } from './application/use-cases/list-consents.use-case';
 import { PutAccessibilityProfileUseCase } from './application/use-cases/put-accessibility-profile.use-case';
@@ -12,11 +13,12 @@ import { AccessibilityProfileOrmEntity } from './infrastructure/adapters/typeorm
 import { ConsentRecordOrmEntity } from './infrastructure/adapters/typeorm/consent-record.orm-entity';
 import { TypeOrmAccessibilityQueries } from './infrastructure/adapters/typeorm/typeorm-accessibility.queries';
 import { TypeOrmAccessibilityUnitOfWork } from './infrastructure/adapters/typeorm/typeorm-accessibility.unit-of-work';
+import { AccessibilityPolicyController } from './presentation/accessibility-policy.controller';
 import { AccessibilityController } from './presentation/accessibility.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([AccessibilityProfileOrmEntity, ConsentRecordOrmEntity])],
-  controllers: [AccessibilityController],
+  controllers: [AccessibilityController, AccessibilityPolicyController],
   providers: [
     // puerto -> adaptador
     { provide: ACCESSIBILITY_UNIT_OF_WORK, useClass: TypeOrmAccessibilityUnitOfWork },
@@ -31,6 +33,7 @@ import { AccessibilityController } from './presentation/accessibility.controller
     GetAccessibilityProfileUseCase,
     RevokeAccessibilityConsentUseCase,
     ListConsentsUseCase,
+    GetAccessibilityPolicyUseCase,
   ],
 })
 export class AccessibilityModule {}
