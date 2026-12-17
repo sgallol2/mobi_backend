@@ -68,7 +68,7 @@ describe('GTFS de la ingesta como catalogo de la red (integracion network -> mon
   const network = new NetworkModuleCatalogAdapter(getCatalog);
 
   it('carga ruta, viaje y trazado del feed generado', () => {
-    expect(getCatalog.execute()!.summary).toEqual({ version: '041-kml-2026.12.0', routes: 1, trips: 1, shapes: 1 });
+    expect(getCatalog.execute()!.summary).toEqual({ version: '041-kml-2026.12.0', routes: 1, trips: 1, shapes: 1, stops: 39 });
   });
 
   it('todos los paraderos oficiales quedan MATCHED y el mensaje de la ingesta tambien', async () => {

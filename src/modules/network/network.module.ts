@@ -2,13 +2,18 @@ import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GTFS_FEED_SOURCE } from './application/ports/gtfs-feed-source.port';
 import { GetActiveNetworkCatalogUseCase } from './application/use-cases/get-active-network-catalog.use-case';
+import { GetRouteMapUseCase } from './application/use-cases/get-route-map.use-case';
+import { ListRoutesUseCase } from './application/use-cases/list-routes.use-case';
 import { GtfsDirectorySource } from './infrastructure/adapters/gtfs-directory/gtfs-directory.source';
+import { NetworkController } from './presentation/network.controller';
 
 /**
- * Gestion de la Red: catalogo GTFS estatico (rutas, viajes, trazados) y su version vigente.
- * Hacia otros modulos solo expone GetActiveNetworkCatalogUseCase. Ver README.md.
+ * Gestion de la Red: catalogo GTFS estatico (rutas, viajes, trazados, paraderos) y su version
+ * vigente. Hacia otros modulos solo expone GetActiveNetworkCatalogUseCase; por HTTP, las rutas y su
+ * GeoJSON para mapas (GET /network/...). Ver README.md.
  */
 @Module({
+  controllers: [NetworkController],
   providers: [
     {
       provide: GTFS_FEED_SOURCE,
@@ -25,6 +30,8 @@ import { GtfsDirectorySource } from './infrastructure/adapters/gtfs-directory/gt
       },
     },
     GetActiveNetworkCatalogUseCase,
+    ListRoutesUseCase,
+    GetRouteMapUseCase,
   ],
   exports: [GetActiveNetworkCatalogUseCase],
 })

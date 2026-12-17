@@ -5,7 +5,7 @@ import { NetworkCatalog } from '../../../domain/entities/network-catalog.entity'
 import { parseCsv } from './csv-parser';
 
 /**
- * Adaptador provisional: lee un GTFS descomprimido de disco (routes, trips, shapes, feed_info),
+ * Adaptador provisional: lee un GTFS descomprimido de disco (routes, trips, shapes, stops, stop_times, feed_info),
  * el que genera ingestion/tools/gtfs_041. Se carga una vez al arrancar.
  */
 export class GtfsDirectorySource implements GtfsFeedSource {
@@ -29,6 +29,8 @@ export class GtfsDirectorySource implements GtfsFeedSource {
       routes: read('routes.txt'),
       trips: read('trips.txt'),
       shapes: read('shapes.txt', false),
+      stops: read('stops.txt', false),
+      stopTimes: read('stop_times.txt', false),
     });
   }
 
