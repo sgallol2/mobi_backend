@@ -2,6 +2,8 @@
 cache/
 diagnosticos/
 trabajo/
+# Lago local de lake-sink (config/lake_sink.local.json); en AWS es S3.
+lago/
 
 # Entradas del motor de rutas: se comparten por S3 y se verifican con infra/otp/versions.json
 raw/osm/

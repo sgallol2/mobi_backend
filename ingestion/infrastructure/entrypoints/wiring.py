@@ -9,9 +9,11 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ...application.config import (Config, ConfigNormalizador, ConfigReceptor, cargar_config,
+from ...application.config import (Config, ConfigLakeSink, ConfigNormalizador, ConfigReceptor,
+                                   cargar_config, cargar_config_lake_sink,
                                    cargar_config_normalizador, cargar_config_receptor,
                                    resolver_uri)
+from ...application.lake_sink import LakeSink
 from ...application.normalize import Normalizador, ResultadoLote
 from ...application.ports import FuenteRegistrada, Mensaje, Recepcion
 from ...application.prepare import preparar
@@ -225,3 +227,54 @@ def armar_receptor(cfg: ConfigReceptor, pub) -> tuple[Receptor, MetricasMemoria]
         receiver_id=cfg.receiver_id or f"http:{socket.gethostname()}",
         topic=cfg.topic, max_bytes=cfg.max_bytes)
     return receptor, metricas
+
+
+# --- lake-sink --------------------------------------------------------------------------------
+
+def cargar_lake_sink(uri_config: str) -> ConfigLakeSink:
+    return cargar_config_lake_sink(leer_objeto(uri_config).decode("utf-8"),
+                                   base_dir=_base(uri_config))
+
+
+def armar_lake_sink(cfg: ConfigLakeSink, reloj=None) -> LakeSink:
+    from datetime import timedelta
+
+    from ..lake_formats import SerializadorArchivos, TraductorProtobuf
+
+    extra = {"reloj": reloj} if reloj else {}
+    return LakeSink(abrir_almacen(cfg.resolver(cfg.lago_uri)), TraductorProtobuf(cfg.zona_horaria),
+                    SerializadorArchivos(), cada=timedelta(seconds=cfg.cada_s),
+                    max_mensajes=cfg.max_mensajes, **extra)
+
+
+def bucle_lake_sink(cfg: ConfigLakeSink) -> None:
+    """Lee los topics y escribe en el lago. Confirma la posicion en Kafka solo despues de escribir
+    todo lo leido. Si una escritura falla, el proceso termina sin confirmar (Docker lo reinicia y
+    relee desde lo ultimo confirmado). Al detenerse (SIGTERM) escribe lo pendiente."""
+    from ..consumers import ConsumidorKafka
+
+    bootstrap = os.environ.get("KAFKA_BOOTSTRAP")
+    if not bootstrap:
+        raise RuntimeError("Defina KAFKA_BOOTSTRAP (host:puerto del broker)")
+    sink = armar_lake_sink(cfg)
+    consumidor = ConsumidorKafka(bootstrap, list(cfg.topics), cfg.grupo,
+                                 client_id="mobi-lake-sink", max_registros=2000)
+    log.info("lake-sink escuchando %s (grupo %s) -> %s", ", ".join(cfg.topics), cfg.grupo,
+             cfg.lago_uri)
+
+    def vaciar() -> None:
+        r = sink.vaciar()
+        consumidor.confirmar()
+        log.info(json.dumps({k: v for k, v in r.items() if k != "detalle"}, ensure_ascii=False))
+
+    try:
+        while True:
+            sink.agregar(consumidor.leer_consumidos())
+            if sink.debe_vaciar():
+                vaciar()
+    except (SystemExit, KeyboardInterrupt):
+        if sink.pendientes:
+            vaciar()
+        raise
+    finally:
+        consumidor.cerrar()

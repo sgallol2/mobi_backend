@@ -35,7 +35,7 @@ Kafka ni Python. Los servicios opcionales van en perfiles:
 | Comando | Que levanta |
 |---|---|
 | `npm run docker:infra` (`docker compose up -d`) | Postgres + Kafka (topics `telemetry.raw`, `telemetry.raw.rejected` y `telemetry.vehicle-position`, 3 particiones). El backend corre en el host con `npm run start:dev` y `KAFKA_BROKERS=localhost:9092` |
-| `npm run docker:full` | Lo anterior + `migrate` + `backend` (perfil `app`) + `ingestion-prepare`, `ingestion-receiver`, `ingestion-replay` e `ingestion-normalizer` (perfil `ingestion`) |
+| `npm run docker:full` | Lo anterior + `migrate` + `backend` (perfil `app`) + `ingestion-prepare`, `ingestion-receiver`, `ingestion-replay`, `ingestion-normalizer` e `ingestion-lake-sink` (perfil `ingestion`) |
 | `docker compose --profile tools up -d kafka-ui` | Kafka UI en http://localhost:8080 (topics, mensajes, lag) |
 | `BACKEND_ROLE=api docker compose --profile app --profile worker up -d` | `backend` en rol `api` y `backend-worker` (puerto 3001, solo `/health`) consumiendo, separados como en AWS. En PowerShell: `$env:BACKEND_ROLE="api"` antes del comando |
 | `npm run docker:logs` / `npm run docker:down` | Logs del backend y la ingesta / detener todo (los volumenes se conservan) |
@@ -47,16 +47,18 @@ ingestion-replay ──tick cada 60 s, POST──► ingestion-receiver :8081 �
 ingestion-normalizer ◄──────────────────────────────────────────────────────────┘ ──► telemetry.vehicle-position (y telemetry.raw.rejected)
                                                     │
 backend (MonitoringModule) ◄────────────────────────┘ ──► postgres transport_monitoring.vehicle_state
+ingestion-lake-sink ◄── los tres topics ──► ingestion/data/lago (raw/ en JSONL.gz, trusted/ en Parquet)
 http://localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
 ```
 
 - **Ingesta**: los mismos contenedores que la EC2 de ingesta de `infra/ingestion`: el receptor HTTP
   (documentacion en http://localhost:8081/docs, puerto `RECEIVER_PORT`), el replay (agencia
-  simulada que le envia con una API key de prueba, solo local) y el normalizador, con la imagen de
+  simulada que le envia con una API key de prueba, solo local), el normalizador y lake-sink, con la imagen de
   `ingestion/Dockerfile`. Usa `ingestion/config/replay_041.local.json`, `receptor.local.json`,
-  `credenciales.local.json`, `normalizador.local.json` y `fuentes.local.json`; `ingestion/data/raw` y `ingestion/data/gtfs`
+  `credenciales.local.json`, `normalizador.local.json`, `fuentes.local.json` y `lake_sink.local.json`; `ingestion/data/raw` y `ingestion/data/gtfs`
   se montan en solo lectura (los CSV crudos no estan versionados: deben existir en el host).
-  `INGESTION_TICK_S` cambia el intervalo. Un replay puntual:
+  `INGESTION_TICK_S` cambia el intervalo del replay y `LAKE_SINK_CADA_S` (60 s) el de escritura del
+  lago, que queda en `ingestion/data/lago` (no versionado). Un replay puntual:
   `docker compose run --rm ingestion-replay simular --config ingestion/config/replay_041.local.json --desde 2026-12-09T13:45:00-05:00 --hasta 2026-12-09T14:16:00-05:00 --salida kafka`
   (publica directo en `telemetry.raw`, sin el receptor; el normalizador lo traduce).
 - **Backend**: toma `COGNITO_*` del `.env` de la raiz; sin el, solo responden las rutas publicas

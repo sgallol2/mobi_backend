@@ -188,3 +188,39 @@ class SalidaReplay(Protocol):
     como una agencia. Lanza si no se entregaron todos: el checkpoint no avanza."""
 
     def enviar(self, registros: list[TelemetryRecord], lote: LoteReplay) -> None: ...
+
+
+# --- lake-sink --------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class MensajeConsumido:
+    """Un mensaje leido de Kafka con su ubicacion (topic, particion, offset)."""
+
+    topic: str
+    particion: int
+    offset: int
+    clave: bytes | None
+    valor: bytes
+    kafka_ts: datetime        # instante en que Kafka lo guardo (UTC)
+
+
+@dataclass(frozen=True)
+class FilaLago:
+    """Lo que lake-sink escribe de un mensaje: dataset (zona/tabla), valores de particion y fila."""
+
+    dataset: str                          # p. ej. "trusted/vehicle_position"
+    particiones: tuple[tuple[str, str], ...]   # (("event_date", "2026-12-16"), ...)
+    fila: dict
+
+
+class TraductorLago(Protocol):
+    """Mensaje de un topic -> fila del lago. Lanza ValueError si el mensaje no cumple el contrato."""
+
+    def traducir(self, m: MensajeConsumido) -> FilaLago: ...
+    def no_decodificable(self, m: MensajeConsumido, error: str) -> FilaLago: ...
+
+
+class SerializadorLago(Protocol):
+    """Filas de un dataset -> bytes de un archivo (JSONL comprimido o Parquet) y su extension."""
+
+    def serializar(self, dataset: str, filas: list[dict]) -> tuple[bytes, str]: ...
