@@ -6,6 +6,7 @@ carpeta. Ningun componente lee archivos de fuera del repositorio.
 | Ruta | Contenido | Clase | Origen |
 |---|---|---|---|
 | `raw/red/RUTA_041.kml` | Paraderos oficiales (`ID_PARADER`, `NRO_PARADA`, ...) y trazado de la ruta 041 | OFFICIAL | Exportacion KML del shapefile de la ruta (archivo original `RUTA 041.kml`) |
+| `raw/red/RUTA_022.kml`, `RUTA_023.kml`, `RUTA_024.kml`, `RUTA_042.kml` | Paraderos y trazado de las rutas 022, 023, 024 y 042 (`ID_GFLOTA` 111225, 111235, 111255, 111285). Incluyen paraderos compartidos que el shapefile asigna a otra ruta | OFFICIAL | Exportacion KML del shapefile de cada ruta (archivos originales `RUTA 0NN.kml`) |
 | `raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv` | Pings: un evento de puerta con posicion por fila (246.048 filas, 16-27 mar 2026) | Fuente de telemetria | Secretaria de Movilidad (`;`, latin-1, coma decimal) |
 | `raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv` | Despachos: una vuelta de un bus por fila (`idvehiculo`, hora de salida) | Fuente de telemetria | Secretaria de Movilidad |
 | `raw/flota/placas_accesibles.csv` | 44 placas de buses accesibles | CURATED | Lista usada en la fase 1 del proyecto; por confirmar con el operador |
