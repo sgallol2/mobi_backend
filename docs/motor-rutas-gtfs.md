@@ -149,13 +149,32 @@ flowchart TB
 
 El motor solo conoce lo que el compilador de exportacion pudo traducir a GTFS y OSM. El resto de los datos de accesibilidad se aplica en journeys, en dos momentos.
 
-**Antes del motor (exclusiones fijas, sin costo extra en tiempo).** El compilador traduce `stop_accessibility` a `wheelchair_boarding`, la accesibilidad del tipo de vehiculo a `wheelchair_accessible` y `street_attribute_override` a etiquetas OSM. Con el modo silla de ruedas activo, el motor evita o penaliza lo marcado como no accesible y penaliza lo desconocido. El modo silla de ruedas solo se activa si el perfil exige acceso sin escalones (`step_free_required`); para otros perfiles (p. ej. baston) seria demasiado estricto y las restricciones se aplican en el post-proceso.
+**Antes del motor (exclusiones fijas, sin costo extra en tiempo).** El compilador traduce `stop_accessibility` a `wheelchair_boarding`, la accesibilidad del tipo de vehiculo a `wheelchair_accessible` y `street_attribute_override` a etiquetas OSM. El modo silla de ruedas solo se activa si el perfil exige acceso sin escalones (`step_free_required`); para otros perfiles (p. ej. baston) seria demasiado estricto y las restricciones se aplican en el post-proceso.
+
+Que hace el motor con el modo silla lo fija el `router-config` del servidor, no la solicitud (prueba T1). OTP ofrece dos comportamientos y un mismo parametro decide lo desconocido y lo no accesible ([pruebas T1 y T2](../poc/routing/README.md)):
+
+- **Estricto** (por defecto en OTP y hoy en la EC2): excluye lo no accesible **y lo desconocido**. Con los datos actuales (viajes del Metro sin `wheelchair_accessible`, paradas de alimentadoras desconocidas) una persona en silla no recibe transporte publico.
+- **Con costos**: penaliza lo desconocido y lo no accesible, pero ofrece lo no accesible si no hay otra opcion.
+
+Para cumplir "penalizar lo desconocido y nunca ofrecer lo no accesible" se usa **costos en el servidor y descarte de lo no accesible en el post-proceso** (pendiente de decision).
+
+**La solicitud (adaptador de OTP en journeys).** Va siempre con coordenadas, no con ids de parada: con una parada no accesible como extremo, el modo estricto no devuelve nada. Del perfil, OTP recibe por solicitud:
+
+| Campo de `accessibility_profile` | En la solicitud de OTP |
+|---|---|
+| `step_free_required` | `wheelchair.enabled` (solo si o no) |
+| `mobility_aid` | `walk.speed` y `walk.reluctance` (tabla de valores por ayuda, por definir) |
+| `max_transfers` | `transit.transfer.maximumTransfers` |
+| `transfer_time_factor` | `transit.transfer.slack` (duracion base por el factor) |
+| `max_slope_pct`, `max_walk_m` | No se pueden enviar: post-proceso |
+
+La consulta pide tambien la accesibilidad de cada tramo (`trip.wheelchairAccessible`, `wheelchairBoarding`) y la elevacion de los tramos a pie, que el post-proceso necesita. Perfiles distintos en paralelo no se mezclan, asi que una instancia atiende a todos los usuarios en lo que va por solicitud.
 
 **Despues del motor (post-proceso en journeys):**
 
 1. Pedir mas alternativas de las que se mostraran (p. ej. 8 a 10 para mostrar 3 a 5).
 2. Reunir los IDs de paradas, rutas, trips y equipos de todas las alternativas y hacer una sola consulta por modulo: network (`stop_accessibility`, `equipment`, proveniencia, con cache en memoria porque solo cambia al activar una version), monitoring (alertas activas sobre esos IDs y predicciones) y users (perfil de accesibilidad, una vez).
-3. Descartar las alternativas que violan una restriccion obligatoria: equipo o parada con alerta activa, parada sin acceso sin escalones si el perfil lo exige, pendiente, caminata o transbordos por encima de los limites del usuario.
+3. Descartar las alternativas que violan una restriccion obligatoria: tramo no accesible (`trip.wheelchairAccessible` o parada `NOT_POSSIBLE`) si el perfil exige acceso sin escalones, equipo o parada con alerta activa, pendiente de algun tramo a pie por encima de `max_slope_pct` (calculada con la elevacion del tramo) o caminata por encima de `max_walk_m`. Incluye el itinerario solo a pie que el motor siempre agrega.
 4. Reordenar las restantes por criterios de preferencia (confianza de los datos, ocupacion, incertidumbre de llegada) y calcular `accessibility_score`, `accessibility_confidence` y `rank`.
 5. Si no queda ninguna: volver a consultar al motor excluyendo lo problematico (rutas o trips; la exclusion de paradas por solicitud esta por verificar); si aun asi no hay resultados, mostrar las mas cercanas con advertencias explicitas. Nunca se presenta como accesible algo que no lo es.
 
@@ -163,18 +182,25 @@ El motor solo conoce lo que el compilador de exportacion pudo traducir a GTFS y 
 
 | Caso | Quien lo resuelve | Costo en tiempo |
 |---|---|---|
-| Parada o trip que se sabe no accesible | El motor (`wheelchair_boarding = 2`, `wheelchair_accessible = 2`) | Ninguno extra |
-| Accesibilidad desconocida | El motor penaliza; el post-proceso baja la confianza y avisa | Bajo |
+| Parada o trip que se sabe no accesible | El motor la penaliza; el post-proceso la descarta (con costos el motor puede ofrecerla) | Bajo |
+| Accesibilidad desconocida | El motor penaliza (con costos; en estricto la excluye); el post-proceso baja la confianza y avisa | Bajo |
 | Parada o equipo con alerta activa | El post-proceso descarta; si no queda nada, segunda consulta con exclusiones | Bajo o una consulta extra |
-| Limites personales que el motor no recibe | El post-proceso filtra | Bajo |
+| Transbordos maximos y tiempo de transbordo | El motor, por solicitud | Ninguno extra |
+| Pendiente y caminata maximas personales | El post-proceso filtra | Bajo |
 | Vehiculo concreto no accesible (`vehicle_accessibility` o alerta) | Durante el viaje, cuando monitoring conoce el vehiculo del trip: aviso al usuario | Bajo |
 | Viaje activo afectado por una alerta nueva | journeys recibe `ALERT_ACTIVATED` por puerto desde el publicador de monitoring y recalcula ([eventos-kafka.md](eventos-kafka.md)) | Una consulta por viaje afectado |
+
+**Por decidir:**
+
+- Perfil del servidor: costos con descarte en el post-proceso, o estricto (exige completar antes la accesibilidad del Metro y las alimentadoras).
+- Pendiente maxima personal: post-proceso con una sola instancia, una instancia por rango de pendiente (0,9 a 1,7 GB cada una) o MOTIS.
+- Prefijo de ids: OTP devuelve `feed:id` (`metro:LA`); si network usa el mismo formato, journeys no traduce ids.
 
 **Por validar en la prueba de concepto:**
 
 - Tiempo del motor segun el numero de alternativas pedidas, tiempo del post-proceso y frecuencia de la segunda consulta. Meta propuesta: p95 del tiempo total de planificacion por debajo de 3 s.
-- Si la version de OTP elegida permite excluir paradas por solicitud y planificar con punto intermedio (via).
-- Que parametros de accesibilidad acepta OTP por solicitud y cuales son globales del servidor.
+- Excluir paradas por solicitud y planificar con punto intermedio: `planConnection` acepta `via` pero solo excluye rutas y agencias; la API Transmodel excluye paradas pero no aplica la silla al transporte. Falta probarlo.
+- ~~Que parametros de accesibilidad acepta OTP por solicitud y cuales son globales del servidor.~~ Respondido por T1 (tabla de arriba).
 
 ## 4. Fases posteriores
 
