@@ -25,7 +25,7 @@ Las consultas `.graphql` que funcionen se mueven al adaptador de OTP al integrar
 | `fixtures/` | Diseno de cada prueba con sus casos y resultados esperados, escritos antes de correr OTP. T1: variantes de `router-config` sobre el grafo real. T2: GTFS sintetico con paradas y viajes accesibles, no accesibles y desconocidos (`1`, `2`, `0`) sobre la ruta 041 |
 | `viajes/` | Viajes reales de la zona piloto para T14 (`origen, destino, hora, fuente`) |
 | `queries/` | Consultas GraphQL de OTP (`t1-plan.graphql`, `t2-plan.graphql`; despues T7, T14) |
-| `scripts/` | Generacion de fixtures (`generar_gtfs_t2.py`) y evaluacion de las pruebas (`evaluar_t1.py`, `evaluar_t2.py`); despues T14 contra OTP y contra Google |
+| `scripts/` | Generacion de fixtures (`generar_gtfs_t2.py`), evaluacion de las pruebas (`evaluar_t1.py`, `evaluar_t2.py`) y analisis de datos del mapa (`analizar_datos_mapa.py`, con su imagen en `datos_mapa/`); despues T14 contra OTP y contra Google |
 | `resultados/` | Resumen por prueba (versionado). Lo crudo va en `resultados/crudo/` (no versionado) |
 
 **Google:** no se guardan respuestas de Routes API (politica de cache). Solo la solicitud y la
@@ -33,22 +33,34 @@ evaluacion propia (cubre o no, agencias vistas, duracion aproximada).
 
 ## Registro de pruebas
 
-Las 14 pruebas de la seccion 6. Las que no son del motor de rutas ni de Google se registran aqui
-solo con su estado y se ejecutan donde se indica.
+Las 14 pruebas de la seccion 6, agrupadas para ejecutarlas juntas cuando comparten datos o
+despliegue. Solo se ejecuta una prueba si su resultado cambia una decision.
+
+### Ejecutadas
 
 | ID | Que valida | Estado | Versiones (`versions.json`) | Resultado | Decision |
 |---|---|---|---|---|---|
 | T1 | Perfiles de accesibilidad por solicitud o fijos en el servidor | Ejecutada 2026-12-18 ([resultado](resultados/t1.md), [hallazgos](fixtures/t1/README.md#resultado-2026-12-18-otp-281)) | OTP 2.8.1, OSM 2026-12-01, DEM Copernicus, GTFS `metro-2025-ext-2026.12.0` y `alimentadoras-kml-2026.12.0` | Por solicitud: silla si/no, velocidad de caminata, transbordos maximos y tiempo de transbordo, con perfiles distintos en paralelo en un servidor. Solo en `router-config` (reinicio de 11-15 s): que tan estricto es el filtro de accesibilidad y la pendiente maxima. 6/7 (A1 falla por un umbral mal calibrado, no por OTP). Con los datos actuales y el filtro por defecto, en silla no hay transporte publico | Por decidir: la pendiente es por usuario en el modelo y por servidor en OTP (post-proceso, una instancia por rango o MOTIS); completar `wheelchair_accessible` del Metro o usar costos |
 | T2 | Filtro de accesibilidad en tramos de transporte publico | Ejecutada 2026-12-18 ([resultado](resultados/t2.md), [hallazgos](fixtures/gtfs-t2/README.md#resultado-2026-12-18-otp-281)) | OTP 2.8.1, OSM 2026-12-01, sin DEM, GTFS `t2-sintetico-2026.12.0` | OTP filtra paradas y viajes: 17/17 por coordenada en estricto y costos. Con una parada no accesible como `stopLocation`, estricto no devuelve nada; costos admite viajes no accesibles si no hay otro | Por decidir: cumple el criterio (no hace falta descartar OTP). Propuesta: consultar por coordenadas y marcar en el post-proceso los tramos no accesibles |
-| T3 | Arranque de OTP con el grafo guardado en S3 | Pendiente (en AWS, `infra/otp`) | | | |
-| T4 | MOTIS: frecuencias y flujo config-import-server | Pendiente | | | |
-| T5 | Memoria, arranque y costo de OTP en ECS sobre EC2 | Pendiente (en AWS, `infra/otp`). Referencia local: el grafo `local` (OSM, DEM, Metro y alimentadoras) se construye en ~4 min con 4 GB de heap y pesa 64 MB | | | |
-| T6 | TripUpdates asociados por `trip_id` y `stop_id` al GTFS | Pendiente (Monitoreo e ingesta, no en esta carpeta) | | | |
-| T7 | Calidad de pendientes con el DEM | Pendiente. Al construir `local`, OTP reporto 15.800 `ElevationFlattened` y 1.768 `ElevationProfileFailure` | | | |
-| T8 | Ascensores y pathways del Metro y su estado en tiempo real | Pendiente (datos del Metro; su GTFS no trae `pathways.txt` ni `levels.txt`) | | | |
-| T9 | Cobertura de etiquetas de accesibilidad visual en OSM | Pendiente | | | |
-| T10 | Aceras y cruces en OSM; mapa con lectores de pantalla | Pendiente (capa de mapa y muestra de campo, no en esta carpeta) | | | |
-| T11 | Google: SKU, cobertura en Medellin, terminos y confirmaciones | Pendiente | | | |
-| T12 | Origen de las alertas de accesibilidad | Pendiente (reunion con operadores, no en esta carpeta) | | | |
-| T13 | Estabilidad de la API y actividad de OTP y MOTIS | Pendiente (revision de repositorios publicos) | | | |
-| T14 | Cobertura real de OTP y de Google con viajes de la zona piloto | Pendiente | | | |
+
+### Pendientes, por grupo
+
+En el orden sugerido:
+
+| Grupo | Pruebas | Que valida | Como se ejecuta | Estado |
+|---|---|---|---|---|
+| 1. Calidad de datos del mapa | T7, T9, T10 (datos) | Pendientes con el DEM; cobertura de etiquetas de accesibilidad visual; aceras y cruces en OSM | `scripts/analizar_datos_mapa.py` sobre el OSM y el DEM fijados, en una franja de 400 m alrededor de las alimentadoras | Ejecutado 2026-12-18 ([resultado](resultados/datos-mapa.md), [hallazgos](fixtures/datos-mapa/README.md#resultado-2026-12-18)). T7 pobre segun el criterio pero con referencia debil (`incline` de OSM): falta muestra de campo o un modelo de terreno para decidir el DEM. T9 baja (tactil 11 %, sonoro 13 %, bordillo 2 %): relevamiento propio. T10 aceras baja (29 %), cruces 59 % |
+| 2. Viajes reales | T14, T11 (cobertura) | Cobertura real de OTP y de Google en la zona piloto; p95 del tiempo de planificacion (meta del §3 de [motor-rutas-gtfs.md](../../docs/motor-rutas-gtfs.md): menos de 3 s); `via` y exclusion de paradas por solicitud | Un conjunto de viajes en `viajes/`, consultado en OTP local y en Google | Pendiente |
+| 3. OTP en AWS | T3, T5 | Arranque con el grafo guardado en S3; memoria, arranque y costo en ECS sobre EC2 | Un solo despliegue de `infra/otp`, despues de decidir el `router-config` y de alinear la EC2 con el perfil `local` (GTFS y DEM) | Pendiente. Referencia local: el grafo `local` se construye en ~4 min con 4 GB de heap, pesa 64 MB y carga en 11-15 s |
+| 4. Revision de documentos | T13, T11 (SKU, terminos y confirmaciones), T4 | Estabilidad de la API y actividad de OTP y MOTIS; precios y terminos de Google; frecuencias y flujo config-import-server de MOTIS | Lectura de repositorios, precios y terminos, sin codigo. T4 solo se monta si se elige MOTIS (hoy la unica razon es la pendiente por usuario de T1) | Pendiente |
+
+### Fuera de la PoC del motor
+
+Se registran aqui solo para seguirlas; las resuelve otro modulo o persona.
+
+| ID | Que valida | Quien lo resuelve | Estado |
+|---|---|---|---|
+| T6 | TripUpdates asociados por `trip_id` y `stop_id` al GTFS | Monitoreo e ingesta | Pendiente |
+| T8 | Ascensores y pathways del Metro y su estado en tiempo real | Solicitud de datos al Metro (su GTFS no trae `pathways.txt` ni `levels.txt`) | Pendiente |
+| T10 (lectores de pantalla) | Mapa usable con lectores de pantalla | App movil, cuando exista la capa de mapa | Pendiente |
+| T12 | Origen de las alertas de accesibilidad | Reunion con operadores | Pendiente |
