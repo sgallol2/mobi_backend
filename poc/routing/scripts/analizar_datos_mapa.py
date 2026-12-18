@@ -77,15 +77,16 @@ def sha256(ruta: Path) -> str:
     return h.hexdigest()
 
 
-def entradas(versiones: dict, diseno: dict) -> tuple[Path, Path, Path]:
+def entradas(versiones: dict, diseno: dict) -> tuple[Path, list[tuple[str, Path]], Path]:
+    """OSM, los DEM a comparar (el fijado primero, luego dem_candidatos) y el GTFS de la zona."""
     osm = REPO_DIR / versiones["osm"]["path"]
-    dem = REPO_DIR / versiones["dem"]["path"]
+    dems = [("copernicus (fijado)", versiones["dem"])] + [(c["id"], c) for c in versiones.get("dem_candidatos", [])]
     gtfs = next(g for g in versiones["gtfs"] if g["id"] == diseno["zona_piloto"]["gtfs"])
     zona = REPO_DIR / gtfs["path"]
-    for ruta, esperado in ((osm, versiones["osm"]["sha256"]), (dem, versiones["dem"]["sha256"]), (zona, gtfs["sha256"])):
+    for ruta, esperado in [(osm, versiones["osm"]["sha256"]), (zona, gtfs["sha256"])] + [(REPO_DIR / v["path"], v["sha256"]) for _, v in dems]:
         if sha256(ruta) != esperado:
             raise SystemExit(f"{ruta.relative_to(REPO_DIR)} no coincide con versions.json")
-    return osm, dem, zona
+    return osm, [(n, REPO_DIR / v["path"]) for n, v in dems], zona
 
 
 # ---------------------------------------------------------------- lectura de OSM
@@ -223,6 +224,7 @@ def t7(lector: Lector, dem: Dem, zona, d: dict) -> dict:
     a_grados = Transformer.from_crs(d["crs_metrico"], "EPSG:4326", always_xy=True)
     por_umbral = defaultdict(float)
     total = 0.0
+    tramos = []  # (largo, pendiente o None), en el mismo orden para todos los DEM
     for _, _, coords, _, tags in lector.calles:
         if tags["puente"]:
             continue
@@ -236,6 +238,7 @@ def t7(lector: Lector, dem: Dem, zona, d: dict) -> dict:
             if zona.contains(medio):
                 (lo0, la0), (lo1, la1) = a_grados.transform(*tramo[0]), a_grados.transform(*tramo[-1])
                 z0, z1 = dem.elevacion(lo0, la0), dem.elevacion(lo1, la1)
+                tramos.append((largo, None if z0 is None or z1 is None else abs(z1 - z0) / largo * 100))
                 if z0 is not None and z1 is not None:
                     pend = abs(z1 - z0) / largo * 100
                     total += largo
@@ -245,7 +248,41 @@ def t7(lector: Lector, dem: Dem, zona, d: dict) -> dict:
             tramo = [p]
     res["calles_km"] = round(total / 1000, 1)
     res["fraccion_sobre"] = {lim: round(por_umbral[lim] / total, 3) if total else None for lim in (5, 8.3, 25)}
+    res["tramos"] = tramos
     return res
+
+
+def comparar_dem(r7: dict, d: dict) -> dict:
+    """Compara cada candidato con el DEM fijado (el primero) segun t7.comparacion_dem."""
+    cfg = d["t7"]["comparacion_dem"]["criterio"]
+    u = d["t7"]["criterio"]["umbral_clasificacion_pct"]
+    base_nombre, base = next(iter(r7.items()))
+    salida = {}
+    for nombre, r in list(r7.items())[1:]:
+        cambio = total = 0.0
+        difs = []
+        for (largo, a), (_, b) in zip(base["tramos"], r["tramos"]):
+            if a is None or b is None:
+                continue
+            total += largo
+            cambio += largo * ((a > u) != (b > u))
+            difs.append(abs(a - b))
+        mejora_error = base["error_mediano_pp"] - r["error_mediano_pp"]
+        mejora_planas = base["dem_mediano_planas"] - r["dem_mediano_planas"]
+        baja_clasif = base["acuerdo_clasificacion"] - r["acuerdo_clasificacion"]
+        cambio_clase = round(cambio / total, 3) if total else None
+        mejora = (mejora_error >= cfg["mejora_min_pp"] or mejora_planas >= cfg["mejora_min_pp"]) and baja_clasif <= cfg["empeora_clasificacion_max"]
+        if cambio_clase is not None and cambio_clase < cfg["cambio_clase_min"]:
+            veredicto = f"se queda {base_nombre}: la eleccion del DEM casi no cambia las rutas"
+        elif mejora:
+            veredicto = f"{nombre} reemplaza a {base_nombre}"
+        else:
+            veredicto = f"se queda {base_nombre}: {nombre} no mejora lo suficiente"
+        salida[nombre] = {"mejora_error_pp": round(mejora_error, 1), "mejora_planas_pp": round(mejora_planas, 1),
+                          "baja_clasificacion": round(baja_clasif, 2), "cambio_clase": cambio_clase,
+                          "diferencia_mediana_pp": round(statistics.median(difs), 1) if difs else None,
+                          "veredicto": veredicto}
+    return salida
 
 
 # ---------------------------------------------------------------- T9 y T10
@@ -336,8 +373,9 @@ def veredicto_cobertura(v, minimo) -> str:
     return "sin datos" if v is None else ("**aceptable**" if v >= minimo else "**baja**")
 
 
-def escribir_informe(d, versiones, r7, r9z, r9v, r10z, r10v, km_zona) -> Path:
+def escribir_informe(d, versiones, r7s, comp, r9z, r9v, r10z, r10v, km_zona) -> Path:
     c7 = d["t7"]["criterio"]
+    r7 = next(iter(r7s.values()))
     l = [
         "# Resultado del grupo 1: calidad de datos del mapa (T7, T9, T10 datos)",
         "",
@@ -345,7 +383,8 @@ def escribir_informe(d, versiones, r7, r9z, r9v, r10z, r10v, km_zona) -> Path:
         "[fixtures/datos-mapa](../fixtures/datos-mapa/README.md).",
         "",
         f"- Corrida: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC",
-        f"- OSM: {versiones['osm']['date']} (`{versiones['osm']['sha256'][:12]}`); DEM: `{versiones['dem']['tile']}`",
+        f"- OSM: {versiones['osm']['date']} (`{versiones['osm']['sha256'][:12]}`); DEM fijado: `{versiones['dem']['tile']}`"
+        + "".join(f"; candidato: `{c['id']}` (`{c['sha256'][:12]}`)" for c in versiones.get("dem_candidatos", [])),
         f"- Zona piloto: franja de {d['zona_piloto']['franja_m']} m alrededor de los recorridos de `{d['zona_piloto']['gtfs']}` ({km_zona} km2)",
         "",
         "## T7: pendientes con el DEM",
@@ -354,18 +393,30 @@ def escribir_informe(d, versiones, r7, r9z, r9v, r10z, r10v, km_zona) -> Path:
         "",
     ]
     if r7["n"]:
-        l += ["| Metrica | Valor | Criterio |", "|---|---|---|",
-              f"| Mediana del error absoluto | {r7['error_mediano_pp']} pp | <= {c7['error_absoluto_mediano_max_pp']} pp |",
-              f"| Percentil 90 del error | {r7['error_p90_pp']} pp | |",
-              f"| Mismo lado de {c7['umbral_clasificacion_pct']} % | {pct(r7['acuerdo_clasificacion'])} | >= {pct(c7['acuerdo_clasificacion_min'])} |",
-              f"| Mismo sentido (subida o bajada) | {pct(r7['acuerdo_signo'])} | No interpretable: solo {r7['n_con_signo_negativo']} etiquetas traen signo negativo |",
-              f"| Vias de referencia por encima de {c7['umbral_clasificacion_pct']} % en OSM | {r7['n_tag_sobre_umbral']} | |",
-              "", "Calidad de la referencia (no entra en el veredicto):", "",
-              f"- {r7['n_planas']} vias tienen `incline=0`; en ellas el DEM da una pendiente mediana de {r7['dem_mediano_planas']} %.",
-              f"- En las demas el error mediano es {r7['error_mediano_no_planas_pp']} pp, pero sus valores son estimaciones redondas (20 %, 30 %).", ""]
-    l += [f"**Veredicto: {r7['veredicto']}.**", "",
-          f"Observado: en la zona piloto ({r7['calles_km']} km de calles en tramos de al menos {d['t7']['longitud_min_m']} m), el DEM da "
-          + ", ".join(f"{pct(v)} de la longitud por encima de {k} %" for k, v in r7["fraccion_sobre"].items()) + ".", ""]
+        fila = lambda nombre, f: f"| {nombre} | " + " | ".join(f(r) for r in r7s.values())
+        l += ["| Metrica | " + " | ".join(f"`{n}`" for n in r7s) + " | Criterio |", "|---" * (len(r7s) + 2) + "|",
+              fila("Mediana del error absoluto", lambda r: f"{r['error_mediano_pp']} pp") + f" | <= {c7['error_absoluto_mediano_max_pp']} pp |",
+              fila("Percentil 90 del error", lambda r: f"{r['error_p90_pp']} pp") + " | |",
+              fila(f"Mismo lado de {c7['umbral_clasificacion_pct']} %", lambda r: pct(r["acuerdo_clasificacion"])) + f" | >= {pct(c7['acuerdo_clasificacion_min'])} |",
+              fila("Pendiente mediana en las vias con `incline=0`", lambda r: f"{r['dem_mediano_planas']} %") + " | (comparacion) |",
+              fila("Error mediano en las demas vias", lambda r: f"{r['error_mediano_no_planas_pp']} pp") + " | |",
+              fila("Mismo sentido (subida o bajada)", lambda r: pct(r["acuerdo_signo"])) + f" | No interpretable: solo {r7['n_con_signo_negativo']} etiquetas traen signo negativo |",
+              fila("**Veredicto T7**", lambda r: f"**{r['veredicto']}**") + " | |",
+              "", f"{r7['n_planas']} de las {r7['n']} vias de referencia tienen `incline=0`; las demas son estimaciones redondas (20 %, 30 %).", ""]
+    for nombre, r in r7s.items():
+        l.append(f"Observado con `{nombre}`: en la zona piloto ({r['calles_km']} km de calles en tramos de al menos {d['t7']['longitud_min_m']} m), "
+                 + ", ".join(f"{pct(v)} de la longitud por encima de {k} %" for k, v in r["fraccion_sobre"].items()) + ".")
+    l.append("")
+    if comp:
+        cc = d["t7"]["comparacion_dem"]["criterio"]
+        l += ["### Comparacion entre DEM", "",
+              "| Candidato | Mejora del error | Mejora en vias planas | Baja del acuerdo en 8,3 % | Calles que cambian de lado de 8,3 % | Diferencia mediana entre DEM | Decision |",
+              "|---|---|---|---|---|---|---|"]
+        for nombre, c in comp.items():
+            l.append(f"| `{nombre}` | {c['mejora_error_pp']} pp | {c['mejora_planas_pp']} pp | {c['baja_clasificacion'] * 100:.0f} puntos | "
+                     f"{pct(c['cambio_clase'])} | {c['diferencia_mediana_pp']} pp | **{c['veredicto']}** |")
+        l += ["", f"Criterio: reemplaza si mejora al menos {cc['mejora_min_pp']} pp el error o las vias planas sin bajar mas de "
+              f"{cc['empeora_clasificacion_max'] * 100:.0f} puntos el acuerdo; si menos de {pct(cc['cambio_clase_min'])} de las calles cambia de lado de 8,3 %, se queda el fijado.", ""]
 
     m9 = d["t9"]["criterio"]["cobertura_min"]
     l += ["## T9: etiquetas de accesibilidad visual", "",
@@ -392,7 +443,7 @@ def main() -> None:
     sys.stdout.reconfigure(line_buffering=True)
     d = json.loads(DISENO.read_text(encoding="utf-8"))
     versiones = json.loads(VERSIONS_JSON.read_text(encoding="utf-8"))
-    osm, dem_ruta, gtfs = entradas(versiones, d)
+    osm, dems, gtfs = entradas(versiones, d)
     a_metros = Transformer.from_crs("EPSG:4326", d["crs_metrico"], always_xy=True).transform
 
     with zipfile.ZipFile(gtfs) as z:
@@ -411,7 +462,9 @@ def main() -> None:
           f"{len(lector.cruces_via)} vias de cruce, {len(lector.inclinadas)} vias con incline")
 
     print("T7...")
-    r7 = t7(lector, Dem(dem_ruta), zona, d)
+    r7s = {nombre: t7(lector, Dem(ruta), zona, d) for nombre, ruta in dems}
+    comp = comparar_dem(r7s, d)
+    r7 = next(iter(r7s.values()))
     print("T9 y T10...")
     en_zona = zona.contains
     todo = lambda _g: True
@@ -420,11 +473,14 @@ def main() -> None:
 
     (RESULTADOS / "crudo").mkdir(parents=True, exist_ok=True)
     (RESULTADOS / "crudo" / "datos-mapa-t7.json").write_text(
-        json.dumps(r7["muestra"], indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    informe = escribir_informe(d, versiones, r7, r9z, r9v, r10z, r10v, km_zona)
+        json.dumps({n: r["muestra"] for n, r in r7s.items()}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    informe = escribir_informe(d, versiones, r7s, comp, r9z, r9v, r10z, r10v, km_zona)
     print(f"\nInforme: {informe.relative_to(REPO_DIR)}")
-    print(f"  T7: {r7['veredicto']} (n={r7['n']}, error mediano {r7.get('error_mediano_pp')} pp, "
-          f"acuerdo {r7.get('acuerdo_clasificacion')})")
+    for nombre, r in r7s.items():
+        print(f"  T7 {nombre}: {r['veredicto']} (n={r['n']}, error mediano {r.get('error_mediano_pp')} pp, "
+              f"acuerdo {r.get('acuerdo_clasificacion')}, planas {r.get('dem_mediano_planas')} %)")
+    for nombre, c in comp.items():
+        print(f"  Comparacion {nombre}: {c}")
     print(f"  T9 zona: " + ", ".join(f"{k} {pct(r9z[k])}" for k in ("tactile_paving", "traffic_signals:sound", "kerb")))
     print(f"  T10 zona: aceras {pct(r10z['aceras'])}, cruces {pct(r10z['cruces'])}")
 

@@ -50,5 +50,16 @@
       "path": "ingestion/data/gtfs/metro-2025-ext-2026.12.0/gtfs.zip",
       "sha256": "95f4e1b666e08d59af688977b4c55a03deee46e106b79ce27062634300f6ecc0"
     }
+  ],
+  "dem_candidatos": [
+    {
+      "id": "fabdem-v1-2",
+      "product": "FABDEM V1-2 (Copernicus GLO-30 sin edificios ni arboles, geoide EGM2008, metros)",
+      "license": "CC BY-NC-SA 4.0",
+      "source": "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/N00W080-N10W070_FABDEM_V1-2.zip (miembro N06W076_FABDEM_V1-2.tif)",
+      "source_last_modified": "2022-12-12",
+      "path": "ingestion/data/raw/dem/N06W076_FABDEM_V1-2.tif",
+      "sha256": "1ded19406d2170b90255f8558d19b2b4f21cd5144c49e4a9132c25d4e50aa009"
+    }
   ]
 }

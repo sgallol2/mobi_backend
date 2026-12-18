@@ -22,7 +22,7 @@ Tambien se reporta el Valle de Aburra como contexto.
 
 | Prueba | Resultado | Veredicto |
 |---|---|---|
-| T7 | Error mediano 3,8 pp frente a `incline` de OSM (umbral 3); 91 % de las vias quedan del mismo lado de 8,3 % | **Pobre**, con una referencia debil (abajo) |
+| T7 | Copernicus: error mediano 3,8 pp frente a `incline` de OSM (umbral 3); 91 % de las vias quedan del mismo lado de 8,3 %. FABDEM: 3,7 pp y 88 % | **Pobre** los dos, con una referencia debil (abajo). Se queda Copernicus |
 | T9 | `tactile_paving` 11 %, `traffic_signals:sound` 13 %, `kerb` 2 % | **Baja** en las tres |
 | T10 | Informacion de acera en 29 % de la longitud de calles; cruce mapeado en 59 % de las intersecciones con calle principal | Aceras **baja**, cruces aceptable |
 
@@ -33,15 +33,23 @@ Hallazgos:
    redondas (20 %, 30 %) casi siempre sin signo. En las vias marcadas como planas el DEM da 2,4 %
    de mediana, un error compatible con que Copernicus es un modelo de **superficie** (incluye
    edificios y arboles). Para decidir si cambiar de DEM hace falta una referencia mejor: una muestra
-   de campo con inclinometro (unos 20 tramos en Aranjuez) o un modelo de terreno oficial. Un
-   candidato a reemplazo es FABDEM (Copernicus sin edificios ni arboles; licencia no comercial).
-2. **La pendiente pesa mucho en la zona:** segun el DEM, 34 % de la longitud de calles supera
+   de campo con inclinometro (unos 20 tramos en Aranjuez) o un modelo de terreno oficial.
+2. **FABDEM no resuelve la duda (comparacion del 2026-12-18).** FABDEM V1-2 es Copernicus sin
+   edificios ni arboles (licencia no comercial; solo se descargo su tesela, ver
+   `ingestion/tools/routing_data/descargar_fabdem.py`). Frente a OSM da lo mismo que Copernicus
+   (3,7 pp de error, 2,4 % en las vias planas), asi que segun el criterio fijado antes de correr
+   **se queda Copernicus**. Pero los dos DEM **no coinciden entre si**: el 13 % de la longitud de
+   calles de la zona cambia de lado de 8,3 % segun cual se use, y FABDEM da calles menos empinadas
+   (29 % sobre 8,3 % frente a 34 %). La referencia de OSM no alcanza para saber cual acierta: **la
+   muestra de campo pasa a ser necesaria** y conviene hacerla en los tramos donde los dos DEM
+   discrepan.
+3. **La pendiente pesa mucho en la zona:** segun el DEM, 34 % de la longitud de calles supera
    8,3 % y 49 % supera 5 %. El limite personal de pendiente (T1) descartara muchas caminatas, asi
    que su calidad importa.
-3. **OSM no sirve hoy para guiar a personas con discapacidad visual** (T9): hace falta
+4. **OSM no sirve hoy para guiar a personas con discapacidad visual** (T9): hace falta
    relevamiento propio de losetas tactiles, semaforos sonoros y bordillos en la zona piloto. La zona
    esta algo mejor que el resto del valle, pero lejos del 50 %.
-4. **OTP camina por el eje de la calle en el 71 % de la longitud** (T10): no hay informacion de
+5. **OTP camina por el eje de la calle en el 71 % de la longitud** (T10): no hay informacion de
    acera. Las aceras mapeadas aparte casi no tienen ancho (0 %) ni estado (`smoothness` 1 %), que es
    lo que necesita una silla de ruedas. Los cruces estan mejor (59 %).
 

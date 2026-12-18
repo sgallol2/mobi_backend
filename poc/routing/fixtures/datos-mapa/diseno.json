@@ -25,6 +25,17 @@
       "_regla": "El DEM es aceptable si, con al menos muestra_min vias de referencia, la mediana del error absoluto (DEM frente a incline) no pasa de 3 puntos porcentuales Y al menos 80 % de las vias quedan del mismo lado de 8,3 % (el maxSlope por defecto de OTP) en el DEM y en OSM. Si no se cumple: pobre, buscar otro DEM. Con menos de muestra_min vias: no concluyente, hace falta otra referencia (muestra de campo o un modelo de terreno oficial).",
       "_3pp": "Con un error de 3 puntos una calle de 5 % puede aparecer como de 8 %: es el margen entre los dos perfiles probados en T1 (5 % y 8,3 %)."
     },
+    "comparacion_dem": {
+      "_que": "Agregado el 2026-12-18 despues de la primera corrida (Copernicus dio 'pobre' con una referencia debil). Se repiten las metricas de T7 con cada DEM de versions.json (dem y dem_candidatos) y se comparan entre si en las calles de la zona piloto. Los umbrales de T7 no cambian.",
+      "planas_max_pct": 2,
+      "_planas": "En las vias con incline=0 la pendiente real es casi nula: es la parte confiable de la referencia. Copernicus dio 2,4 % de mediana en ellas.",
+      "criterio": {
+        "mejora_min_pp": 1,
+        "empeora_clasificacion_max": 0.05,
+        "cambio_clase_min": 0.05,
+        "_regla": "El candidato reemplaza al DEM fijado si mejora en al menos 1 pp la mediana del error frente a OSM O la pendiente mediana en las vias planas, sin bajar mas de 5 puntos el acuerdo de clasificacion en 8,3 %. Si entre los dos DEM menos de 5 % de la longitud de calles de la zona cambia de lado de 8,3 %, la eleccion del DEM no cambia las rutas: se queda el fijado (Copernicus, sin restriccion de uso comercial)."
+      }
+    },
     "observado": "Distribucion de la pendiente de las calles de la zona piloto en el DEM (tramos entre nodos de al menos 30 m): fraccion de longitud por encima de 5 %, 8,3 % y 25 %. Sin umbral: sirve para dimensionar el post-proceso de la pendiente personal."
   },
 
