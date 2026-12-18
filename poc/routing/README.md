@@ -22,10 +22,10 @@ Las consultas `.graphql` que funcionen se mueven al adaptador de OTP al integrar
 
 | Carpeta | Contenido |
 |---|---|
-| `fixtures/` | GTFS sinteticos con casos conocidos. T2: paradas y viajes accesibles, no accesibles y desconocidos (`1`, `2`, `0`) sobre la ruta 041; casos y resultados esperados en `diseno.json`, escritos antes de correr OTP |
+| `fixtures/` | Diseno de cada prueba con sus casos y resultados esperados, escritos antes de correr OTP. T1: variantes de `router-config` sobre el grafo real. T2: GTFS sintetico con paradas y viajes accesibles, no accesibles y desconocidos (`1`, `2`, `0`) sobre la ruta 041 |
 | `viajes/` | Viajes reales de la zona piloto para T14 (`origen, destino, hora, fuente`) |
-| `queries/` | Consultas GraphQL de OTP (`t2-plan.graphql`; despues T1, T7, T14) |
-| `scripts/` | Generacion de fixtures (`generar_gtfs_t2.py`) y evaluacion de las pruebas (`evaluar_t2.py`); despues T14 contra OTP y contra Google |
+| `queries/` | Consultas GraphQL de OTP (`t1-plan.graphql`, `t2-plan.graphql`; despues T7, T14) |
+| `scripts/` | Generacion de fixtures (`generar_gtfs_t2.py`) y evaluacion de las pruebas (`evaluar_t1.py`, `evaluar_t2.py`); despues T14 contra OTP y contra Google |
 | `resultados/` | Resumen por prueba (versionado). Lo crudo va en `resultados/crudo/` (no versionado) |
 
 **Google:** no se guardan respuestas de Routes API (politica de cache). Solo la solicitud y la
@@ -38,7 +38,7 @@ solo con su estado y se ejecutan donde se indica.
 
 | ID | Que valida | Estado | Versiones (`versions.json`) | Resultado | Decision |
 |---|---|---|---|---|---|
-| T1 | Perfiles de accesibilidad por solicitud o fijos en el servidor | Avance parcial (de T2) | OTP 2.8.1 | En la API GTFS GraphQL la solicitud solo activa o desactiva la silla (`preferences.accessibility.wheelchair.enabled`). `onlyConsiderAccessible`, `unknownCost` e `inaccessibleCost` estan en `router-config` y se leen al arrancar: T2 necesito un arranque por perfil. Falta revisar si otra API de OTP (p. ej. Transmodel) los acepta por solicitud | |
+| T1 | Perfiles de accesibilidad por solicitud o fijos en el servidor | Ejecutada 2026-12-18 ([resultado](resultados/t1.md), [hallazgos](fixtures/t1/README.md#resultado-2026-12-18-otp-281)) | OTP 2.8.1, OSM 2026-12-01, DEM Copernicus, GTFS `metro-2025-ext-2026.12.0` y `alimentadoras-kml-2026.12.0` | Por solicitud: silla si/no, velocidad de caminata, transbordos maximos y tiempo de transbordo, con perfiles distintos en paralelo en un servidor. Solo en `router-config` (reinicio de 11-15 s): que tan estricto es el filtro de accesibilidad y la pendiente maxima. 6/7 (A1 falla por un umbral mal calibrado, no por OTP). Con los datos actuales y el filtro por defecto, en silla no hay transporte publico | Por decidir: la pendiente es por usuario en el modelo y por servidor en OTP (post-proceso, una instancia por rango o MOTIS); completar `wheelchair_accessible` del Metro o usar costos |
 | T2 | Filtro de accesibilidad en tramos de transporte publico | Ejecutada 2026-12-18 ([resultado](resultados/t2.md), [hallazgos](fixtures/gtfs-t2/README.md#resultado-2026-12-18-otp-281)) | OTP 2.8.1, OSM 2026-12-01, sin DEM, GTFS `t2-sintetico-2026.12.0` | OTP filtra paradas y viajes: 17/17 por coordenada en estricto y costos. Con una parada no accesible como `stopLocation`, estricto no devuelve nada; costos admite viajes no accesibles si no hay otro | Por decidir: cumple el criterio (no hace falta descartar OTP). Propuesta: consultar por coordenadas y marcar en el post-proceso los tramos no accesibles |
 | T3 | Arranque de OTP con el grafo guardado en S3 | Pendiente (en AWS, `infra/otp`) | | | |
 | T4 | MOTIS: frecuencias y flujo config-import-server | Pendiente | | | |

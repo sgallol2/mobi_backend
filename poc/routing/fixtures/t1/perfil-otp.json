@@ -1,0 +1,17 @@
+{
+  "_comentario": "Grafo de la prueba T1: las mismas entradas que el perfil local (OSM, DEM, Metro y alimentadoras). Tres variantes de router-config para ver que cambia solo reiniciando el servidor: base (la de infra/otp, accesibilidad por defecto de OTP), costos (lo desconocido y no accesible se penaliza en vez de excluirse) y pendiente-5 (maxSlope 5 % en vez de 8,3 %).",
+  "nombre": "t1",
+  "osm": true,
+  "dem": true,
+  "gtfs": [
+    { "feed_id": "metro", "version": "metro-2025-ext-2026.12.0" },
+    { "feed_id": "alimentadoras", "version": "alimentadoras-kml-2026.12.0" }
+  ],
+  "build_config": "infra/otp/config/build-config.json",
+  "otp_config": "infra/otp/config/otp-config.json",
+  "router_config": {
+    "base": "poc/routing/fixtures/t1/router-config.base.json",
+    "costos": "poc/routing/fixtures/t1/router-config.costos.json",
+    "pendiente-5": "poc/routing/fixtures/t1/router-config.pendiente-5.json"
+  }
+}

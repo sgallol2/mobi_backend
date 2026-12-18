@@ -1,0 +1,120 @@
+{
+  "_descripcion": "Diseno de la prueba T1: que parte de un perfil de accesibilidad acepta OTP por solicitud y que parte queda fija en el servidor (router-config). Los resultados esperados se escriben ANTES de correr OTP. Grafo real: OSM, DEM, Metro y alimentadoras (perfil-otp.json).",
+
+  "_mapa_perfil": {
+    "_regla": "Campos de users.accessibility_profile (docs/esquemas-datos.md) frente a OTP 2.8.1, segun el esquema de la API GTFS GraphQL (planConnection), el de la API Transmodel (trip) y el plan obsoleto. Los casos comprueban en la practica las filas marcadas con su caso.",
+    "mobility_aid / step_free_required": "preferences.accessibility.wheelchair.enabled, por solicitud (A4). Que tan estricto es el filtro (onlyConsiderAccessible, unknownCost, inaccessibleCost) solo en router-config (B1, B2)",
+    "max_slope_pct": "routingDefaults.wheelchairAccessibility.maxSlope, solo en router-config (B1, B3)",
+    "max_walk_m": "sin limite por distancia: maxWalkDistance del plan obsoleto 'Does nothing'. Por solicitud solo walk.reluctance y walk.speed (A1); maxAccessEgressDurationForMode (Transmodel) es de rendimiento y no puede superar el valor del servidor",
+    "max_transfers": "preferences.transit.transfer.maximumTransfers, por solicitud (A2)",
+    "transfer_time_factor": "preferences.transit.transfer.slack, por solicitud (A3); el factor se traduce a una duracion",
+    "avoid_crowding": "sin equivalente en OTP (no hay datos de ocupacion): post-proceso",
+    "needs_audio_guidance": "no afecta la ruta: presentacion en la app"
+  },
+
+  "fecha_consulta": "2027-01-13",
+  "hora": "07:30",
+
+  "lugares": {
+    "aranjuez": { "lat": 6.285937, "lon": -75.550006, "_nombre": "Parada 1 de la 041, CR 42B 94-57" },
+    "parque_berrio": { "lat": 6.2499, "lon": -75.5684, "_nombre": "Estacion Parque Berrio (Metro linea A)" },
+    "aranjuez_bajo": { "lat": 6.273869, "lon": -75.562334, "_nombre": "Parada 21 de la 041, ladera abajo" }
+  },
+
+  "_vocabulario_esperado": {
+    "velocidad_caminata_max": "velocidad media de los tramos a pie (distancia / duracion) en m/s no mayor que el valor",
+    "velocidad_caminata_min": "idem, no menor que el valor",
+    "max_tramos_transporte": "ningun itinerario tiene mas tramos de transporte publico que el valor",
+    "algun_transbordo": "true: al menos un itinerario tiene dos o mas tramos de transporte publico",
+    "min_espera_transbordo_s": "en todos los transbordos pasan al menos esos segundos entre bajar de un vehiculo y subir al siguiente",
+    "con_transporte": "true: algun itinerario usa transporte publico; false: ninguno",
+    "error_graphql": "true: OTP rechaza la consulta por su esquema (el parametro no existe por solicitud)",
+    "igual_a_secuencial": "true: las consultas lanzadas en paralelo devuelven los mismos itinerarios que lanzadas una a una",
+    "null": "no se exige nada: se registra lo observado"
+  },
+
+  "casos": [
+    {
+      "id": "A1", "variante": "base",
+      "descripcion": "Velocidad de caminata por solicitud (baston, caminador): 0,65 m/s en vez de 1,3",
+      "consultas": {
+        "normal": { "origen": "aranjuez", "destino": "parque_berrio", "preferencias": {} },
+        "lenta": { "origen": "aranjuez", "destino": "parque_berrio", "preferencias": { "street": { "walk": { "speed": 0.65 } } } }
+      },
+      "esperado": {
+        "normal": { "velocidad_caminata_min": 1.1 },
+        "lenta": { "velocidad_caminata_max": 0.75 }
+      }
+    },
+    {
+      "id": "A2", "variante": "base",
+      "descripcion": "Maximo de transbordos por solicitud (max_transfers = 0)",
+      "consultas": {
+        "normal": { "origen": "aranjuez", "destino": "parque_berrio", "preferencias": {} },
+        "sin_transbordo": { "origen": "aranjuez", "destino": "parque_berrio", "preferencias": { "transit": { "transfer": { "maximumTransfers": 0 } } } }
+      },
+      "esperado": {
+        "normal": { "algun_transbordo": true },
+        "sin_transbordo": { "max_tramos_transporte": 1 }
+      }
+    },
+    {
+      "id": "A3", "variante": "base",
+      "descripcion": "Tiempo minimo de transbordo por solicitud (transfer_time_factor): 10 min en vez de 2",
+      "consultas": {
+        "holgado": { "origen": "aranjuez", "destino": "parque_berrio", "preferencias": { "transit": { "transfer": { "slack": "PT10M" } } } }
+      },
+      "esperado": {
+        "holgado": { "min_espera_transbordo_s": 600 }
+      }
+    },
+    {
+      "id": "A4", "variante": "base",
+      "descripcion": "Silla de ruedas por solicitud con el filtro por defecto (estricto). Los viajes del Metro no declaran wheelchair_accessible y las paradas de las alimentadoras son desconocidas: con silla no deberia quedar transporte publico",
+      "consultas": {
+        "sin_silla": { "origen": "aranjuez", "destino": "parque_berrio", "silla": false, "preferencias": {} },
+        "con_silla": { "origen": "aranjuez", "destino": "parque_berrio", "silla": true, "preferencias": {} }
+      },
+      "esperado": {
+        "sin_silla": { "con_transporte": true },
+        "con_silla": { "con_transporte": false }
+      }
+    },
+    {
+      "id": "A5", "variante": "base",
+      "descripcion": "Perfiles distintos en paralelo en el mismo servidor: cada consulta conserva sus preferencias",
+      "paralelo": { "repeticiones": 4, "de": ["A1", "A2", "A3", "A4"] },
+      "esperado": { "igual_a_secuencial": true }
+    },
+    {
+      "id": "B1", "variante": "base",
+      "descripcion": "Los parametros del servidor no se aceptan por solicitud: costos de accesibilidad y pendiente maxima",
+      "consultas_crudas": {
+        "unknown_cost": "preferences: { accessibility: { wheelchair: { enabled: true, unknownCost: 60 } } }",
+        "max_slope": "preferences: { accessibility: { wheelchair: { enabled: true, maxSlope: 0.05 } } }",
+        "only_accessible": "preferences: { accessibility: { wheelchair: { enabled: true, onlyConsiderAccessible: false } } }"
+      },
+      "esperado": { "error_graphql": true }
+    },
+    {
+      "id": "B2", "variante": "costos",
+      "descripcion": "Filtro con costos en router-config: con silla, el transporte con accesibilidad desconocida vuelve a aparecer (penalizado)",
+      "consultas": {
+        "con_silla": { "origen": "aranjuez", "destino": "parque_berrio", "silla": true, "preferencias": {} }
+      },
+      "esperado": {
+        "con_silla": { "con_transporte": true }
+      }
+    },
+    {
+      "id": "B3", "variante": ["base", "pendiente-5"],
+      "descripcion": "Pendiente maxima en router-config (8,3 % por defecto frente a 5 %): ruta a pie en silla por la ladera de Aranjuez",
+      "consultas": {
+        "a_pie_silla": { "origen": "aranjuez", "destino": "aranjuez_bajo", "silla": true, "solo_a_pie": true, "preferencias": {} }
+      },
+      "esperado": {
+        "a_pie_silla": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "routingDefaults": {
+    "walk": { "speed": 1.3 },
+    "bicycle": { "speed": 4.0 },
+    "wheelchairAccessibility": {
+      "maxSlope": 0.05
+    }
+  }
+}

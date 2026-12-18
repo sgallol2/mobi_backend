@@ -1,0 +1,34 @@
+# T1: itinerarios entre dos coordenadas con preferencias por solicitud (OTP 2.8, API GTFS GraphQL).
+# Variables: origen y destino (PlanLocationInput), salida (ISO 8601 con zona), modos
+# (PlanModesInput), preferencias (PlanPreferencesInput) e itinerarios (cuantos pedir).
+query T1Plan($origen: PlanLocationInput!, $destino: PlanLocationInput!, $salida: OffsetDateTime!,
+             $modos: PlanModesInput, $preferencias: PlanPreferencesInput, $itinerarios: Int!) {
+  planConnection(
+    origin: { location: $origen }
+    destination: { location: $destino }
+    dateTime: { earliestDeparture: $salida }
+    first: $itinerarios
+    modes: $modos
+    preferences: $preferencias
+  ) {
+    routingErrors { code description }
+    edges {
+      node {
+        start
+        end
+        legs {
+          mode
+          distance
+          duration
+          start { scheduledTime }
+          end { scheduledTime }
+          from { name stop { gtfsId } }
+          to { name stop { gtfsId } }
+          route { gtfsId shortName }
+          trip { gtfsId wheelchairAccessible }
+          legGeometry { points }
+        }
+      }
+    }
+  }
+}
