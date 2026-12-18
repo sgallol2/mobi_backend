@@ -109,6 +109,8 @@ Las flechas punteadas entre esquemas son referencias por ID resueltas mediante p
 
 ### 1A. Nucleo GTFS
 
+Las columnas `geometry` de este modulo (`shape.geom`, `stop.geom`, `street_attribute_override.geom`) requieren la extension PostGIS. La carga de estas tablas desde un `gtfs.zip` esta en [motor-rutas-gtfs.md, seccion 1.1](motor-rutas-gtfs.md#11-carga-del-gtfs-en-el-backend).
+
 ```mermaid
 erDiagram
     agency ||--o{ route : "opera"
