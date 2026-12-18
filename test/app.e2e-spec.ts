@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { InitUsers1765200000000 } from '../src/database/migrations/1765200000000-InitUsers';
+import { UserRegistration1765400000000 } from '../src/database/migrations/1765400000000-UserRegistration';
 import { JWKS_PROVIDER } from '../src/modules/auth/infrastructure/adapters/cognito/jwks.provider';
 import { SignOptions, TestKeys, createTestKeys, signToken } from './helpers/tokens';
 
@@ -29,6 +30,11 @@ describe('MOBI backend (e2e)', () => {
     expect(res.status).toBe(200);
     return res.body as { userId: string; role: string };
   }
+  const LEGAL = { acceptedTermsVersion: 1, acceptedDataPolicyVersion: 1 };
+  /** Completa el registro de una persona ciudadana (terminos y politica de datos). */
+  async function register(sub: string) {
+    await api().post('/me/registration').set('Authorization', await bearer(sub)).send(LEGAL).expect(200);
+  }
   async function withRole(sub: string, role: string): Promise<string> {
     const { userId } = await me(sub);
     await ds.query('UPDATE user_profile SET role = $2 WHERE user_id = $1', [userId, role]);
@@ -39,7 +45,7 @@ describe('MOBI backend (e2e)', () => {
     const mig = new DataSource({
       type: 'postgres',
       url: process.env.DATABASE_URL,
-      migrations: [InitUsers1765200000000],
+      migrations: [InitUsers1765200000000, UserRegistration1765400000000],
     });
     await mig.initialize();
     await mig.dropDatabase();
@@ -62,7 +68,7 @@ describe('MOBI backend (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await ds.query('TRUNCATE consent_record, accessibility_profile, user_profile CASCADE');
+    await ds.query('TRUNCATE legal_acceptance, consent_record, accessibility_profile, user_profile CASCADE');
   });
 
   describe('autenticacion', () => {
@@ -137,6 +143,7 @@ describe('MOBI backend (e2e)', () => {
 
   describe('cambio de rol', () => {
     it('un citizen no puede cambiar roles (403)', async () => {
+      await register('citizen-1');
       const { userId } = await me('citizen-1');
       await api()
         .patch(`/users/${userId}/role`)
@@ -216,6 +223,12 @@ describe('MOBI backend (e2e)', () => {
     };
     const put = async (sub: string, body: object) =>
       api().put('/me/accessibility-profile').set('Authorization', await bearer(sub)).send(body);
+
+    // El perfil es para personas ya registradas (ver describe 'registro').
+    beforeEach(async () => {
+      await register('c1');
+      await register('c2');
+    });
 
     it('sin perfil declarado, GET responde 404', async () => {
       await api().get('/me/accessibility-profile').set('Authorization', await bearer('c1')).expect(404);
@@ -302,6 +315,72 @@ describe('MOBI backend (e2e)', () => {
     it('cada persona solo ve su propio perfil', async () => {
       await put('c1', { ...profile, acceptedPolicyVersion: 1 });
       await api().get('/me/accessibility-profile').set('Authorization', await bearer('c2')).expect(404);
+    });
+  });
+
+  describe('registro', () => {
+    const post = async (sub: string, body: object) =>
+      api().post('/me/registration').set('Authorization', await bearer(sub)).send(body);
+
+    it('las versiones vigentes de los documentos son publicas', async () => {
+      await api()
+        .get('/legal/documents')
+        .expect(200, { termsOfService: { version: 1 }, personalDataPolicy: { version: 1 } });
+      await api().get('/accessibility/policy').expect(200, { version: 1 });
+    });
+
+    it('sin registro, el citizen puede ver /me pero nada mas (403 REGISTRATION_INCOMPLETE)', async () => {
+      const auth = await bearer('nuevo');
+      const res = await api().get('/me').set('Authorization', auth).expect(200);
+      expect(res.body.registeredAt).toBeNull();
+      await api().patch('/me').set('Authorization', auth).send({ language: 'en' }).expect(200);
+      for (const path of ['/me/accessibility-profile', '/me/consents']) {
+        const r = await api().get(path).set('Authorization', auth);
+        expect(r.status).toBe(403);
+        expect(r.body.code).toBe('REGISTRATION_INCOMPLETE');
+      }
+    });
+
+    it('aceptando las versiones vigentes queda registrado y con rastro de cada aceptacion', async () => {
+      const res = await post('c1', LEGAL);
+      expect(res.status).toBe(200);
+      expect(res.body.registeredAt).not.toBeNull();
+      const rows = await ds.query('SELECT document, version FROM legal_acceptance ORDER BY document');
+      expect(rows).toEqual([
+        { document: 'personal_data_policy', version: 1 },
+        { document: 'terms_of_service', version: 1 },
+      ]);
+      await api().get('/me/accessibility-profile').set('Authorization', await bearer('c1')).expect(404);
+    });
+
+    it('con una version que no es la vigente responde 422 y no registra nada', async () => {
+      const res = await post('c1', { ...LEGAL, acceptedTermsVersion: 7 });
+      expect(res.status).toBe(422);
+      expect(res.body).toMatchObject({
+        code: 'LEGAL_VERSION_MISMATCH',
+        currentVersions: { termsOfService: 1, personalDataPolicy: 1 },
+      });
+      expect(await count('legal_acceptance')).toBe(0);
+      expect((await me('c1') as any).registeredAt).toBeNull();
+    });
+
+    it('valida el cuerpo', async () => {
+      expect((await post('c1', {})).status).toBe(400);
+      expect((await post('c1', { ...LEGAL, acceptedTermsVersion: 0 })).status).toBe(400);
+      expect((await post('c1', { ...LEGAL, extra: true })).status).toBe(400);
+    });
+
+    it('es idempotente, tambien con peticiones simultaneas', async () => {
+      const results = await Promise.all(Array.from({ length: 5 }, () => post('c1', LEGAL)));
+      expect(results.every((r) => r.status === 200)).toBe(true);
+      expect(new Set(results.map((r) => r.body.registeredAt)).size).toBe(1);
+      expect(await count('legal_acceptance')).toBe(2);
+    });
+
+    it('el personal no pasa por el registro ciudadano', async () => {
+      await withRole('rev', 'reviewer');
+      await api().get('/me/consents').set('Authorization', await bearer('rev')).expect(200);
+      expect((await post('rev', LEGAL)).status).toBe(403);
     });
   });
 });

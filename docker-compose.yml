@@ -113,6 +113,10 @@ services:
       COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:-us-east-1_SINCOGNITO}
       COGNITO_APP_CLIENT_ID: ${COGNITO_APP_CLIENT_ID:-sin-cognito}
       ACCESSIBILITY_POLICY_VERSION: ${ACCESSIBILITY_POLICY_VERSION:-1}
+      TERMS_OF_SERVICE_VERSION: ${TERMS_OF_SERVICE_VERSION:-1}
+      PERSONAL_DATA_POLICY_VERSION: ${PERSONAL_DATA_POLICY_VERSION:-1}
+      # Vista web de Expo (8082: el 8081 lo usa ingestion-receiver). La app nativa no necesita CORS.
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8082}
       KAFKA_BROKERS: kafka:29092
       MONITORING_TOPIC: telemetry.vehicle-position
       MONITORING_CONSUMER_GROUP: transport-monitoring
