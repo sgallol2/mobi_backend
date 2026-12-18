@@ -220,7 +220,7 @@ Agencia --HTTPS--> ALB (subred publica, ACM) --> receptor HTTP (subred privada) 
                    regla por host: ingest.<dominio>
 ```
 
-Reutiliza el ALB con una regla por host y un grupo de destino propio; solo acepta conexiones del security group del ALB y Kafka sigue sin exponerse. El ALB puede aplicar limites o WAF; la autenticacion por agencia la hace el receptor, un servicio pequeño en Python separado del monolito para que un despliegue del backend no corte la recepcion.
+Reutiliza el ALB con una regla por host y un grupo de destino propio; solo acepta conexiones del security group del ALB y Kafka sigue sin exponerse. El ALB puede aplicar limites o WAF; la autenticacion por agencia la hace el receptor, un servicio pequeño en Python separado del monolito para que un despliegue del backend no corte la recepcion (evaluacion y prueba de carga en la seccion 5.8).
 
 | Opcion | Disponibilidad | Costo adicional | Comentario |
 |---|---|---|---|
@@ -313,6 +313,54 @@ Consumidor con su propio grupo (`lake-sink`) sobre los tres topics de telemetria
 - **Fechas de particion locales** (`America/Bogota`): el dia de servicio no se parte a las 19:00, que es la medianoche UTC. `source_mode` como particion separa lo simulado de lo real sin filtrar cada consulta.
 - **Coordenadas:** GTFS-RT las lleva en float32; se guardan redondeadas a 6 decimales (~0,1 m).
 - **Pendiente:** tablas en Glue Data Catalog (o crawler) para consultar con Athena, compactacion de Trusted a Refined, y seudonimizar `user_id` cuando se agreguen los topics de dominio (hoy la configuracion rechaza topics que no sabe escribir).
+
+### 5.8 Receptor: componente aparte y lenguaje
+
+**Decision: servicio aparte del monolito, en Python.** Evaluado el 18 de diciembre de 2026 con la prueba de carga de abajo.
+
+**Por que aparte del monolito.** El receptor no comparte tablas, casos de uso ni transacciones con los modulos: es un adaptador de entrada hacia `telemetry.raw`.
+
+| Criterio | Dentro del monolito | Aparte (actual) |
+|---|---|---|
+| Perdida de datos | Cada despliegue o reinicio del backend corta la recepcion; lo que la agencia no reintente se pierde | Se despliega solo cuando cambia el receptor; es lo unico que debe estar arriba para no perder datos (5.1) |
+| Aislamiento | Una consulta lenta o un pico de usuarios afecta la recepcion, y una agencia que envia de mas afecta a los usuarios | Cada uno falla y escala por su lado |
+| Seguridad | Un proceso con dos superficies: usuarios (JWT de Cognito) y agencias (API key) | Solo puede escribir en un topic; sin base de datos; host y security group propios |
+| Acoplamiento | El monolito pasaria a producir en Kafka, contra la regla de la seccion 1 | Contrato independiente del lenguaje: HTTP de entrada, `RawTelemetry` (protobuf) de salida |
+| Operacion | Un componente menos | Uno mas, sin costo extra en la EC2 de ingesta (opcion A, 5.2) |
+
+Un rol aparte del monolito (`BACKEND_ROLE=ingest`, como `api` y `worker`) aislaria el proceso, pero compartiria imagen y version: cada despliegue del backend reiniciaria el receptor. Se descarta.
+
+**Por que Python.**
+
+| Opcion | A favor | En contra |
+|---|---|---|
+| **Python (FastAPI)** | Hecho, probado y desplegado; comparte con el normalizador el registro de fuentes, las credenciales y el codec de `RawTelemetry`; `/docs` para las agencias | Menos rendimiento por nucleo; `kafka-python` es el productor mas lento |
+| TypeScript (NestJS) | Lenguaje principal del equipo; `kafkajs` ya esta en el monolito | Reescribir ~300 lineas y duplicar registro y credenciales; NestJS es pesado para tres rutas y empuja a meterlo al monolito |
+| Go | El mas eficiente en CPU y memoria | Nadie del equipo lo mantiene; un lenguaje mas sin necesidad medida |
+| Java/Kotlin | Cliente oficial de Kafka | JVM con mas memoria y arranque lento en una `t3.small`; no mejora a Go |
+
+**Prueba de carga** (`ingestion/scripts/carga_receptor.py`). Receptor de produccion (`mobi-ingestion`, un proceso de uvicorn) limitado a 2 CPU y 2 GB como una `t3.small`, Kafka del Compose (un broker, `acks=all`), cuerpos `mobi_json_v1` con `Idempotency-Key` unica y el generador en otro contenedor de la misma red. 20 s por caso tras 3 s de calentamiento, en un portatil con Docker Desktop.
+
+| Posiciones por solicitud | Conexiones | Solicitudes/s | Posiciones/s | p50 / p99 (ms) | CPU |
+|---|---|---|---|---|---|
+| 1 | 1 | 99 | 99 | 10 / 12 | 41 % |
+| 1 | 10 | 440 | 440 | 23 / 29 | 89 % |
+| 1 | 100 | 616 | 616 | 154 / 254 | 104 % |
+| 25 (como el replay) | 1 | 85 | 2.114 | 12 / 14 | 53 % |
+| 25 | 10 | 298 | 7.460 | 32 / 58 | 106 % |
+| 25 | 100 | 327 | 8.164 | 301 / 375 | 107 % |
+| 500 | 1 | 41 | 20.250 | 24 / 33 | 96 % |
+| 500 | 10 | 41 | 20.275 | 245 / 283 | 101 % |
+| 1, en 2 replicas de 1 CPU | 2 x 25 | 1.176 | 1.176 | 41 / 74 | 1 CPU c/u |
+| 25, en 2 replicas de 1 CPU | 2 x 25 | 583 | 14.580 | 85 / 129 | 1 CPU c/u |
+
+- **Sin errores:** todas las respuestas fueron `202`; en la corrida de control, los offsets de `telemetry.raw` crecieron lo mismo que las respuestas aceptadas. Memoria de 57 a 121 MB.
+- **Limite: un nucleo.** El CPU se queda en ~100 % aunque haya dos (un solo proceso de Python); pasado ese punto, mas conexiones solo suben la latencia. Con una conexion, la latencia la fija la confirmacion de Kafka (`linger_ms=5` y `acks=all`), no el lenguaje.
+- **Frente a la carga esperada** (6.1): el piloto (~4 posiciones/s) usa menos del 1 % de una instancia. El Valle de Aburra estimado (~600 posiciones/s) cabe con lotes de 25 (unas 24 solicitudes/s); solo si cada bus enviara cada posicion por separado se llegaria al limite de una instancia.
+- **Escala horizontal:** dos replicas de un nucleo dan casi el doble. Para producirlo, la `Idempotency-Key` y el limite por agencia (hoy en memoria, `memory_stores.py`) deben pasar a un almacen compartido (Redis o DynamoDB), en cualquier lenguaje.
+- **Cuidado al trasladarlo a AWS:** una `t3.small` sostiene sin creditos el 20 % de cada vCPU; por encima consume creditos (o paga extra en modo `unlimited`), y su procesador puede ser mas lento que el del portatil. La prueba no paso por el ALB ni por TLS.
+
+**Si el receptor se vuelve cuello de botella**, en orden: (1) varias replicas detras del ALB (opcion C de 5.2), con idempotencia y limites compartidos; (2) varios procesos de uvicorn por instancia; (3) `confluent-kafka` en lugar de `kafka-python` (`publishers.py`); (4) reescribirlo en Go: ~300 lineas, mismo contrato. **Criterio de revision:** CPU del receptor sostenida sobre el 70 % o p99 sobre 500 ms con la carga real.
 
 ## 6. Granularidad y particiones de la telemetria
 
