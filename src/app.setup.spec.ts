@@ -1,7 +1,7 @@
 import { Controller, Get, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { configureApp } from './app.setup';
+import { configureApp, parseCorsOrigins } from './app.setup';
 import { AppRole } from './config/app-role';
 
 @Controller()
@@ -42,5 +42,15 @@ describe('configureApp segun APP_ROLE', () => {
     await request(app.getHttpServer()).get('/health').expect(200, { status: 'ok' });
     const res = await request(app.getHttpServer()).get('/me').expect(404);
     expect(res.body.message).toBe('APP_ROLE=worker solo expone /health');
+  });
+});
+
+describe('parseCorsOrigins', () => {
+  it('separa por coma, recorta espacios y la barra final, e ignora vacios', () => {
+    expect(parseCorsOrigins(' http://localhost:8082/ , https://admin.mobi.co ,')).toEqual([
+      'http://localhost:8082',
+      'https://admin.mobi.co',
+    ]);
+    expect(parseCorsOrigins(undefined)).toEqual([]);
   });
 });

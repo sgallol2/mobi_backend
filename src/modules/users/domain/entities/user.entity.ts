@@ -10,5 +10,15 @@ export interface User {
   readonly roleUpdatedAt: Date | null;
   /** user_id interno de quien cambio el rol; null si lo asigno el script de arranque. */
   readonly roleUpdatedBy: string | null;
+  /** Cuando acepto terminos y politica de datos; null = registro incompleto. */
+  readonly registeredAt: Date | null;
   readonly createdAt: Date;
+}
+
+/**
+ * Una persona ciudadana sin registro completo solo puede consultar su perfil y registrarse.
+ * El personal (reviewer, admin) no pasa por este registro: sus cuentas las crea el equipo.
+ */
+export function needsRegistration(user: User): boolean {
+  return user.role === Role.Citizen && user.registeredAt === null;
 }

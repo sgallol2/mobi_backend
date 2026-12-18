@@ -7,6 +7,8 @@ export class UserResponseDto {
   role: Role;
   language: string;
   roleUpdatedAt: Date | null;
+  /** null = la persona ciudadana aun no completa el registro. */
+  registeredAt: Date | null;
   createdAt: Date;
 
   static from(u: User): UserResponseDto {
@@ -15,6 +17,7 @@ export class UserResponseDto {
       role: u.role,
       language: u.language,
       roleUpdatedAt: u.roleUpdatedAt,
+      registeredAt: u.registeredAt,
       createdAt: u.createdAt,
     };
   }
