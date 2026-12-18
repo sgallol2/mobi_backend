@@ -10,6 +10,7 @@ a la prueba vive desde el inicio en su lugar definitivo:
 | Configuracion de OTP (`build-config`, `router-config`, `otp-config`) | [`infra/otp/config/`](../../infra/otp/config/) |
 | Despliegue de OTP en EC2 | [`infra/otp/`](../../infra/otp/) |
 | Descarga, recorte y verificacion de OSM y DEM | [`ingestion/tools/routing_data/`](../../ingestion/tools/routing_data/) |
+| OTP en local (Docker) con las entradas fijadas; perfiles de grafo | `ingestion/tools/routing_data/otp_local.py`, [`infra/otp/perfiles/`](../../infra/otp/perfiles/) |
 | Cliente del motor (si T1 y T2 pasan) | `src/modules/journeys/` (puerto `RoutingEnginePort`, adaptador `infrastructure/adapters/otp/`) |
 | Cliente de Google Routes (si T11 y T14 lo aprueban) | `src/modules/journeys/infrastructure/adapters/google-routes/` |
 
@@ -33,7 +34,7 @@ evaluacion propia (cubre o no, agencias vistas, duracion aproximada).
 | ID | Estado | Versiones (`versions.json`) | Resultado | Decision |
 |---|---|---|---|---|
 | T1 | Pendiente | | | |
-| T2 | Fixture listo ([fixtures/gtfs-t2](fixtures/gtfs-t2/README.md)); falta correrlo en OTP | OSM 2026-12-01, sin DEM, GTFS `t2-sintetico-2026.12.0` | | |
+| T2 | Fixture y grafo listos ([fixtures/gtfs-t2](fixtures/gtfs-t2/README.md)); falta el script que evalua los casos | OSM 2026-12-01, sin DEM, GTFS `t2-sintetico-2026.12.0` | | |
 | T5 | Pendiente | | | |
 | T7 | Pendiente | | | |
 | T9 | Pendiente | | | |

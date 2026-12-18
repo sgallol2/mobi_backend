@@ -55,6 +55,19 @@ Validador oficial de MobilityData: 0 errores; dos advertencias heredadas de la 0
 | C8 | P3 → P7 (no accesible), 07:00, con silla | bus, no baja en P7 | bus |
 | C9 | P19 (desconocida) → P26, 07:00, con silla | bus, no aborda en P19 | bus |
 
+## Correrla en OTP
+
+Un solo grafo (OSM fijado + este GTFS, feed `t2`) y dos arranques, uno por variante de
+`router-config` (ver [`otp_local.py`](../../../../ingestion/tools/routing_data/README.md)):
+
+```cmd
+py ingestion\tools\routing_data\otp_local.py servir poc\routing\fixtures\gtfs-t2\perfil-otp.json --variante estricto
+py ingestion\tools\routing_data\otp_local.py servir poc\routing\fixtures\gtfs-t2\perfil-otp.json --variante costos
+```
+
+En OTP los ids llevan el prefijo del feed: paradas `t2:54321`, viajes `t2:T2_ACC_0700`. Si el
+perfil `local` esta corriendo, agregar `--puerto 8091`.
+
 ## Cuidados al correrla
 
 - **Sin DEM.** Aranjuez tiene calles empinadas: con elevacion, `maxSlope` (8,3 %) puede cortar la
