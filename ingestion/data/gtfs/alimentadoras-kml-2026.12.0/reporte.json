@@ -1,0 +1,320 @@
+{
+  "version": "alimentadoras-kml-2026.12.0",
+  "checksum_sha256": "f1fd330d7a770588b4e2c469b7dcd393e25bd245e4f2ee07f1579d6ca1503c0c",
+  "paradas": 238,
+  "advertencias_paradas": [],
+  "rutas": {
+    "041": {
+      "kml": {
+        "nombre": "RUTA 041",
+        "descripcion": "Transportes Aranjuez Santa Cruz S.A."
+      },
+      "route_id": "90210",
+      "id_gflota": "121275",
+      "shape_id": "90210_KML",
+      "trip_id": "90210_CIRCULAR",
+      "longitud_trazado_m": 13604.2,
+      "cierre_trazado_m": 2.4,
+      "paraderos": 39,
+      "paraderos_por_tipo": {
+        "propio": 33,
+        "compartido": 0,
+        "sin_datos": 6
+      },
+      "paraderos_compartidos": [],
+      "paraderos_id_generado": [
+        "KML-PARQUE-SAN-ANTONIO-I",
+        "KML-IGLESIA-SAN-JOSE-II",
+        "KML-ANT-CLINICA-SALUDCOOP-3",
+        "KML-BOULEVAR-DE-LOS-PUENTES",
+        "KML-PANADERIA",
+        "KML-CONJ-RESID-ARANJUEZ-I"
+      ],
+      "dist_paradero_trazado_m": {
+        "max": 7.3,
+        "mediana": 2.6
+      },
+      "duracion_vuelta_supuesta_min": 67.4,
+      "advertencias": []
+    },
+    "022": {
+      "kml": {
+        "nombre": "RUTA 022",
+        "descripcion": "Transportes Aranjuez Santa Cruz S.A."
+      },
+      "route_id": "90203",
+      "id_gflota": "111225",
+      "shape_id": "90203_KML",
+      "trip_id": "90203_CIRCULAR",
+      "longitud_trazado_m": 16617.0,
+      "cierre_trazado_m": 3.5,
+      "paraderos": 69,
+      "paraderos_por_tipo": {
+        "propio": 50,
+        "compartido": 13,
+        "sin_datos": 6
+      },
+      "paraderos_compartidos": [
+        {
+          "stop_id": "54060",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "54075",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "54068",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "53535",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "52703",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "52851",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53169",
+          "id_ruta": "90140"
+        },
+        {
+          "stop_id": "53225",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53370",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53399",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "53426",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "53482",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "54088",
+          "id_ruta": "90205"
+        }
+      ],
+      "paraderos_id_generado": [
+        "KML-PQUE-LOS-DESEOS-CARABOBO-1",
+        "KML-RUTA-N-CARABOBO-I",
+        "KML-CENTRO-COMERCIAL-AVENTURA-I",
+        "KML-S-I-U-3",
+        "KML-GENERACION-ELECTRICA",
+        "KML-RUTA-N-II"
+      ],
+      "dist_paradero_trazado_m": {
+        "max": 5.8,
+        "mediana": 2.6
+      },
+      "duracion_vuelta_supuesta_min": 89.5,
+      "advertencias": []
+    },
+    "023": {
+      "kml": {
+        "nombre": "RUTA 023",
+        "descripcion": "Transportes Aranjuez Santa Cruz S.A."
+      },
+      "route_id": "90205",
+      "id_gflota": "111235",
+      "shape_id": "90205_KML",
+      "trip_id": "90205_CIRCULAR",
+      "longitud_trazado_m": 17998.6,
+      "cierre_trazado_m": 4.5,
+      "paraderos": 82,
+      "paraderos_por_tipo": {
+        "propio": 74,
+        "compartido": 2,
+        "sin_datos": 6
+      },
+      "paraderos_compartidos": [
+        {
+          "stop_id": "53535",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53370",
+          "id_ruta": "90202"
+        }
+      ],
+      "paraderos_id_generado": [
+        "KML-PQUE-LOS-DESEOS-CARABOBO-1",
+        "KML-RUTA-N-CARABOBO-I",
+        "KML-CENTRO-COMERCIAL-AVENTURA-I",
+        "KML-ASOC-MUTUA-STA-CLARA-II",
+        "KML-CENTROLAB-3",
+        "KML-RUTA-N-II"
+      ],
+      "dist_paradero_trazado_m": {
+        "max": 7.1,
+        "mediana": 2.6
+      },
+      "duracion_vuelta_supuesta_min": 99.3,
+      "advertencias": []
+    },
+    "024": {
+      "kml": {
+        "nombre": "RUTA 024",
+        "descripcion": "Transportes Aranjuez Santa Cruz S.A."
+      },
+      "route_id": "90207",
+      "id_gflota": "111255",
+      "shape_id": "90207_KML",
+      "trip_id": "90207_CIRCULAR",
+      "longitud_trazado_m": 18355.8,
+      "cierre_trazado_m": 3.5,
+      "paraderos": 79,
+      "paraderos_por_tipo": {
+        "propio": 58,
+        "compartido": 13,
+        "sin_datos": 8
+      },
+      "paraderos_compartidos": [
+        {
+          "stop_id": "54055",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "54026",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53907",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53732",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53677",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53516",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53169",
+          "id_ruta": "90140"
+        },
+        {
+          "stop_id": "53225",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53370",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53426",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "53482",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "53853",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "54444",
+          "id_ruta": "90205"
+        }
+      ],
+      "paraderos_id_generado": [
+        "KML-ESTAC-METRO-ACEVEDO-2",
+        "KML-ESTAC-METRO-TRICENTENARIO-1",
+        "KML-PQUE-LOS-DESEOS-CARABOBO-2",
+        "KML-RUTA-N-CARABOBO-I",
+        "KML-CENTRO-COMERCIAL-AVENTURA-I",
+        "KML-53287",
+        "KML-PARQUE-BERRIO-1",
+        "KML-RUTA-N-II"
+      ],
+      "dist_paradero_trazado_m": {
+        "max": 8.7,
+        "mediana": 1.7
+      },
+      "duracion_vuelta_supuesta_min": 99.8,
+      "advertencias": []
+    },
+    "042": {
+      "kml": {
+        "nombre": "RUTA 042",
+        "descripcion": "Transportes Aranjuez Santa Cruz S.A."
+      },
+      "route_id": "90211",
+      "id_gflota": "111285",
+      "shape_id": "90211_KML",
+      "trip_id": "90211_CIRCULAR",
+      "longitud_trazado_m": 18696.9,
+      "cierre_trazado_m": 2.3,
+      "paraderos": 70,
+      "paraderos_por_tipo": {
+        "propio": 53,
+        "compartido": 6,
+        "sin_datos": 11
+      },
+      "paraderos_compartidos": [
+        {
+          "stop_id": "54068",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "53631",
+          "id_ruta": "90205"
+        },
+        {
+          "stop_id": "53535",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53516",
+          "id_ruta": "90202"
+        },
+        {
+          "stop_id": "53169",
+          "id_ruta": "90140"
+        },
+        {
+          "stop_id": "54088",
+          "id_ruta": "90205"
+        }
+      ],
+      "paraderos_id_generado": [
+        "KML-PQUE-LOS-DESEOS-CARABOBO-2",
+        "KML-RUTA-N-CARABOBO-I",
+        "KML-CENTRO-COMERCIAL-AVENTURA-I",
+        "KML-S-I-U-3",
+        "KML-PEATONAL-SURAMERICANA-2",
+        "KML-FTE-ALMACEN-EXITO-COLOMBIA-1",
+        "KML-UNIV-LUIS-AMIGO-2",
+        "KML-CREDITAXI-I",
+        "KML-ALM-EXITO-COLOMBIA-3",
+        "KML-PANADERIA",
+        "KML-FRENTE-EXITO-ARANJUEZ-I"
+      ],
+      "dist_paradero_trazado_m": {
+        "max": 7.8,
+        "mediana": 2.3
+      },
+      "duracion_vuelta_supuesta_min": 98.1,
+      "advertencias": []
+    }
+  }
+}

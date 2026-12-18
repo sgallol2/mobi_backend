@@ -277,7 +277,7 @@ En la etapa inicial hay un solo broker. Si no esta disponible, el receptor HTTP 
 
 El receptor no interpreta el contenido: un cuerpo ilegible se acepta y el normalizador lo envia a `telemetry.raw.rejected`. El productor descarta lo que no entrego en 9 s, antes de responder `503`, para que un `503` nunca quede escrito y el reintento no lo duplique (se observo al probar con Kafka detenido).
 
-**Que envia la agencia simulada.** Reproduce el historico de la Secretaria de Movilidad de una empresa (Transportes Aranjuez Santa Cruz; `PASAJEROS` y `RECORRIDOS`, 16 a 27 de marzo de 2026: 246.048 pings, 112 vehiculos, 7 codigos de ruta). **No se limita a la 041**: por defecto reproduce un dia completo con todas sus rutas (`fuente.rutas = null`). El nombre `replay_041` viene de que la 041 es la unica ruta con GTFS (construido con `ingestion/tools/gtfs_041`).
+**Que envia la agencia simulada.** Reproduce el historico de la Secretaria de Movilidad de una empresa (Transportes Aranjuez Santa Cruz; `PASAJEROS` y `RECORRIDOS`, 16 a 27 de marzo de 2026: 246.048 pings, 112 vehiculos, 7 codigos de ruta). **No se limita a la 041**: por defecto reproduce un dia completo con todas sus rutas (`fuente.rutas = null`). El nombre `replay_041` viene de que la 041 fue la primera ruta con GTFS; hoy el GTFS de alimentadoras (`ingestion/tools/gtfs_alimentadoras`) tiene la 041, 022, 023, 024 y 042.
 
 | Dia reproducido (por defecto, 19 de marzo) | |
 |---|---|

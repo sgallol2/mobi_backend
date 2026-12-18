@@ -43,7 +43,7 @@ Los scripts de descarga se niegan a cambiar una version ya fijada sin `--reempla
 |---|---|---|
 | OSM | `ingestion/data/raw/osm/valle-aburra-AAAA-MM-DD.osm.pbf` | Geofabrik, extracto con fecha. Geofabrik conserva los ultimos dias, el primero de cada mes y el 1 de enero de cada ano; el extracto completo queda en `data/cache/osm/` |
 | DEM | `ingestion/data/raw/dem/<tesela>.tif` | Copernicus GLO-30 (DSM, geoide EGM2008, metros), `s3://copernicus-dem-30m` |
-| GTFS 041 | `ingestion/data/gtfs/041-kml-2026.12.0/gtfs.zip` (versionado) | `tools/gtfs_041` |
+| GTFS alimentadoras (041, 022, 023, 024, 042) | `ingestion/data/gtfs/alimentadoras-kml-2026.12.0/gtfs.zip` (versionado) | `tools/gtfs_alimentadoras` |
 | GTFS Metro | `ingestion/data/raw/gtfs/metro-tumi-AAAA-MM-DD.zip` | TUMI DataHub (descarga manual) |
 
 ## Efecto en el despliegue

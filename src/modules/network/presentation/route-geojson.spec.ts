@@ -32,15 +32,16 @@ describe('toRouteGeoJson', () => {
   });
 });
 
-describe('NetworkController con el GTFS de la 041', () => {
-  const source = new GtfsDirectorySource(resolve(__dirname, '../../../../ingestion/data/gtfs/041-kml-2026.12.0'));
+describe('NetworkController con el GTFS de las alimentadoras', () => {
+  const source = new GtfsDirectorySource(resolve(__dirname, '../../../../ingestion/data/gtfs/alimentadoras-kml-2026.12.0'));
   const controller = new NetworkController(new ListRoutesUseCase(source), new GetRouteMapUseCase(source));
 
-  it('lista la 041', () => {
-    expect(controller.routes()).toEqual({
-      version: '041-kml-2026.12.0',
-      routes: [{ routeId: '90210', shortName: '041', longName: 'Aranjuez (circular)', type: 3, color: 'C2185B', textColor: 'FFFFFF' }],
-    });
+  it('lista las cinco rutas, entre ellas la 041', () => {
+    const { version, routes } = controller.routes();
+    expect(version).toBe('alimentadoras-kml-2026.12.0');
+    expect(routes.map((r) => r.shortName).sort()).toEqual(['022', '023', '024', '041', '042']);
+    expect(routes).toContainEqual(
+      { routeId: '90210', shortName: '041', longName: 'Aranjuez Guadalupe', type: 3, color: 'C2185B', textColor: 'FFFFFF' });
   });
 
   it('devuelve el trazado circular y los 39 paraderos en orden', () => {

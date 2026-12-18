@@ -1,0 +1,28 @@
+{
+  "_comentario": "Ruta 023. Paraderos propios: los del KML con ID_GFLOTA = 111235. Los demas puntos del KML son paraderos compartidos con otras rutas (o sin datos) y se conservan en su orden sobre el trazado. Cualquier supuesto de feed.json se puede sobrescribir en 'supuestos'.",
+
+  "fuente_oficial": {
+    "kml": "raw/red/RUTA_023.kml",
+    "source_id": "kml_ruta_023",
+    "descripcion": "Exportacion KML del shapefile de paraderos y trazado de la ruta 023 (Google My Maps)"
+  },
+
+  "route": {
+    "route_short_name": "023",
+    "id_gflota": "111235",
+    "route_type": 3,
+    "service_category": "ALIMENTADORA",
+    "es_circular": true
+  },
+
+  "supuestos": {
+    "route_long_name": {
+      "valor": "Popular N° 1",
+      "motivo": "El KML solo trae 'RUTA 023'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111235)"
+    },
+    "trip_headsign": {
+      "valor": "Popular N° 1 - Circular",
+      "motivo": "Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+    }
+  }
+}

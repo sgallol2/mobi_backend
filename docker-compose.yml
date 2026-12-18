@@ -122,7 +122,7 @@ services:
       MONITORING_CONSUMER_GROUP: transport-monitoring
       # Si el backend arranca despues que la ingesta, igual procesa lo ya publicado (processed_event deduplica).
       MONITORING_FROM_BEGINNING: "true"
-      NETWORK_GTFS_DIR: /app/gtfs/041-kml-2026.12.0
+      NETWORK_GTFS_DIR: /app/gtfs/alimentadoras-kml-2026.12.0
       CONTRACTS_PROTO_DIR: libs/contracts/proto
     ports:
       - "${BACKEND_PORT:-3000}:3000"

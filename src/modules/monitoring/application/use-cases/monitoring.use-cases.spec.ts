@@ -36,7 +36,7 @@ class InMemoryVehicleStateRepository implements VehicleStateRepository {
 }
 
 const catalog: NetworkSnapshot = {
-  version: '041-kml-2026.12.0',
+  version: 'alimentadoras-kml-2026.12.0',
   hasRoute: (r) => r === '90210',
   routeOfTrip: (t) => (t === '90210_CIRCULAR' ? '90210' : null),
   shapeOfTrip: () => [[6.28, -75.55], [6.29, -75.55]],
@@ -58,7 +58,7 @@ function ev(o: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent {
     sourceVehicleId: '6522',
     sourceMode: 'REPLAY',
     ingestTs: NOW,
-    gtfsVersion: '041-kml-2026.12.0',
+    gtfsVersion: 'alimentadoras-kml-2026.12.0',
     label: 'EQR887',
     licensePlate: 'EQR887',
     wheelchairAccessible: 'WHEELCHAIR_ACCESSIBLE',

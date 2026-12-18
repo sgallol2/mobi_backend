@@ -6,7 +6,7 @@ el 2025-12-31: sin extenderlo, OTP no encuentra servicios para fechas actuales.
 
 ## Principio
 
-Igual que `tools/gtfs_041`: **el feed oficial no se modifica.** Queda tal cual en
+Igual que `tools/gtfs_alimentadoras`: **el feed oficial no se modifica.** Queda tal cual en
 `ingestion/data/raw/gtfs/` (registrado en `infra/otp/versions.json`). El derivado va en
 `ingestion/data/gtfs/<version>/` y todo lo que cambia queda como `ASSUMED` en `provenance.json`.
 

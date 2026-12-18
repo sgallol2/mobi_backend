@@ -18,8 +18,9 @@ reglas propias en el post-proceso de journeys o descartar.
 
 ## Construccion del fixture
 
-Usa la geometria real de la ruta 041 (39 paradas y trazado sobre calles del OSM fijado) y solo
-cambia la accesibilidad:
+Toma la ruta de `diseno.json` (`ruta: 041`) del feed base (`base`: el GTFS de alimentadoras),
+deja solo esa ruta y usa su geometria real (39 paradas y trazado sobre calles del OSM fijado);
+solo cambia la accesibilidad:
 
 | Elemento | Valor |
 |---|---|

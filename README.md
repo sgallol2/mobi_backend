@@ -149,6 +149,7 @@ src/database/migrations/    esquema (synchronize apagado)
 infra/otp/                  OTP (EC2); config/ del motor y versions.json (versiones fijadas de OTP, OSM, DEM y GTFS)
 infra/cognito/              user pool y app client
 infra/ingestion/            S3 + EC2 de ingesta (receptor HTTP, replay y normalizador) + Kafka en EC2
+ingestion/tools/gtfs_alimentadoras/  GTFS de las rutas alimentadoras desde sus KML (041, 022, 023, 024, 042)
 ingestion/tools/routing_data/  descarga y verificacion de OSM, DEM y GTFS contra versions.json
 ingestion/tools/gtfs_metro/    GTFS del Metro con calendario extendido (feed derivado)
 poc/routing/                pruebas T1-T14 del motor de rutas y Google (desechable)

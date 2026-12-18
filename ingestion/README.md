@@ -198,7 +198,7 @@ Configuracion (`config/`):
 | `credenciales.local.json` | Hashes de las API keys. La unica entrada es la clave de prueba del replay local, que esta en claro en `docker-compose.yml`: solo sirve en local |
 
 Entradas: CSV en `ingestion/data/raw/secretaria/`, placas accesibles en `ingestion/data/raw/flota/`
-y el GTFS en `ingestion/data/gtfs/` (lo genera `ingestion/tools/gtfs_041`). La zona de trabajo
+y el GTFS en `ingestion/data/gtfs/` (lo genera `ingestion/tools/gtfs_alimentadoras`). La zona de trabajo
 local es `ingestion/data/trabajo/` y el lago local, `ingestion/data/lago/` (no versionados).
 
 ## Despliegue

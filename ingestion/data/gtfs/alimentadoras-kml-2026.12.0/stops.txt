@@ -1,0 +1,239 @@
+stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon,location_type,wheelchair_boarding
+54409,54409,"CR 42B 94-57, Medellin","Parada 1, orientacion W",6.285937,-75.550006,0,0
+54374,54374,"CR 43 88-45, Medellin","Parada 2, orientacion W",6.28055,-75.550506,0,0
+54321,54321,"CR 43A 84-35, Medellin","Parada 3, orientacion W",6.276371,-75.551918,0,0
+54155,54155,"CL 83 46-04, Medellin","Parada 4, orientacion W",6.275608,-75.554717,0,0
+54116,54116,"CL 79 46-04, Medellin","Parada 5, orientacion W",6.272158,-75.555331,0,0
+54047,54047,"CL 71A 46-03, Medellin","Parada 6, orientacion W",6.266517,-75.556322,0,0
+53826,53826,"CR 48 63A-123, Medellin","Parada 7, orientacion W",6.260406,-75.559511,0,0
+53584,53584,"CL 55 54-75, Medellin","Parada 8, orientacion W",6.251757,-75.563438,0,0
+53456,53456,"CR 46 x CL 50, Medellin","Parada 9, orientacion W",6.248721,-75.565151,0,0
+KML-PARQUE-SAN-ANTONIO-I,,Parque San Antonio I,Parque San Antonio I,6.245831,-75.567258,0,0
+KML-IGLESIA-SAN-JOSE-II,,Iglesia San Jose - II,Iglesia San Jose - II,6.248011,-75.565217,0,0
+53625,53625,"CR 46 x CL 56  , Medellin","Parada 12, orientacion E",6.252318,-75.562711,0,0
+KML-ANT-CLINICA-SALUDCOOP-3,,Ant Clinica Saludcoop 3,Ant Clinica Saludcoop 3,6.2554,-75.563164,0,0
+KML-BOULEVAR-DE-LOS-PUENTES,,Boulevar de los Puentes,Boulevar de los Puentes,6.256975,-75.565631,0,0
+53461,53461,"CR 51 60-32, Medellin","Parada 14, orientacion E",6.258893,-75.565104,0,0
+53543,53543,"CR 51 64-22, Medellin","Parada 15, orientacion E",6.261746,-75.563949,0,0
+KML-PANADERIA,,Panaderia,Panaderia,6.264714,-75.562828,0,0
+53667,53667,"CR 51 68-14, Medellin","Parada 17, orientacion E",6.266203,-75.562043,0,0
+53679,53679,"CR 51 x CL 73, Medellin","Parada 18, orientacion E",6.268709,-75.561871,0,0
+53663,53663,"CR 51 x CL 77, Medellin","Parada 19, orientacion E",6.271805,-75.562164,0,0
+53652,53652,"CR 51 79-54, Medellin","Parada 20, orientacion E",6.273869,-75.562334,0,0
+53646,53646,"CR 51 x CL 81, Medellin","Parada 21, orientacion E",6.27546,-75.562382,0,0
+53570,53570,"CL 82B 51-166, Medellin","Parada 22, orientacion E",6.277481,-75.563583,0,0
+53613,53613,"CL 85 51B-11, Medellin","Parada 23, orientacion S",6.278434,-75.562897,0,0
+53680,53680,"CR 51B 86-54, Medellin","Parada 24, orientacion E",6.279514,-75.56187,0,0
+53660,53660,"CR 51B 88-64, Medellin","Parada 25, orientacion E",6.280802,-75.562187,0,0
+53648,53648,"CR 51B 89-22, Medellin","Parada 26, orientacion E",6.281534,-75.562378,0,0
+53745,53745,"CL 91 50D-49, Medellin","Parada 27, orientacion S",6.282807,-75.560716,0,0
+53834,53834,"CL 91 50B-21, Medellin","Parada 28, orientacion S",6.282955,-75.559439,0,0
+53951,53951,"CL 92 49B-23, Medellin","Parada 29, orientacion S",6.283293,-75.557617,0,0
+53982,53982,"CL 93 49A-37, Medellin","Parada 30, orientacion S",6.284528,-75.557159,0,0
+KML-CONJ-RESID-ARANJUEZ-I,,Conj. Resid. Aranjuez I,Conj. Resid. Aranjuez I,6.284236,-75.556767,0,0
+54039,54039,"CL 92 49-21, Medellin","Parada 31, orientacion S",6.283244,-75.556392,0,0
+54102,54102,"CR 48 90-67, Medellin","Parada 32, orientacion W",6.282647,-75.555597,0,0
+54163,54163,"CL 92 46A-07, Medellin","Parada 33, orientacion S",6.283178,-75.554686,0,0
+54222,54222,"CR 46 92-54, Medellin","Parada 34, orientacion E",6.283764,-75.553644,0,0
+54278,54278,"CR 45A x CL 93, Medellin","Parada 35, orientacion E",6.28461,-75.552691,0,0
+54286,54286,"CR 45A 93-210, Medellin","Parada 36, orientacion E",6.28622,-75.552624,0,0
+54319,54319,"CL 95B 44A-59, Medellin","Parada 37, orientacion S",6.287393,-75.551974,0,0
+54416,54416,"CL 103 42C-24, Medellin","Parada 1, orientacion N",6.292457,-75.549865,0,0
+54325,54325,"CR 46A 104B-18, Medellin","Parada 2, orientacion N",6.294514,-75.551851,0,0
+54241,54241,"CR 46A 100-33, Medellin","Parada 3, orientacion W",6.291419,-75.553324,0,0
+54171,54171,"CL 100 47-44, Medellin","Parada 4, orientacion N",6.291407,-75.554527,0,0
+54060,54060,"CR 49 99-31, Medellin","Parada 14, orientacion W",6.291322,-75.556117,0,0
+54075,54075,"CR 49 96-57, Medellin","Parada 15, orientacion W",6.288967,-75.555861,0,0
+54068,54068,"CR 49 95-71, Medellin","Parada 16, orientacion W",6.287772,-75.555939,0,0
+54018,54018,"CR 49A x CL 94, Medellin","Parada 8, orientacion W",6.286349,-75.556616,0,0
+53948,53948,"CL 94 49B-38, Medellin","Parada 9, orientacion N",6.285942,-75.557644,0,0
+53835,53835,"CL 94 50B-32, Medellin","Parada 10, orientacion N",6.286022,-75.559437,0,0
+53721,53721,"CL 94 51-14, Medellin","Parada 11, orientacion N",6.286105,-75.561107,0,0
+53684,53684,"CL 95 51A-32, Medellin","Parada 12, orientacion N",6.287398,-75.561808,0,0
+53623,53623,"CR 52 94-61, Medellin","Parada 13, orientacion W",6.286776,-75.562734,0,0
+53605,53605,"CR 53 93-25, Medellin","Parada 14, orientacion W",6.285526,-75.562962,0,0
+53586,53586,"CR 52 90-53, Medellin","Parada 15, orientacion W",6.282527,-75.563411,0,0
+53564,53564,"CR 52 89-29, Medellin","Parada 16, orientacion W",6.281462,-75.56366,0,0
+53581,53581,"CR 52 87-29, Medellin","Parada 17, orientacion W",6.280156,-75.563506,0,0
+53580,53580,"CR 52 85A-33, Medellin","Parada 18, orientacion W",6.279186,-75.563513,0,0
+53535,53535,"CR 52 82A-85, Medellin","Paradero de la ruta 90202, orientacion W",6.27735,-75.564047,0,0
+53500,53500,"CR 52 80C-11, Medellin","Parada 20, orientacion W",6.275088,-75.564543,0,0
+53487,53487,"CR 52 79-39, Medellin","Parada 21, orientacion W",6.274142,-75.564712,0,0
+53433,53433,"CR 52 x CL 73, Medellin","Parada 22, orientacion W",6.269786,-75.565483,0,0
+KML-PQUE-LOS-DESEOS-CARABOBO-1,,Pque Los Deseos Carabobo 1,Pque Los Deseos Carabobo 1,6.268808,-75.565592,0,0
+KML-RUTA-N-CARABOBO-I,,Ruta N Carabobo I,Ruta N Carabobo I,6.26575,-75.566178,0,0
+KML-CENTRO-COMERCIAL-AVENTURA-I,,Centro Comercial Aventura I,Centro Comercial Aventura I,6.263928,-75.566503,0,0
+KML-S-I-U-3,,S.I.U. 3,S.I.U. 3,6.260275,-75.567194,0,0
+53265,53265,"CR 52 x CL 52, Medellin","Parada 27, orientacion W",6.255159,-75.568069,0,0
+KML-GENERACION-ELECTRICA,,Generación Electrica,Generación Electrica,6.252283,-75.571589,0,0
+52890,52890,"CR 55 46-61, Medellin","Parada 30, orientacion W",6.249143,-75.573291,0,0
+52954,52954,"CL 45 x CR 53, Medellin","Parada 31, orientacion S",6.246533,-75.572397,0,0
+53072,53072,"CR 53 48-70, Medellin","Parada 32, orientacion E",6.249375,-75.57087,0,0
+53026,53026,"CL 50 54-42, Medellin","Parada 33, orientacion N",6.251388,-75.571596,0,0
+52703,52703,"CR 60 50-32, Medellin","Paradero de la ruta 90202, orientacion E",6.254,-75.575883,0,0
+52795,52795,"CR 59 x CL 54, Medellin","Parada 35, orientacion E",6.257056,-75.574836,0,0
+52851,52851,"CL 62 54-150, Medellin","Paradero de la ruta 90202, orientacion E",6.25855,-75.57395,0,0
+52957,52957,"CL 57 x CR 56, Medellin","Parada 37, orientacion W",6.258381,-75.572364,0,0
+53057,53057,"CR 57 57-42, Medellin","Parada 38, orientacion S",6.257275,-75.571228,0,0
+53169,53169,"CR 55 59-82, Medellin","Paradero de la ruta 90140, orientacion E",6.259328,-75.569764,0,0
+53225,53225,"CR 55 61A-16, Medellin","Paradero de la ruta 90202, orientacion E",6.260897,-75.568925,0,0
+53273,53273,"CR 55 64-62, Medellin","Parada 41, orientacion E",6.262681,-75.567947,0,0
+53309,53309,"CR 55 65-108, Medellin","Parada 42, orientacion E",6.26416,-75.567372,0,0
+KML-RUTA-N-II,,Ruta N II,Ruta N II,6.264994,-75.567236,0,0
+53370,53370,"CR 53 x CL 71, Medellin","Paradero de la ruta 90202, orientacion E",6.2684,-75.566514,0,0
+53399,53399,"CR 53 73-40, Medellin","Parada 51, orientacion E",6.270108,-75.566108,0,0
+53426,53426,"CR 53 73-185, Medellin","Parada 52, orientacion E",6.271725,-75.565675,0,0
+53482,53482,"CR 52 73-, Medellin","Parada 53, orientacion E",6.272506,-75.564853,0,0
+53548,53548,"CR 51C 79-56, Medellin","Parada 48, orientacion E",6.274188,-75.563862,0,0
+53571,53571,"CR 51C 81-62, Medellin","Parada 49, orientacion E",6.275866,-75.563581,0,0
+53697,53697,"CR 51B 91-116, Medellin","Parada 55, orientacion E",6.283348,-75.561613,0,0
+53701,53701,"CR 51A x CL 93, Medellin","Parada 56, orientacion E",6.285192,-75.561519,0,0
+53653,53653,"CL 94 51B-16, Medellin","Parada 57, orientacion N",6.286172,-75.562329,0,0
+53647,53647,"CL 95 51B-25, Medellin","Parada 58, orientacion S",6.28732,-75.56238,0,0
+53702,53702,"CR 51A x CL 94, Medellin","Parada 59, orientacion W",6.286603,-75.561512,0,0
+53787,53787,"CL 94 50C-15, Medellin","Parada 60, orientacion S",6.285937,-75.559935,0,0
+53924,53924,"CL 94 x CR 50, Medellin","Parada 61, orientacion S",6.285855,-75.558137,0,0
+53984,53984,"CR 49B x CL 94, Medellin","Parada 62, orientacion E",6.286714,-75.55715,0,0
+54080,54080,"CR 49 95-70, Medellin","Parada 63, orientacion E",6.287782,-75.555836,0,0
+54088,54088,"CR 49 96-38, Medellin","Parada 67, orientacion E",6.288964,-75.5558,0,0
+54066,54066,"CR 49 99-48, Medellin","Parada 65, orientacion E",6.291392,-75.556022,0,0
+54140,54140,"CL 100 48-27, Medellin","Parada 66, orientacion S",6.291499,-75.554991,0,0
+54221,54221,"CL 100 46A-15, Medellin","Parada 67, orientacion S",6.291037,-75.553574,0,0
+54299,54299,"CR 45A 101-28, Medellin","Parada 68, orientacion E",6.29176,-75.552408,0,0
+54349,54349,"CL 103 44A-09, Medellin","Parada 69, orientacion S",6.292466,-75.5512,0,0
+54419,54419,"CL 103 42C-19, Medellin","Parada 70, orientacion S",6.292378,-75.549786,0,0
+54305,54305,"CR 50 120-28, Medellin","Parada 1, orientacion E",6.304605,-75.552325,0,0
+54354,54354,"CL 123 49B-07, Medellin","Parada 2, orientacion S",6.305236,-75.551044,0,0
+54420,54420,"CR 48 121-39, Medellin","Parada 3, orientacion W",6.304259,-75.549747,0,0
+54454,54454,"CL 118 46-35, Medellin","Parada 4, orientacion S",6.302683,-75.549079,0,0
+54468,54468,"CR 46 111-11, Medellin","Parada 5, orientacion W",6.301044,-75.548683,0,0
+54439,54439,"CR 46 110-19, Medellin","Parada 6, orientacion W",6.299761,-75.549167,0,0
+54399,54399,"CR 46 108-73, Medellin","Parada 7, orientacion W",6.298153,-75.550061,0,0
+54366,54366,"CR 46 107B-55, Medellin","Parada 8, orientacion W",6.29693,-75.550772,0,0
+54324,54324,"CR 46A 106A-55, Medellin","Parada 9, orientacion W",6.295858,-75.551853,0,0
+54228,54228,"CR 48 104A-05, Medellin","Parada 10, orientacion W",6.294578,-75.553544,0,0
+54182,54182,"CR 48A 103A-60, Medellin","Parada 11, orientacion E",6.2941,-75.554386,0,0
+54136,54136,"CL 104 49-30, Medellin","Parada 12, orientacion W",6.294642,-75.555097,0,0
+54094,54094,"CR 49 101-29, Medellin","Parada 13, orientacion W",6.292742,-75.555685,0,0
+53806,53806,"CR 50C x CL 92, Medellin","Parada 20, orientacion W",6.284157,-75.559764,0,0
+53741,53741,"CL 92 50D-36, Medellin","Parada 21, orientacion N",6.283526,-75.560754,0,0
+53631,53631,"CL 92 x CR 92A, Medellin","Parada 22, orientacion N",6.283553,-75.562656,0,0
+53460,53460,"CR 52 76-105, Medellin","Parada 30, orientacion W",6.271762,-75.565131,0,0
+53313,53313,"CR 52 60-43, Medellin","Parada 35, orientacion W",6.259441,-75.567327,0,0
+53288,53288,"CR 52 58-45, Medellin","Parada 36, orientacion W",6.257676,-75.567662,0,0
+53316,53316,"CL 58 51D-35, Medellin","Parada 37, orientacion S",6.25682,-75.567292,0,0
+KML-ASOC-MUTUA-STA-CLARA-II,,Asoc. Mutua Sta Clara II,Asoc. Mutua Sta Clara II,6.256239,-75.566156,0,0
+KML-CENTROLAB-3,,Centrolab 3,Centrolab 3,6.254967,-75.563083,0,0
+53451,53451,"CR 47 52-77, Medellin","Parada 40, orientacion W",6.250322,-75.565245,0,0
+53327,53327,"CL 52 49-108, Medellin","Parada 41, orientacion E",6.250708,-75.567222,0,0
+53371,53371,"CR 50 53-16, Medellin","Parada 42, orientacion E",6.252691,-75.566448,0,0
+53430,53430,"CR 50 55A-06, Medellin","Parada 43, orientacion E",6.25413,-75.565519,0,0
+53359,53359,"CL 62 x CR 51D, Medellin","Parada 45, orientacion N",6.260923,-75.566603,0,0
+53252,53252,"CL 62 53-24, Medellin","Parada 46, orientacion N",6.261237,-75.568284,0,0
+53704,53704,"CL 92 x CR 51, Medellin","Parada 61, orientacion S",6.283454,-75.561462,0,0
+53770,53770,"CL 92 50-11, Medellin","Parada 62, orientacion S",6.283392,-75.560126,0,0
+53901,53901,"CR 50A 92-74, Medellin","Parada 63, orientacion E",6.283852,-75.558521,0,0
+54106,54106,"CR 49 101-36, Medellin","Parada 69, orientacion E",6.292782,-75.555555,0,0
+54138,54138,"CR 49 103B-16, Medellin","Parada 70, orientacion E",6.294097,-75.555044,0,0
+54181,54181,"CR 48A 104C-17, Medellin","Parada 71, orientacion W",6.29566,-75.55431,0,0
+54168,54168,"CL 103B 48A-08, Medellin","Parada 72, orientacion W",6.294078,-75.554486,0,0
+54224,54224,"CR 48 104-06, Medellin","Parada 73, orientacion E",6.294238,-75.55356,0,0
+54307,54307,"CL 106A 46A-51, Medellin","Parada 74, orientacion S",6.295397,-75.552296,0,0
+54334,54334,"CR 46A 107-28, Medellin","Parada 75, orientacion E",6.296278,-75.551478,0,0
+54393,54393,"CR 46 107D-32, Medellin","Parada 76, orientacion E",6.297491,-75.550219,0,0
+54430,54430,"CR 46 x CL 109  , Medellin","Parada 77, orientacion E",6.299149,-75.549435,0,0
+54462,54462,"CR 46 110-72, Medellin","Parada 78, orientacion E",6.300205,-75.548846,0,0
+54470,54470,"CR 46 116-28, Medellin","Parada 79, orientacion E",6.302346,-75.548658,0,0
+54444,54444,"CL 120 46-80, Medellin","Parada 80, orientacion N",6.303258,-75.549158,0,0
+54383,54383,"CL 123 48-92, Medellin","Parada 81, orientacion N",6.305016,-75.550398,0,0
+54316,54316,"CR 50 x CL 121, Medellin","Parada 82, orientacion W",6.305079,-75.552085,0,0
+54254,54254,"CR 50B 120-36, Medellin","Parada 4, orientacion E",6.305086,-75.55304,0,0
+54292,54292,"CR 50B 123-32, Medellin","Parada 5, orientacion E",6.306373,-75.552555,0,0
+54184,54184,"CL 124 51-14, Medellin","Parada 6, orientacion N",6.307081,-75.554249,0,0
+54099,54099,"CR 52 x CL 123A, Medellin","Parada 7, orientacion W",6.307118,-75.555611,0,0
+54078,54078,"CR 52 117-97, Medellin","Parada 8, orientacion W",6.305197,-75.55586,0,0
+54055,54055,"CR 52 111-01, Medellin","Paradero de la ruta 90202, orientacion W",6.302958,-75.556169,0,0
+54026,54026,"CR 52 109A-41, Medellin","Paradero de la ruta 90202, orientacion W",6.301444,-75.5565,0,0
+KML-ESTAC-METRO-ACEVEDO-2,,Estac. Metro Acevedo 2,Estac. Metro Acevedo 2,6.30015,-75.557239,0,0
+53937,53937,CR 52 x CL 106B,"Parada 12, orientacion W",6.298872,-75.55785,0,0
+53907,53907,"CR 52 104-69, Medellin","Paradero de la ruta 90202, orientacion W",6.296608,-75.558361,0,0
+53811,53811,"CR 52 x CL 102, Medellin","Parada 14, orientacion N",6.295315,-75.559694,0,0
+53732,53732,"CR 52 100-155, Medellin","Paradero de la ruta 90202, orientacion N",6.294228,-75.560906,0,0
+53677,53677,"CR 52 99A-15, Medellin","Paradero de la ruta 90202, orientacion W",6.292789,-75.561844,0,0
+KML-ESTAC-METRO-TRICENTENARIO-1,,Estac. Metro Tricentenario 1,Estac. Metro Tricentenario 1,6.290997,-75.562769,0,0
+53559,53559,"CR 55 96-57, Medellin","Parada 18, orientacion W",6.289544,-75.563686,0,0
+53505,53505,"CR 55 95-97, Medellin","Parada 19, orientacion W",6.287947,-75.564436,0,0
+53509,53509,"CL 94A 55-08, Medellin","Parada 20, orientacion W",6.286507,-75.564475,0,0
+53467,53467,"CR 55 92-39, Medellin","Parada 21, orientacion N",6.284739,-75.564933,0,0
+53432,53432,"CR 55 90-51, Medellin","Parada 22, orientacion W",6.283333,-75.565447,0,0
+53367,53367,"CR 55 89-27, Medellin","Parada 23, orientacion W",6.282172,-75.566417,0,0
+53417,53417,"CL 88 53A-47, Medellin","Parada 24, orientacion S",6.280578,-75.565722,0,0
+53441,53441,"CR 53A 85-39, Medellin","Parada 25, orientacion W",6.279433,-75.565373,0,0
+53492,53492,"CR 57 82A-74, Medellin","Parada 26, orientacion W",6.277306,-75.564614,0,0
+53516,53516,"CR 52 81EE-19, Medellin","Paradero de la ruta 90202, orientacion W",6.276006,-75.564347,0,0
+KML-PQUE-LOS-DESEOS-CARABOBO-2,,Pque Los Deseos Carabobo 2,Pque Los Deseos Carabobo 2,6.268608,-75.565617,0,0
+53352,53352,"CL 61 51D-51, Medellin","Parada 33, orientacion S",6.259676,-75.566712,0,0
+53362,53362,"CR 51D 59-45, Medellin","Parada 34, orientacion W",6.258328,-75.566572,0,0
+53565,53565,"CL 57 x CR 48, Medellin","Parada 35, orientacion S",6.254376,-75.563639,0,0
+53628,53628,"CR 46 56-23, Medellin","Parada 36, orientacion W",6.253023,-75.562683,0,0
+53549,53549,"CR 48 53-07, Medellin","Parada 37, orientacion W",6.251024,-75.563858,0,0
+KML-53287,,53287,53287,6.24917,-75.567671,0,0
+KML-PARQUE-BERRIO-1,,Parque Berrio 1,Parque Berrio 1,6.249647,-75.568133,0,0
+53215,53215,"CL 50 51-24, Medellin","Parada 40, orientacion N",6.250088,-75.56905,0,0
+52967,52967,"CL 50 55-44, Medellin","Parada 41, orientacion N",6.251777,-75.572285,0,0
+52924,52924,"CR 56C x CL 55, Medellin","Parada 42, orientacion E",6.256144,-75.572901,0,0
+53483,53483,"CR 53A 82A-118, Medellin","Parada 53, orientacion E",6.277694,-75.564833,0,0
+53458,53458,"CR 53A x CL 86  , Medellin","Parada 54, orientacion E",6.279589,-75.565208,0,0
+53402,53402,"CL 88 53A-92, Medellin","Parada 55, orientacion N",6.280794,-75.566036,0,0
+53386,53386,"CR 55 89-44, Medellin","Parada 56, orientacion E",6.282244,-75.566328,0,0
+53448,53448,"CR 55 90-64, Medellin","Parada 57, orientacion E",6.283442,-75.565287,0,0
+53504,53504,"CR 55 92-67, Medellin","Parada 58, orientacion E",6.285069,-75.564553,0,0
+53523,53523,"CR 55 x CL 94C, Medellin","Parada 59, orientacion E",6.286872,-75.564331,0,0
+53528,53528,"CL 95A x CR 54  , Medellin","Parada 60, orientacion E",6.288264,-75.564225,0,0
+53583,53583,"CR 54 x CL 96A  , Medellin","Parada 61, orientacion E",6.289628,-75.563497,0,0
+53645,53645,"CR 52 97-120, Medellin","Parada 62, orientacion E",6.290961,-75.562442,0,0
+53690,53690,"CR 52 99-10, Medellin","Parada 63, orientacion E",6.292753,-75.561761,0,0
+53743,53743,"CR 52 100B-62, Medellin","Parada 64, orientacion S",6.294275,-75.560753,0,0
+53853,53853,"CR 52 103-28, Medellin","Paradero de la ruta 90202, orientacion S",6.295439,-75.559294,0,0
+53915,53915,"CR 52 104D-16, Medellin","Parada 66, orientacion E",6.296544,-75.5583,0,0
+53961,53961,"CR 52 106-50, Medellin","Parada 67, orientacion E",6.299208,-75.557508,0,0
+54008,54008,"CR 52 108-26, Medellin","Parada 68, orientacion E",6.300467,-75.556858,0,0
+54046,54046,"CR 52 109A-18, Medellin","Parada 69, orientacion E",6.301569,-75.556383,0,0
+54065,54065,"CL 112 51A-134, Medellin","Parada 70, orientacion E",6.303872,-75.556119,0,0
+54091,54091,"CR 52 117-84, Medellin","Parada 71, orientacion E",6.305243,-75.555729,0,0
+54124,54124,"CL 123 51D-15, Medellin","Parada 72, orientacion S",6.30675,-75.555257,0,0
+54240,54240,"CL 123 50B-61, Medellin","Parada 73, orientacion S",6.306233,-75.553337,0,0
+54263,54263,"CR 50A x CL 118, Medellin","Parada 74, orientacion E",6.304488,-75.552902,0,0
+54167,54167,"CL 99 47-22, Medellin","Parada 1, orientacion N",6.290399,-75.55464,0,0
+54086,54086,"CR 49 100-28, Medellin","Parada 2, orientacion E",6.292083,-75.555805,0,0
+54077,54077,"CL 102 49-36, Medellin","Parada 3, orientacion N",6.293129,-75.555872,0,0
+53975,53975,"CR 50 100-47, Medellin","Parada 4, orientacion W",6.292482,-75.55723,0,0
+53933,53933,"CL 99 50-36, Medellin","Parada 5, orientacion N",6.29153,-75.557942,0,0
+53812,53812,"CL 99 50C-34, Medellin","Parada 6, orientacion N",6.291956,-75.559654,0,0
+53856,53856,"CL 98 50AA-29, Medellin","Parada 7, orientacion W",6.290642,-75.559198,0,0
+53974,53974,"CL 98 x CR 49B, Medellin","Parada 8, orientacion S",6.290267,-75.557241,0,0
+53966,53966,"CR 49B x CL 92, Medellin","Parada 11, orientacion W",6.28428,-75.557338,0,0
+53871,53871,"CL 92 50A-36, Medellin","Parada 12, orientacion N",6.283449,-75.558964,0,0
+53258,53258,"CR 52 x CL 54  , Medellin","Parada 27, orientacion W",6.254547,-75.568175,0,0
+53052,53052,"CR 54 50-35, Medellin","Parada 29, orientacion W",6.251429,-75.57122,0,0
+52899,52899,"CL 50 56-26, Medellin","Parada 30, orientacion N",6.252231,-75.573173,0,0
+52684,52684,"CR 62 x CL 50, Medellin","Parada 31, orientacion N",6.253795,-75.576113,0,0
+KML-PEATONAL-SURAMERICANA-2,,Peatonal Suramericana 2,Peatonal Suramericana 2,6.255303,-75.579128,0,0
+KML-FTE-ALMACEN-EXITO-COLOMBIA-1,,Fte. Almacen Exito Colombia 1,Fte. Almacen Exito Colombia 1,6.256861,-75.582333,0,0
+KML-UNIV-LUIS-AMIGO-2,,Univ. Luis Amigó 2,Univ. Luis Amigó 2,6.259028,-75.584222,0,0
+52155,52155,"CR 70 51-65, Medellin","Parada 35, orientacion W",6.259413,-75.585712,0,0
+KML-CREDITAXI-I,,Creditaxi I,Creditaxi I,6.258094,-75.585533,0,0
+52219,52219,"CL 50 68-05, Medellin","Parada 36, orientacion S",6.257527,-75.584407,0,0
+KML-ALM-EXITO-COLOMBIA-3,,Alm. Éxito Colombia 3,Alm. Éxito Colombia 3,6.256581,-75.582464,0,0
+52521,52521,"CL 50 x CR 63, Medellin","Parada 38, orientacion S",6.254991,-75.579147,0,0
+53457,53457,"CL 67 x CR 51, Medellin","Parada 42, orientacion S",6.263952,-75.565149,0,0
+53618,53618,"CL 88A 51B-62, Medellin","Parada 52, orientacion E",6.280597,-75.562814,0,0
+54109,54109,"CR 48 x CL 92, Medellin","Parada 58, orientacion E",6.283888,-75.555477,0,0
+54115,54115,"CR 48 x CL 93, Medellin","Parada 59, orientacion E",6.285371,-75.555406,0,0
+KML-FRENTE-EXITO-ARANJUEZ-I,,Frente Éxito Aranjuez I,Frente Éxito Aranjuez I,6.285814,-75.555672,0,0
+54024,54024,"CL 98 49-38, Medellin","Parada 62, orientacion N",6.289801,-75.556555,0,0
+53950,53950,"CL 98 49C-04, Medellin","Parada 63, orientacion N",6.290443,-75.557625,0,0
+53852,53852,"CL 98 50AA-72, Medellin","Parada 64, orientacion E",6.29087,-75.559275,0,0
+53824,53824,"CL 99 50C-15, Medellin","Parada 65, orientacion S",6.29182,-75.559553,0,0
+53942,53942,"CL 99 49C-95, Medellin","Parada 66, orientacion S",6.291373,-75.557794,0,0
+54014,54014,"CL 101 49C-29, Medellin","Parada 67, orientacion S",6.292747,-75.556672,0,0

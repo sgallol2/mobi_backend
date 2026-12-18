@@ -34,7 +34,7 @@ def main():
     ctx = ContextoPublicacion(
         source_mode="REPLAY", replay_run_id="fixture", trace_id="fixture:1",
         ingest_ts=datetime(2026, 12, 9, 12, 5, 30, tzinfo=UTC),
-        zona_horaria="America/Bogota", gtfs_version="041-kml-2026.12.0",
+        zona_horaria="America/Bogota", gtfs_version="alimentadoras-kml-2026.12.0",
         placas_accesibles=frozenset({"EQR887"}))
     # Registros del 19 de marzo tal como los publica el receptor de replay (reloj simulado: 9 de
     # diciembre; el instante historico queda en original_event_ts).
@@ -47,12 +47,12 @@ def main():
             speed_mps=5.0, source_route_code="041 I", source_trip_ref="8909119066EQR88719032026070012",
             trip_start_ts=datetime(2026, 3, 19, 12, 0, tzinfo=UTC), boarded=2, alighted=1,
             quality_flags=()), RutaGtfs("90210", "90210_CIRCULAR", 0)),
-        # Ruta que no esta en el GTFS: sale sin trip y con ROUTE_NOT_IN_GTFS.
+        # Ruta que no esta en el GTFS (Campo Valdes Oriental, sin KML): sale sin trip y con ROUTE_NOT_IN_GTFS.
         "vehicle_position_sin_ruta": (TelemetryRecord(
             source_id="secretaria_aranjuez", source_record_ref="8909119066ZZZ99919032026080000#1",
             source_vehicle_id="placa-ZZZ999", plate="ZZZ999",
             event_ts=datetime(2026, 3, 19, 13, 1, 0, tzinfo=UTC), lat=6.27, lon=-75.56,
-            speed_mps=None, source_route_code="022", source_trip_ref="8909119066ZZZ99919032026080000",
+            speed_mps=None, source_route_code="51-52 CV-O", source_trip_ref="8909119066ZZZ99919032026080000",
             trip_start_ts=None, quality_flags=("NO_DISPATCH", "UNKNOWN_VEHICLE")), None),
     }
     SALIDA.mkdir(parents=True, exist_ok=True)

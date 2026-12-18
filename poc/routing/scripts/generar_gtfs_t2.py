@@ -1,12 +1,13 @@
 """
 Genera el GTFS sintetico de la prueba T2 (fixtures/gtfs-t2/gtfs.zip) a partir de diseno.json.
 
-Toma la geometria real de la ruta 041 (paradas, trazado, tiempos entre paradas), que esta sobre
-calles del extracto OSM fijado, y cambia solo la accesibilidad:
+Toma del feed base (diseno.json: base) la geometria real de una ruta (diseno.json: ruta; paradas,
+trazado, tiempos entre paradas), que esta sobre calles del extracto OSM fijado, deja solo esa ruta
+y cambia solo la accesibilidad:
 
   stops.txt       wheelchair_boarding segun diseno.json ("resto" para las no listadas)
   trips.txt       un viaje por salida, en ventanas por clase (ACC=1, NOACC=2, UNK=0)
-  stop_times.txt  los tiempos del viaje modelo de la 041, desplazados a cada salida
+  stop_times.txt  los tiempos del viaje modelo de la ruta, desplazados a cada salida
   feed_info.txt   version del fixture
 
 Sin frequencies.txt: viajes explicitos para que cada tramo de bus se pueda atribuir a una clase.
@@ -59,24 +60,34 @@ def main() -> None:
     diseno = json.loads((FIXTURE / "diseno.json").read_text(encoding="utf-8"))
     base = REPO_DIR / diseno["base"]
 
-    # --- paradas
-    campos_st, paradas = leer(base / "stops.txt")
-    ids = {p["stop_id"] for p in paradas}
-    reglas = {k: v for k, v in diseno["paradas"].items() if not k.startswith("_") and k != "resto"}
-    desconocidas = set(reglas) - ids
-    if desconocidas:
-        raise SystemExit(f"diseno.json menciona paradas que no estan en la 041: {sorted(desconocidas)}")
-    for p in paradas:
-        p["wheelchair_boarding"] = str(reglas.get(p["stop_id"], {}).get("wheelchair_boarding", diseno["paradas"]["resto"]))
+    corto = diseno["ruta"]
 
-    # --- viaje modelo de la 041
-    campos_trip, viajes_041 = leer(base / "trips.txt")
-    if len(viajes_041) != 1:
-        raise SystemExit("Se esperaba un solo viaje modelo en la 041")
-    modelo = viajes_041[0]
+    # --- la ruta y su viaje modelo
+    campos_rt, rutas = leer(base / "routes.txt")
+    rutas = [r for r in rutas if r["route_short_name"] == corto]
+    if len(rutas) != 1:
+        raise SystemExit(f"Se esperaba una ruta {corto} en {base}")
+    campos_trip, viajes_ruta = leer(base / "trips.txt")
+    viajes_ruta = [v for v in viajes_ruta if v["route_id"] == rutas[0]["route_id"]]
+    if len(viajes_ruta) != 1:
+        raise SystemExit(f"Se esperaba un solo viaje modelo en la {corto}")
+    modelo = viajes_ruta[0]
     campos_stt, tiempos = leer(base / "stop_times.txt")
     tiempos = sorted((t for t in tiempos if t["trip_id"] == modelo["trip_id"]), key=lambda t: int(t["stop_sequence"]))
     origen_modelo = a_seg(tiempos[0]["arrival_time"])
+    campos_sh, puntos_shape = leer(base / "shapes.txt")
+    puntos_shape = [s for s in puntos_shape if s["shape_id"] == modelo["shape_id"]]
+
+    # --- paradas de la ruta
+    campos_st, paradas = leer(base / "stops.txt")
+    ids = {t["stop_id"] for t in tiempos}
+    paradas = [p for p in paradas if p["stop_id"] in ids]
+    reglas = {k: v for k, v in diseno["paradas"].items() if not k.startswith("_") and k != "resto"}
+    desconocidas = set(reglas) - ids
+    if desconocidas:
+        raise SystemExit(f"diseno.json menciona paradas que no estan en la {corto}: {sorted(desconocidas)}")
+    for p in paradas:
+        p["wheelchair_boarding"] = str(reglas.get(p["stop_id"], {}).get("wheelchair_boarding", diseno["paradas"]["resto"]))
 
     # --- viajes por clase
     viajes, horarios, clase_de = [], [], {}
@@ -100,20 +111,20 @@ def main() -> None:
     for c in diseno["casos"]:
         for campo in ("origen", "destino"):
             if c[campo] not in ids:
-                raise SystemExit(f"Caso {c['id']}: {campo} {c[campo]} no es una parada de la 041")
+                raise SystemExit(f"Caso {c['id']}: {campo} {c[campo]} no es una parada de la {corto}")
 
     _, calendario = leer(base / "calendar.txt")
     archivos = {
         "agency.txt": (base / "agency.txt").read_bytes(),
-        "routes.txt": (base / "routes.txt").read_bytes(),
-        "shapes.txt": (base / "shapes.txt").read_bytes(),
+        "routes.txt": csv_bytes(campos_rt, rutas),
+        "shapes.txt": csv_bytes(campos_sh, puntos_shape),
         "calendar.txt": (base / "calendar.txt").read_bytes(),
         "stops.txt": csv_bytes(campos_st, paradas),
         "trips.txt": csv_bytes(campos_trip, viajes),
         "stop_times.txt": csv_bytes(campos_stt, horarios),
         "feed_info.txt": csv_bytes(
             ["feed_publisher_name", "feed_publisher_url", "feed_lang", "feed_start_date", "feed_end_date", "feed_version"],
-            [{"feed_publisher_name": "MOBI - prueba T2 (GTFS sintetico sobre la ruta 041)",
+            [{"feed_publisher_name": f"MOBI - prueba T2 (GTFS sintetico sobre la ruta {corto})",
               "feed_publisher_url": "https://www.medellin.gov.co", "feed_lang": "es",
               "feed_start_date": min(c["start_date"] for c in calendario),
               "feed_end_date": max(c["end_date"] for c in calendario),

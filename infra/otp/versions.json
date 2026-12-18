@@ -25,9 +25,10 @@
   },
   "gtfs": [
     {
-      "id": "041-kml-2026.12.0",
-      "path": "ingestion/data/gtfs/041-kml-2026.12.0/gtfs.zip",
-      "sha256": "1792fef5e4d6a701e5cf8760cef1ec3868813e525d8a372dd85a1a1840f29d43"
+      "id": "alimentadoras-kml-2026.12.0",
+      "source": "ingestion/tools/gtfs_alimentadoras (KML de las rutas 041, 022, 023, 024 y 042)",
+      "path": "ingestion/data/gtfs/alimentadoras-kml-2026.12.0/gtfs.zip",
+      "sha256": "f1fd330d7a770588b4e2c469b7dcd393e25bd245e4f2ee07f1579d6ca1503c0c"
     },
     {
       "id": "metro-medellin-2025",

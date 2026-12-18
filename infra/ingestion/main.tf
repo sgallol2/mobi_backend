@@ -27,14 +27,14 @@ data "aws_route_tables" "default" {
 
 locals {
   data_dir  = "${path.module}/../../ingestion/data"
-  gtfs_dir  = "${local.data_dir}/gtfs/041-kml-2026.12.0"
+  gtfs_dir  = "${local.data_dir}/gtfs/alimentadoras-kml-2026.12.0"
   source_id = "secretaria_aranjuez"
 
   raw_files = {
     "raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv"  = "${local.data_dir}/raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv"
     "raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv" = "${local.data_dir}/raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv"
     "raw/flota/placas_accesibles.csv"                               = "${local.data_dir}/raw/flota/placas_accesibles.csv"
-    "raw/gtfs/041-kml-2026.12.0/gtfs.zip"                           = "${local.gtfs_dir}/gtfs.zip"
+    "raw/gtfs/alimentadoras-kml-2026.12.0/gtfs.zip"                           = "${local.gtfs_dir}/gtfs.zip"
   }
 }
 
@@ -90,7 +90,7 @@ resource "aws_s3_object" "config_normalizador" {
   key          = "config/normalizador.json"
   content_type = "application/json"
   content = jsonencode({
-    gtfs_uri    = "s3://${data.aws_s3_bucket.ingestion.id}/raw/gtfs/041-kml-2026.12.0/gtfs.zip"
+    gtfs_uri    = "s3://${data.aws_s3_bucket.ingestion.id}/raw/gtfs/alimentadoras-kml-2026.12.0/gtfs.zip"
     fuentes_uri = "s3://${data.aws_s3_bucket.ingestion.id}/${aws_s3_object.fuentes.key}"
     kafka = {
       topic_entrada  = "telemetry.raw"

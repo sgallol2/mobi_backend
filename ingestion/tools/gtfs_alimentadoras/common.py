@@ -19,7 +19,7 @@ import shapely
 from pyproj import Transformer
 
 HERE = Path(__file__).resolve().parent
-INGESTION_DIR = HERE.parents[1]  # gtfs_041 -> tools -> ingestion
+INGESTION_DIR = HERE.parents[1]  # gtfs_alimentadoras -> tools -> ingestion
 DATA_DIR = INGESTION_DIR / "data"
 SECRETARIA_DIR = DATA_DIR / "raw" / "secretaria"
 PASAJEROS_CSV = SECRETARIA_DIR / "PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv"

@@ -54,7 +54,7 @@ from comun import (  # noqa: E402
 )
 
 GTFS_DIR = DATA_DIR / "gtfs"
-PROV_NS = uuid.UUID("6f1c2a52-6a0e-4c35-9a52-0b6d1f3c0a41")  # el mismo de tools/gtfs_041
+PROV_NS = uuid.UUID("6f1c2a52-6a0e-4c35-9a52-0b6d1f3c0a41")  # el mismo de tools/gtfs_alimentadoras
 FECHA_ZIP = (1980, 1, 1, 0, 0, 0)
 
 
