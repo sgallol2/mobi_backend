@@ -13,11 +13,11 @@ locals {
   backend_dir     = "${path.module}/../.."
 
   # Solo lo que necesita la imagen: paquete Python, Dockerfile, dependencias y contratos
-  # (sin .venv, datos, pruebas ni herramientas).
+  # (sin .venv, datos, pruebas ni herramientas). carga_receptor.py: prueba de carga desde la EC2.
   patrones_ingesta = [
     "*.py", "Dockerfile", "requirements.txt", "application/*.py", "domain/*.py",
     "infrastructure/*.py", "infrastructure/entrypoints/*.py", "infrastructure/contracts/__init__.py",
-    "scripts/gen_proto.py",
+    "scripts/gen_proto.py", "scripts/carga_receptor.py",
   ]
   codigo = merge(
     { for f in flatten([for p in local.patrones_ingesta : fileset("${local.backend_dir}/ingestion", p)]) :
@@ -162,6 +162,12 @@ resource "aws_instance" "ingestion" {
     aws_s3_object.config_lake_sink.etag]))
   })
   user_data_replace_on_change = true
+
+  # No se reemplaza solo porque salio una AMI nueva (ver kafka.tf); si cambia el codigo o la
+  # configuracion, la instancia nueva ya toma la AMI mas reciente.
+  lifecycle {
+    ignore_changes = [ami]
+  }
 
   # La imagen se construye con lo que ya esta en S3; Kafka debe existir para crear los topics.
   depends_on = [aws_s3_object.codigo, aws_s3_object.raw, aws_vpc_endpoint.s3, aws_instance.kafka]

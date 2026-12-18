@@ -217,7 +217,8 @@ se toma de `nombrearchivo`).
 `simular` de 06:00 a 07:00 (61 ticks): el primer tick salto de 00:00 a 05:50 por atraso y
 luego publico 2.009 eventos, exactamente los pings del CSV en ese tramo, todos con `event_id`
 distinto. Los de la 041 salen con `route_id=90210` y `trip_id=90210_CIRCULAR`; los de las
-demas rutas, con `ROUTE_NOT_IN_GTFS`.
+demas rutas, con `ROUTE_NOT_IN_GTFS` (con el GTFS de entonces, solo la 041; con
+`alimentadoras-kml-2026.12.0` tambien se emparejan la 022, 023, 024 y 042).
 
 **La 041 alterna de variante por dia**: `041 D` opera los dias pares (16, 18, 20, 24, 26 de
 marzo) y `041 I` los impares (17, 19, 21, 25, 27); el 23 (festivo) hubo ambas. Elegir el dia de

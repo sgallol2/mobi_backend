@@ -34,7 +34,7 @@ locals {
     "raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv"  = "${local.data_dir}/raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv"
     "raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv" = "${local.data_dir}/raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv"
     "raw/flota/placas_accesibles.csv"                               = "${local.data_dir}/raw/flota/placas_accesibles.csv"
-    "raw/gtfs/alimentadoras-kml-2026.12.0/gtfs.zip"                           = "${local.gtfs_dir}/gtfs.zip"
+    "raw/gtfs/alimentadoras-kml-2026.12.0/gtfs.zip"                 = "${local.gtfs_dir}/gtfs.zip"
   }
 }
 

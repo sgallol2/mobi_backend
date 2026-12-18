@@ -283,7 +283,7 @@ El receptor no interpreta el contenido: un cuerpo ilegible se acepta y el normal
 |---|---|
 | Pings | 22.858 de 101 vehiculos, de 03:45 a 22:44 hora local |
 | Rutas | `041 I` 7.051 (31 %), `042` 4.083, `024` 4.008, `023` 3.974, `022` 3.742 |
-| En Monitoreo | La `041 I` se empareja con el GTFS (`route_id 90210`, viaje `90210_CIRCULAR`); las demas salen con `ROUTE_NOT_IN_GTFS` y Monitoreo las ve como `UNMATCHED` |
+| En Monitoreo | Las cinco rutas del dia se emparejan con el GTFS de alimentadoras (`alimentadoras-kml-2026.12.0`): `041` con `route_id 90210` (viaje `90210_CIRCULAR`), `022` 90203, `023` 90205, `024` 90207 y `042` 90211. Un codigo que no este en el GTFS sale con `ROUTE_NOT_IN_GTFS` y Monitoreo lo ve como `UNMATCHED` |
 | Volumen | Una solicitud por tick (60 s) con los pings de ese minuto: mediana 22, maximo 47. Tras un atraso (laboratorio apagado) envia hasta 10 minutos de golpe, en bloques de hasta 500 |
 
 Cada ping lleva: vehiculo (`idvehiculo`), placa, instante, latitud y longitud, velocidad (m/s), codigo de ruta (`041 I`), despacho y su hora de salida, personas que suben y bajan, y la referencia del registro (`<nombrearchivo>#<consecutivo>`). La 041 alterna de variante por dia (`041 D` los pares, `041 I` los impares); `replay.inicio`/`fin` eligen el dia y `fuente.rutas` puede filtrar rutas (p. ej. `["041 I"]`).
