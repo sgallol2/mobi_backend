@@ -1,0 +1,9 @@
+{
+  "lago_uri": "../data/lago",
+  "zona_horaria": "America/Bogota",
+  "kafka": {
+    "grupo": "lake-sink",
+    "topics": ["telemetry.raw", "telemetry.raw.rejected", "telemetry.vehicle-position"]
+  },
+  "vaciado": {"cada_s": 120, "max_mensajes": 50000}
+}

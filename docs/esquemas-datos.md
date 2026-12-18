@@ -827,6 +827,8 @@ auth valida los JWT emitidos por Amazon Cognito (firma con JWKS, emisor, audienc
 
 Tablas registradas en Glue Data Catalog y consultadas con Athena. Una base de Glue por zona: `raw`, `trusted`, `refined`. Las relaciones del diagrama son de derivacion entre datasets, no claves foraneas.
 
+`vehicle_position` es la que hoy escribe lake-sink (Parquet, [eventos-kafka.md](eventos-kafka.md) seccion 5.7): tiene solo lo que viaja en el evento. El vehiculo de transport, el estado y la confianza del emparejamiento con la red los calcula monitoring y no salen por Kafka; si analytics los necesita, se derivan en Refined o se agregan al evento.
+
 ```mermaid
 erDiagram
     vehicle_position ||--o{ stop_arrival_observed : "se deriva de"
@@ -837,29 +839,39 @@ erDiagram
     journey_lifecycle_event ||--o{ journey_usage_daily : "se agrega en"
 
     vehicle_position {
-        string event_id PK "trusted; dedup por event_id en la compactacion"
+        string event_id PK "trusted (lake-sink); dedup por event_id en la compactacion"
+        string event_type
+        int schema_version
+        timestamp event_ts "en REPLAY, reloj simulado"
+        string trace_id
         string source_id
         string vehicle_key "source_id:source_vehicle_id"
-        string vehicle_id "transport.vehicle"
-        string route_id "network.route"
-        int direction_id
+        string vehicle_label
+        string license_plate
+        string wheelchair_accessible "WHEELCHAIR_ACCESSIBLE | UNKNOWN"
+        string route_id "network.route; nulo si la ruta no esta en el GTFS"
         string trip_id "network.trip; nulo si no hay match"
-        string match_status "MATCHED | ROUTE_ONLY | UNMATCHED"
-        float match_confidence
-        float lat
-        float lon
-        float bearing
-        float speed_mps
-        string occupancy_status
-        timestamp event_ts
-        timestamp original_event_ts "solo en REPLAY"
-        timestamp ingest_ts
-        string source_mode "LIVE | REPLAY | SIMULATED"
+        int direction_id
+        string trip_start_date
+        string trip_start_time
+        double lat "6 decimales"
+        double lon "6 decimales"
+        double bearing
+        double speed_mps
         string replay_run_id
-        string quality_flags
+        timestamp ingest_ts
+        timestamp original_event_ts "instante en la fuente"
         string gtfs_version
-        int schema_version
-        date event_date "particion"
+        string source_record_ref
+        string source_trip_ref
+        string source_route_code
+        string quality_flags "lista"
+        int boarded
+        int alighted
+        int kafka_partition
+        bigint kafka_offset
+        date event_date "particion, fecha local"
+        string source_mode "particion: LIVE | REPLAY | SIMULATED"
     }
     operational_event {
         string event_id PK "trusted; copia de monitoring.operational-event"

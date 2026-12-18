@@ -124,3 +124,39 @@ def cargar_config_receptor(texto: str, base_dir: str = ".") -> ConfigReceptor:
         receiver_id=d.get("receiver_id", ""),
         base_dir=base_dir,
     )
+
+
+TOPICS_LAGO = ("telemetry.raw", "telemetry.raw.rejected", "telemetry.vehicle-position")
+
+
+@dataclass(frozen=True)
+class ConfigLakeSink:
+    lago_uri: str                    # raiz del lago: s3://bucket[/prefijo] o carpeta local
+    topics: tuple[str, ...] = TOPICS_LAGO
+    grupo: str = "lake-sink"
+    cada_s: int = 120                # escribe al menos cada 2 minutos si hay mensajes
+    max_mensajes: int = 50_000       # o antes, si se acumulan tantos
+    zona_horaria: str = "America/Bogota"   # fecha local de las particiones (ingest_date, event_date)
+    base_dir: str = "."
+
+    def resolver(self, uri: str) -> str:
+        return resolver_uri(self.base_dir, uri)
+
+
+def cargar_config_lake_sink(texto: str, base_dir: str = ".") -> ConfigLakeSink:
+    d = json.loads(texto)
+    k = d.get("kafka", {})
+    v = d.get("vaciado", {})
+    topics = tuple(k.get("topics", TOPICS_LAGO))
+    desconocidos = [t for t in topics if t not in TOPICS_LAGO]
+    if desconocidos:
+        raise ValueError(f"lake-sink no sabe escribir estos topics: {', '.join(desconocidos)}")
+    return ConfigLakeSink(
+        lago_uri=d["lago_uri"],
+        topics=topics,
+        grupo=k.get("grupo", "lake-sink"),
+        cada_s=int(v.get("cada_s", 120)),
+        max_mensajes=int(v.get("max_mensajes", 50_000)),
+        zona_horaria=d.get("zona_horaria", "America/Bogota"),
+        base_dir=base_dir,
+    )

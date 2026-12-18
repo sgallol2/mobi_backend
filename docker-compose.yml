@@ -166,6 +166,7 @@ services:
       start_period: 20s
 
   # --- perfil ingestion: replay -> receptor HTTP -> telemetry.raw -> normalizador -> vehicle-position
+  #     y lake-sink (los tres topics -> lago)
   # Los mismos contenedores que en la EC2 de ingesta (infra/ingestion).
 
   ingestion-prepare:
@@ -215,6 +216,21 @@ services:
     environment:
       KAFKA_BOOTSTRAP: kafka:29092
     command: ["normalizar", "--config", "ingestion/config/normalizador.local.json", "--salida", "kafka"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # lake-sink: copia los tres topics de telemetria al lago (grupo lake-sink, independiente del
+  # normalizador y de monitoring). En local escribe en ingestion/data/lago; en AWS, en S3.
+  ingestion-lake-sink:
+    <<: *ingestion
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+    command: ["lake-sink", "--config", "ingestion/config/lake_sink.local.json",
+              "--cada", "${LAKE_SINK_CADA_S:-60}"]
+    volumes:
+      - ./ingestion/data/lago:/app/ingestion/data/lago
     depends_on:
       kafka-init:
         condition: service_completed_successfully

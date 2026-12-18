@@ -12,6 +12,8 @@ replay tambien http(s)://<receptor> (API key en INGESTION_API_KEY).
         receptor de replay (agencia simulada): un tick por intervalo de reloj real
   python -m ingestion normalizar --config ingestion/config/normalizador.local.json [--salida kafka]
         consume telemetry.raw (KAFKA_BOOTSTRAP) y publica en telemetry.vehicle-position
+  python -m ingestion lake-sink  --config ingestion/config/lake_sink.local.json [--cada 120]
+        copia los topics de telemetria al lago (S3 Raw y Trusted, o una carpeta local)
   python -m ingestion tick       --config ... [--ahora 2026-12-09T07:30:00-05:00] [--salida ...]
   python -m ingestion simular    --config ... --desde 2026-12-09T06:00:00-05:00 \\
         --hasta 2026-12-09T07:00:00-05:00 [--cada 60] [--salida jsonl:out/eventos.jsonl]
@@ -25,6 +27,7 @@ telemetry.raw.rejected.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import logging
 import signal
@@ -32,8 +35,9 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 from ..credentials import nueva_clave
-from .wiring import (PublicadorNormalizando, armar_normalizador, armar_receptor, bucle_normalizar,
-                     bucle_replay, cargar, cargar_normalizador, cargar_receptor, correr_preparar,
+from .wiring import (PublicadorNormalizando, armar_normalizador, armar_receptor, bucle_lake_sink,
+                     bucle_normalizar, bucle_replay, cargar, cargar_lake_sink, cargar_normalizador,
+                     cargar_receptor, correr_preparar,
                      correr_tick, publicador, publicador_receptor, salida_replay)
 
 
@@ -63,6 +67,9 @@ def main(argv=None):
     clave = sub.add_parser("crear-clave")
     clave.add_argument("--source-id", required=True)
     clave.add_argument("--nombre", default="")
+    lago = sub.add_parser("lake-sink")
+    lago.add_argument("--config", required=True)
+    lago.add_argument("--cada", type=int, help="segundos maximos entre escrituras (anula cada_s)")
     for nombre in ("recibir", "preparar", "replay", "normalizar", "tick", "simular"):
         p = sub.add_parser(nombre)
         p.add_argument("--config", required=True)
@@ -89,6 +96,13 @@ def main(argv=None):
         print("Entrada para el archivo de credenciales:")
         print(json.dumps({"source_id": a.source_id, "sha256": sha, "nombre": a.nombre,
                           "activa": True}, ensure_ascii=False))
+        return
+
+    if a.cmd == "lake-sink":
+        cfg_lago = cargar_lake_sink(a.config)
+        if a.cada:
+            cfg_lago = dataclasses.replace(cfg_lago, cada_s=a.cada)
+        bucle_lake_sink(cfg_lago)
         return
 
     if a.cmd == "recibir":

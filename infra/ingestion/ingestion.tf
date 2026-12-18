@@ -1,13 +1,14 @@
 # EC2 de ingesta (docs/eventos-kafka.md, seccion 5.2, opcion A): contenedores de la ingesta con
 # Docker. Hoy: replay (agencia simulada) -> receptor HTTP -> telemetry.raw -> normalizador ->
-# telemetry.vehicle-position. Luego, aqui mismo, el consultor de feeds (etapa 3).
+# telemetry.vehicle-position, y lake-sink (los tres topics -> S3 Raw y Trusted). Luego, aqui mismo,
+# el consultor de feeds (etapa 3).
 #
 # El codigo se sube a S3 (codigo/) y la instancia construye la imagen con ingestion/Dockerfile.
 # Si cambia el codigo o la configuracion, cambia user_data y Terraform reemplaza la instancia
 # (no guarda estado propio: el checkpoint del replay vive en S3 y las posiciones en Kafka).
 
 locals {
-  config_uri      = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.config.key}"
+  config_uri      = "s3://${data.aws_s3_bucket.ingestion.id}/${aws_s3_object.config.key}"
   kafka_bootstrap = "${aws_instance.kafka.private_ip}:9092"
   backend_dir     = "${path.module}/../.."
 
@@ -29,7 +30,7 @@ locals {
 
 resource "aws_s3_object" "codigo" {
   for_each    = local.codigo
-  bucket      = aws_s3_bucket.ingestion.id
+  bucket      = data.aws_s3_bucket.ingestion.id
   key         = "codigo/${each.key}"
   source      = each.value
   source_hash = filemd5(each.value)
@@ -57,7 +58,7 @@ resource "aws_ssm_parameter" "replay_api_key" {
 # Hashes de las API keys de las agencias. Para una agencia real: python -m ingestion crear-clave
 # y agregar la entrada aqui (o en extra_api_keys).
 resource "aws_s3_object" "credenciales" {
-  bucket       = aws_s3_bucket.ingestion.id
+  bucket       = data.aws_s3_bucket.ingestion.id
   key          = "config/credenciales.json"
   content_type = "application/json"
   content = jsonencode({
@@ -71,12 +72,12 @@ resource "aws_s3_object" "credenciales" {
 }
 
 resource "aws_s3_object" "config_receptor" {
-  bucket       = aws_s3_bucket.ingestion.id
+  bucket       = data.aws_s3_bucket.ingestion.id
   key          = "config/receptor.json"
   content_type = "application/json"
   content = jsonencode({
-    fuentes_uri      = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.fuentes.key}"
-    credenciales_uri = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.credenciales.key}"
+    fuentes_uri      = "s3://${data.aws_s3_bucket.ingestion.id}/${aws_s3_object.fuentes.key}"
+    credenciales_uri = "s3://${data.aws_s3_bucket.ingestion.id}/${aws_s3_object.credenciales.key}"
     kafka            = { topic = "telemetry.raw" }
     max_bytes        = 1048576
     receiver_id      = "http-ec2"
@@ -145,18 +146,20 @@ resource "aws_instance" "ingestion" {
 
   user_data = templatefile("${path.module}/ingestion_user_data.sh.tftpl", {
     region          = var.region
-    bucket          = aws_s3_bucket.ingestion.id
+    bucket          = data.aws_s3_bucket.ingestion.id
     kafka_bootstrap = local.kafka_bootstrap
     config_replay   = local.config_uri
-    config_norm     = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.config_normalizador.key}"
-    config_receptor = "s3://${aws_s3_bucket.ingestion.id}/${aws_s3_object.config_receptor.key}"
+    config_norm     = "s3://${data.aws_s3_bucket.ingestion.id}/${aws_s3_object.config_normalizador.key}"
+    config_receptor = "s3://${data.aws_s3_bucket.ingestion.id}/${aws_s3_object.config_receptor.key}"
+    config_lago     = "s3://${data.aws_s3_bucket.ingestion.id}/${aws_s3_object.config_lake_sink.key}"
     ssm_api_key     = aws_ssm_parameter.replay_api_key.name
     replay_enabled  = var.replay_enabled
     replay_tick_s   = var.replay_tick_s
     # Solo para reemplazar la instancia cuando cambian el codigo o la configuracion.
     version = sha256(join(",", [local.codigo_hash, aws_s3_object.config.etag,
       aws_s3_object.config_normalizador.etag, aws_s3_object.fuentes.etag,
-    aws_s3_object.credenciales.etag, aws_s3_object.config_receptor.etag]))
+      aws_s3_object.credenciales.etag, aws_s3_object.config_receptor.etag,
+    aws_s3_object.config_lake_sink.etag]))
   })
   user_data_replace_on_change = true
 

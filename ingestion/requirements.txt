@@ -1,8 +1,10 @@
 # Dependencias de ejecucion de la imagen (ingestion/Dockerfile). boto3: zona de trabajo y
-# configuracion en S3 (EC2 de ingesta); fastapi y uvicorn: receptor HTTP.
+# configuracion en S3 (EC2 de ingesta); fastapi y uvicorn: receptor HTTP; pyarrow: Parquet de
+# lake-sink (Trusted).
 protobuf==7.37.0
 kafka-python==3.0.13
 tzdata==2026.6
 boto3==1.44.21
 fastapi==0.168.1
 uvicorn==0.58.0
+pyarrow==26.0.1

@@ -17,6 +17,8 @@ flowchart TB
     VP{{"telemetry.vehicle-position<br/>EventEnvelope + VehiclePosition<br/>clave vehiculo"}}
     REJ{{"telemetry.raw.rejected<br/>original + reject_reason"}}
     MON["Monitoreo"]
+    LS["lake-sink<br/>grupo lake-sink"]
+    LAGO[("S3 Raw y Trusted<br/>JSONL.gz y Parquet")]
 
     CSV -- preparar --> TRB --> REP
     REP -- "API key, Idempotency-Key,<br/>reintentos" --> REC
@@ -24,6 +26,7 @@ flowchart TB
     REC --> RAW --> NOR
     NOR --> VP --> MON
     NOR --> REJ
+    RAW & VP & REJ -.-> LS --> LAGO
 ```
 
 El replay entra por el mismo receptor que una agencia real. El receptor de consulta (APIs y feeds
@@ -34,9 +37,9 @@ GTFS-RT) es la etapa 3 del plan, al final de este documento.
 | Capa | Modulos | Responsabilidad |
 |---|---|---|
 | Dominio | `domain/telemetry.py`, `quality.py`, `replay_clock.py` | Modelo interno (`TelemetryRecord`), banderas de calidad, depuracion, fuera de orden y reloj de reproduccion |
-| Aplicacion | `application/ports.py`, `prepare.py`, `tick.py`, `receive.py`, `normalize.py`, `config.py` | Puertos (`Almacen`, `FuenteTelemetria`, `Publicador`, `CodificadorRecepcion`, `SalidaReplay`, `RegistroFuentes`, `Credenciales`, `Limitador`, `RegistroIdempotencia`, `Metricas`, `Decodificador`, `ReferenciaGtfs`, `CodificadorEventos`) y casos de uso: preparar, tick del replay, recibir y normalizar |
-| Infraestructura | `infrastructure/*`, `infrastructure/contracts/` (codigo generado) | CSV de la Secretaria, S3 o disco, `RawTelemetry` (`raw_codec.py`), decodificadores, registro de fuentes y credenciales en JSON, limitador, idempotencia y metricas en memoria, cliente HTTP del replay, catalogo GTFS (zip), codificador GTFS-RT, consumidor y publicador de Kafka, memoria, JSONL |
-| Entrada (adaptadores primarios) | `infrastructure/http_receiver.py` (FastAPI), `entrypoints/cli.py`, `wiring.py` | Procesos `recibir`, `replay` y `normalizar`, y comandos `crear-clave`, `preparar`, `tick`, `simular` |
+| Aplicacion | `application/ports.py`, `prepare.py`, `tick.py`, `receive.py`, `normalize.py`, `lake_sink.py`, `config.py` | Puertos (`Almacen`, `FuenteTelemetria`, `Publicador`, `CodificadorRecepcion`, `SalidaReplay`, `RegistroFuentes`, `Credenciales`, `Limitador`, `RegistroIdempotencia`, `Metricas`, `Decodificador`, `ReferenciaGtfs`, `CodificadorEventos`) y casos de uso: preparar, tick del replay, recibir, normalizar y lake-sink (`TraductorLago`, `SerializadorLago`) |
+| Infraestructura | `infrastructure/*`, `infrastructure/contracts/` (codigo generado) | CSV de la Secretaria, S3 o disco, `RawTelemetry` (`raw_codec.py`), decodificadores, registro de fuentes y credenciales en JSON, limitador, idempotencia y metricas en memoria, cliente HTTP del replay, catalogo GTFS (zip), codificador GTFS-RT, consumidor y publicador de Kafka, memoria, JSONL, formatos del lago (`lake_formats.py`: JSONL.gz y Parquet) |
+| Entrada (adaptadores primarios) | `infrastructure/http_receiver.py` (FastAPI), `entrypoints/cli.py`, `wiring.py` | Procesos `recibir`, `replay`, `normalizar` y `lake-sink`, y comandos `crear-clave`, `preparar`, `tick`, `simular` |
 
 Una fuente nueva es un receptor (si llega por otro protocolo), un decodificador (si llega en otro
 formato) y una entrada en el registro de fuentes. El resto no cambia.
@@ -169,6 +172,7 @@ ingestion\.venv\Scripts\python -m ingestion simular --config ingestion\config\re
 | `preparar --config <replay>` | Particiona el historico en la zona de trabajo |
 | `replay --config <replay> [--cada 60] --salida http://localhost:8081` | Agencia simulada: un tick cada `--cada` segundos de reloj real, por el receptor HTTP (`INGESTION_API_KEY`) o `--salida kafka` directo |
 | `normalizar --config <normalizador> --salida kafka` | Consume `telemetry.raw` y publica en `telemetry.vehicle-position` y `telemetry.raw.rejected` |
+| `lake-sink --config <lago> [--cada 120]` | Copia los tres topics al lago (S3 o `ingestion/data/lago`): Raw en JSONL.gz y Trusted en Parquet; `--cada` anula `cada_s` |
 | `tick --config <replay> [--ahora ...]` | Un solo tick |
 | `simular --config <replay> --desde ... --hasta ... [--cada 60]` | Ticks con reloj ficticio, sin esperar |
 
@@ -180,7 +184,7 @@ los `RawTelemetry`.
 
 Con Docker no hace falta el entorno virtual: `npm run docker:full` construye `ingestion/Dockerfile`,
 ejecuta `preparar` una vez y deja `ingestion-receiver` (http://localhost:8081/docs),
-`ingestion-replay` (que envia al receptor) e `ingestion-normalizer` corriendo contra el Kafka local. Ver la seccion "Entorno local con Docker" del README del backend.
+`ingestion-replay` (que envia al receptor), `ingestion-normalizer` e `ingestion-lake-sink` (escribe en `ingestion/data/lago` cada `LAKE_SINK_CADA_S`, 60 s por defecto) corriendo contra el Kafka local. Ver la seccion "Entorno local con Docker" del README del backend.
 
 Configuracion (`config/`):
 
@@ -190,17 +194,18 @@ Configuracion (`config/`):
 | `normalizador.local.json` | GTFS, registro de fuentes, topics y grupo de consumidores |
 | `fuentes.local.json` | Registro de fuentes: por `source_id`, receptor (`HTTP_PUSH`, `PULL`, `REPLAY`), `simulada`, formato, `limite_por_minuto`, zona horaria, regla de rutas, flota accesible y estado |
 | `receptor.local.json` | Receptor HTTP: registro de fuentes, credenciales, topic, tamaño maximo |
+| `lake_sink.local.json` | lake-sink: raiz del lago, zona horaria de las particiones, topics, grupo y vaciado (`cada_s`, `max_mensajes`) |
 | `credenciales.local.json` | Hashes de las API keys. La unica entrada es la clave de prueba del replay local, que esta en claro en `docker-compose.yml`: solo sirve en local |
 
 Entradas: CSV en `ingestion/data/raw/secretaria/`, placas accesibles en `ingestion/data/raw/flota/`
 y el GTFS en `ingestion/data/gtfs/` (lo genera `ingestion/tools/gtfs_041`). La zona de trabajo
-local es `ingestion/data/trabajo/` (no versionada).
+local es `ingestion/data/trabajo/` y el lago local, `ingestion/data/lago/` (no versionados).
 
 ## Despliegue
 
 EC2 de ingesta con la misma imagen (`ingestion/Dockerfile`): Terraform sube el codigo y la
 configuracion a S3, la instancia construye la imagen y levanta `ingestion-receiver`,
-`ingestion-normalizer` e `ingestion-replay` (este ultimo despues de `preparar`, con la API key que
+`ingestion-normalizer`, `ingestion-lake-sink` e `ingestion-replay` (este ultimo despues de `preparar`, con la API key que
 Terraform genera y guarda en SSM). Ver `infra/ingestion/`.
 
 ## Resultado con datos reales
@@ -302,7 +307,8 @@ memoria de un solo proceso), y la cuota de Kafka por `client.id`.
 
 ### Fuera de las etapas
 
-- `lake-sink` no existe: sin el no hay copia de `telemetry.raw` en S3 Raw, cuarentena en S3 ni Trusted.
+- `lake-sink`: hecho (seccion 5.7 de `docs/eventos-kafka.md`). Faltan las tablas en Glue/Athena y la
+  compactacion de Trusted a Refined.
 - Separar datos reales y simulados cuando llegue la primera fuente en vivo (entorno, prefijo de
   topics o topic aparte para replays).
 - Decidir si el registro de fuentes pasa a una tabla de transport.
@@ -314,6 +320,6 @@ memoria de un solo proceso), y la cuota de Kafka por `client.id`.
 
 - Desplegar `infra/ingestion` (EC2 de ingesta con el receptor) en el Learner Lab y repetir la
   prueba de punta a punta contra AWS (la local esta en `src/modules/monitoring/README.md`).
-- Paso 7 de la seccion 6.3: consumidor historico a S3/Parquet.
+- Paso 7 de la seccion 6.3: hecho con lake-sink; faltan Glue, Athena y Refined.
 - Confirmar con el equipo la extension de `IngestionInfo` (campos 7-11) y la lista de flota
   accesible con el operador.

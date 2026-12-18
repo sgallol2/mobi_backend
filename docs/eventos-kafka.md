@@ -161,9 +161,9 @@ La clave es `source_id` (o `source_id:vehiculo` si una fuente grande lo expone s
 
 | Topic | Payload | `event_type` | Productor | Consumidores por Kafka | Por puerto | Clave | Estado |
 |---|---|---|---|---|---|---|---|
-| `telemetry.raw` | `RawTelemetry` | - | Receptores (hoy, el HTTP; el replay envia por el) | Normalizador; lake-sink (original a S3 Raw) | - | `source_id` | Implementado |
-| `telemetry.raw.rejected` | `RawTelemetry` + `reject_reason` | - | Normalizador (no decodificable o invalido) | lake-sink (cuarentena en S3 Raw) | - | `source_id` | Implementado (sin lake-sink) |
-| `telemetry.vehicle-position` | `VehiclePosition` + `IngestionInfo` | el topic | Normalizador | monitoring (`vehicle_state`); lake-sink (`vehicle_position`) | - | `vehicle_key` | Implementado |
+| `telemetry.raw` | `RawTelemetry` | - | Receptores (hoy, el HTTP; el replay envia por el) | Normalizador; lake-sink (original a S3 Raw) | - | `source_id` | Implementado (con lake-sink) |
+| `telemetry.raw.rejected` | `RawTelemetry` + `reject_reason` | - | Normalizador (no decodificable o invalido) | lake-sink (cuarentena en S3 Raw) | - | `source_id` | Implementado (con lake-sink) |
+| `telemetry.vehicle-position` | `VehiclePosition` + `IngestionInfo` | el topic | Normalizador | monitoring (`vehicle_state`); lake-sink (`vehicle_position`) | - | `vehicle_key` | Implementado (con lake-sink) |
 | `telemetry.trip-update` | `TripUpdate` + `IngestionInfo` | el topic | Ninguno en el piloto (fuente externa o modelo, seccion 4 de [motor-rutas-gtfs.md](motor-rutas-gtfs.md)) | monitoring (`trip_update`, `stop_time_update`); lake-sink | - | Por definir | Se crea cuando haya productor |
 | `monitoring.operational-event` | `OperationalEvent` (pendiente) | `ALERT_ACTIVATED`, `ALERT_CLEARED`, `VEHICLE_STALE` | monitoring (outbox) | lake-sink (`operational_event`) | journeys: recalcula viajes afectados | `alert_id` | Por implementar |
 | `journey.lifecycle` | `JourneyEvent` (pendiente) | `PLANNED`, `STARTED`, `PAUSED`, `RESUMED`, `DEVIATION_DETECTED`, `ROUTE_RECALCULATED`, `COMPLETED`, `CANCELLED`, `EXPIRED` | journeys (outbox) | lake-sink (`journey_lifecycle_event`) | - | `journey_id` | Por implementar |
@@ -295,6 +295,25 @@ Cada ping lleva: vehiculo (`idvehiculo`), placa, instante, latitud y longitud, v
 - **Formato propio:** usa `secretaria_json` (los campos del modelo interno). `mobi_json_v1` y `gtfs_rt` solo estan cubiertos por pruebas hasta que una agencia real los use.
 - **Sin internet:** en AWS el replay llega al receptor por la red Docker de la misma EC2; el puerto 8081 esta cerrado hasta que haya un ALB con TLS (seccion 5.2).
 
+### 5.7 lake-sink: copia de los topics al lago
+
+Consumidor con su propio grupo (`lake-sink`) sobre los tres topics de telemetria. No le quita mensajes ni le agrega retraso al normalizador ni a monitoring: cada grupo avanza con sus propios offsets. Codigo en `ingestion/application/lake_sink.py` e `ingestion/infrastructure/lake_formats.py`; comando `python -m ingestion lake-sink`.
+
+| Topic | Destino en S3 (bucket de ingesta) | Formato |
+|---|---|---|
+| `telemetry.raw` | `raw/telemetry/source_id=<fuente>/ingest_date=<AAAA-MM-DD>/` | JSON Lines con gzip: el `RawTelemetry` completo, `payload` tal cual (texto UTF-8 o base64) |
+| `telemetry.raw.rejected` | `raw/quarantine/source_id=<fuente>/ingest_date=<AAAA-MM-DD>/` | Igual, con `reject_reason` |
+| `telemetry.vehicle-position` | `trusted/vehicle_position/event_date=<AAAA-MM-DD>/source_mode=<LIVE\|REPLAY>/` | Parquet (snappy), columnas planas: tabla `vehicle_position` de [esquemas-datos.md](esquemas-datos.md), seccion 8 |
+| Lo que no cumple el contrato | `raw/undecodable/topic=<topic>/ingest_date=<AAAA-MM-DD>/` | JSON Lines con el mensaje en base64 y el error; nada se descarta |
+
+- **Donde corre:** en la EC2 de ingesta, contenedor `ingestion-lake-sink` de la misma imagen. No en la EC2 de Kafka: alli compite por memoria con el broker (unos 550 MB del JVM en una `t3.small`) y un fallo suyo podria tumbar toda la telemetria; en la de ingesta solo atrasa el lago. Usa unos 40 MB.
+- **Por que no Kafka Connect:** seria otro proceso JVM, y escribir Parquet desde protobuf exige un convertidor y un registro de esquemas. En Python se reutilizan los contratos generados y `pyarrow`.
+- **Escritura y confirmacion:** acumula lo leido y escribe cada `cada_s` segundos (120 en AWS, 60 en el compose local) o al llegar a `max_mensajes`. Ese intervalo es el atraso maximo del lago: con 120 s, analytics ve datos de hace dos minutos como mucho. Bajarlo mas multiplica los archivos pequenos (uno por particion de Kafka y por fecha en cada escritura: unos 3.600 al dia con 120 s, 10.800 con 30 s), que hacen mas lentas las consultas de Athena; la compactacion los une en archivos diarios. Las vistas en tiempo real (posicion actual de cada bus) no salen del lago sino de monitoring. Confirma los offsets solo despues de escribir todo; si S3 falla, el proceso termina sin confirmar y Docker lo reinicia (al menos una vez). Al detenerse (`docker stop`) escribe lo pendiente.
+- **Idempotencia:** un archivo por dataset, particion del lago y particion de Kafka, llamado `part-<topic>-<particion>-<primer offset>-<ultimo offset>`. Releer el mismo tramo sobrescribe el mismo archivo; si el tramo se corta distinto quedan filas repetidas, que la compactacion a Refined elimina por `event_id` (o `raw_id` en Raw).
+- **Fechas de particion locales** (`America/Bogota`): el dia de servicio no se parte a las 19:00, que es la medianoche UTC. `source_mode` como particion separa lo simulado de lo real sin filtrar cada consulta.
+- **Coordenadas:** GTFS-RT las lleva en float32; se guardan redondeadas a 6 decimales (~0,1 m).
+- **Pendiente:** tablas en Glue Data Catalog (o crawler) para consultar con Athena, compactacion de Trusted a Refined, y seudonimizar `user_id` cuando se agreguen los topics de dominio (hoy la configuracion rechaza topics que no sabe escribir).
+
 ## 6. Granularidad y particiones de la telemetria
 
 **Un topic para todas las agencias, con clave `vehicle_key`:** garantiza el orden por vehiculo y reparte la carga (los buses de una agencia grande se distribuyen entre todas las particiones).
@@ -335,7 +354,7 @@ Medicion (16 de diciembre de 2026, un nucleo, lotes de 500, sin red): **~13.700 
 
 **Criterio de revision:** lag del grupo `ingestion-normalizer` creciendo de forma sostenida con los tres pasos aplicados. Para tiempo real la alternativa seria Flink (mensaje a mensaje) antes que Spark.
 
-**Donde si encaja Spark:** procesamiento por lotes del historico, no el tiempo real: S3 Raw a Trusted en Parquet, reprocesar `telemetry.raw` despues de corregir un decodificador y las consultas de analytics. Para solo copiar los topics a S3 (lake-sink), Kafka Connect con su conector de S3 es mas simple.
+**Donde si encaja Spark:** procesamiento por lotes del historico, no el tiempo real: S3 Raw a Trusted en Parquet, reprocesar `telemetry.raw` despues de corregir un decodificador y las consultas de analytics. Para copiar los topics a S3 se eligio un consumidor Python propio en lugar de Kafka Connect (seccion 5.7).
 
 ## 7. Posibles consumidores futuros
 
