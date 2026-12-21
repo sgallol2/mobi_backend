@@ -1,0 +1,57 @@
+# Viajes de la zona piloto (grupo 2: T14, cobertura de T11, p95)
+
+`viajes-zona-piloto.csv` tiene 26 viajes propuestos el 2026-12-21, antes de consultar ningun motor.
+
+## Como se eligieron
+
+- **Origenes:** paraderos de las alimentadoras con mas abordajes en la telemetria de la Secretaria
+  (Santa Cruz, Aranjuez, Popular, Sevilla), mas la parada 1 de la 041 en la ladera alta.
+- **Destinos:** lugares con nombre del OSM fijado (`OSM way/node`), paraderos con muchos descensos
+  o estaciones del GTFS del Metro (Metrocables).
+- **Horas:** las de mas abordajes (06:30-07:30 y 17:30), el valle (12:30) y la noche (20:30),
+  cuando el servicio se reduce. Dia laboral: el miercoles siguiente a la corrida, igual para OTP y
+  Google (Google no planifica en el pasado).
+
+| Categoria | Viajes | Que prueba |
+|---|---|---|
+| `local` | V01-V06 | Solo alimentadoras (o caminata) dentro de la zona y hasta el Centro |
+| `metro_a_sur`, `metro_a_norte` | V07-V13 | Alimentadora o caminata + Metro linea A |
+| `metro_b` | V14-V17 | Transbordo A-B en San Antonio |
+| `metrocable` | V18-V21 | Metrocables K, P, J y H (H pasa por el tranvia) |
+| `fuera_de_gtfs` | V22-V24 | Destinos que necesitan buses que no estan en nuestros GTFS: se espera que OTP no cubra |
+| `a_pie_y_metro` | V25-V26 | Origen cerca de una estacion: caminata + Metro |
+
+20 de los 26 viajes necesitan el Metro. OTP se consulta tambien con silla de ruedas; Google no
+(Routes API no tiene esa opcion para transporte publico).
+
+## Sin verdad de terreno: como se juzga cada resultado
+
+No hay viajes reales medidos. En lugar de una verdad unica se usan cuatro niveles, de mas barato a
+mas caro, y el informe dice en que nivel se juzgo cada viaje:
+
+1. **Plausibilidad automatica** (todos los viajes, ambos motores). Un itinerario es plausible si:
+   usa transporte publico cuando la categoria lo espera; camina en total como mucho 1.500 m; tiene
+   como mucho 3 transbordos; y dura como mucho el doble que el mejor itinerario del otro motor.
+   Un motor **cubre** el viaje si devuelve al menos un itinerario plausible.
+2. **Consenso entre motores.** OTP y Google son independientes (GTFS propio frente a los datos de
+   Google). Si los dos devuelven itinerarios plausibles con las mismas lineas troncales (Metro,
+   Metrocable, alimentadora) y duraciones a menos de 25 % entre si, el viaje se marca **consenso** y
+   se toma como correcto sin revision.
+3. **Revision humana con rubrica** (solo los viajes sin consenso, mas 5 con consenso elegidos al
+   azar para comprobar el nivel 2). La rubrica, para cada itinerario: la linea existe y pasa por ahi;
+   el transbordo se hace en una estacion o paradero real; la caminata es razonable para la ladera;
+   un usuario de la zona tomaria esa ruta. Resultado: correcto, dudoso o incorrecto, con una nota.
+   La telemetria no sirve como verdad para los tramos de alimentadora: el GTFS ya se calibro con ella.
+4. **Viajes reales (opcional, recomendado):** 3 a 5 viajes hechos en persona, uno de cada tipo
+   (alimentadora sola, alimentadora + Metro, Metrocable), con la hora de salida y llegada anotadas.
+   Calibran si las duraciones de los motores son creibles.
+
+**Metrica principal:** cobertura de cada motor = viajes con itinerario plausible y no marcado
+incorrecto / 26, por categoria. Se reporta tambien la cobertura de OTP con silla de ruedas y el p95
+del tiempo de respuesta de OTP.
+
+## Clave de Google
+
+El script lee la clave de la variable de entorno `GOOGLE_ROUTES_API_KEY`; nunca se escribe en el
+repositorio. Por la politica de Google no se guardan respuestas de Routes API: solo la solicitud y
+la evaluacion propia (cubre o no, lineas vistas, duracion aproximada).

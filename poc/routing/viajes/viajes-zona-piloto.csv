@@ -1,0 +1,27 @@
+id,categoria,hora,origen,origen_lat,origen_lon,origen_fuente,destino,destino_lat,destino_lon,destino_fuente,esperado
+V01,local,06:30,Santa Cruz (CL 120 46-80),6.303258,-75.549158,parada 54444 (alto abordaje),Centro (CR 47 52-77),6.250322,-75.565245,parada 53451 (alto descenso),alimentadora directa
+V02,local,07:30,Aranjuez (CL 92 50D-36),6.283526,-75.560754,parada 53741 (alto abordaje),Parque San Antonio,6.245831,-75.567258,parada KML-PARQUE-SAN-ANTONIO-I (alto descenso),alimentadora o Metro linea A
+V03,local,12:30,Aranjuez alto (CR 42B 94-57),6.285937,-75.550006,parada 1 de la 041,Aranjuez bajo (CL 88A 51B-62),6.280597,-75.562814,parada 53618 (alto descenso),alimentadora o a pie
+V04,local,17:30,Popular (CR 46 116-28),6.302346,-75.548658,parada 54470 de la 023,Centro (CR 46 56-23),6.253023,-75.562683,parada 53628 (alto descenso),alimentadora directa
+V05,local,20:30,Santa Cruz (CR 50B 123-32),6.306373,-75.552555,parada 54292 (alto abordaje),Aranjuez (CR 52 82A-85),6.27735,-75.564047,parada 53535 (alto abordaje y descenso),alimentadora (servicio nocturno reducido)
+V06,local,07:00,Aranjuez (CL 99 47-22),6.290399,-75.55464,parada 54167 de la 042,Universidad de Antioquia,6.264656,-75.568447,OSM node 3713684684,alimentadora o Metro linea A
+V07,metro_a_sur,06:30,Santa Cruz (CL 120 46-80),6.303258,-75.549158,parada 54444 (alto abordaje),Centro Comercial Santafe,6.196401,-75.574035,OSM way 92975733,alimentadora + Metro linea A (Aguacatala)
+V08,metro_a_sur,07:30,Aranjuez (CL 92 50D-36),6.283526,-75.560754,parada 53741 (alto abordaje),Hospital General de Medellin,6.234082,-75.572769,OSM way 957422254,Metro linea A (Industriales)
+V09,metro_a_sur,12:30,Popular (CR 46 116-28),6.302346,-75.548658,parada 54470 de la 023,Clinica Las Americas del Sur,6.178587,-75.583521,OSM way 294740282,alimentadora o Metrocable K + Metro linea A (Ayura)
+V10,metro_a_sur,17:30,Aranjuez (CR 49A x CL 94),6.286349,-75.556616,parada 54018 (alto abordaje),Parque de Envigado,6.170099,-75.587514,OSM way 154893173,Metro linea A (Envigado) + caminata o bus
+V11,metro_a_sur,20:30,Aranjuez alto (CR 42B 94-57),6.285937,-75.550006,parada 1 de la 041,Centro Comercial Santafe,6.196401,-75.574035,OSM way 92975733,alimentadora + Metro linea A (nocturno)
+V12,metro_a_norte,07:30,Aranjuez (CL 92 50D-36),6.283526,-75.560754,parada 53741 (alto abordaje),Centro Comercial Puerta del Norte,6.33947,-75.543142,OSM way 52469057,Metro linea A (Niquia)
+V13,metro_a_norte,17:30,Santa Cruz (CR 50B 123-32),6.306373,-75.552555,parada 54292 (alto abordaje),Politecnico Colombiano sede Bello,6.31834,-75.564296,OSM way 52302397,Metro linea A (Madera) o bus
+V14,metro_b,17:30,Aranjuez (CR 49A x CL 94),6.286349,-75.556616,parada 54018 (alto abordaje),Estadio Atanasio Girardot,6.256817,-75.590129,OSM way 28669265,Metro A + B (Estadio)
+V15,metro_b,07:30,Santa Cruz (CL 120 46-80),6.303258,-75.549158,parada 54444 (alto abordaje),Unidad Hospitalaria San Javier,6.254327,-75.620327,OSM way 89578676,Metro A + B (San Javier)
+V16,metro_b,12:30,Aranjuez alto (CR 42B 94-57),6.285937,-75.550006,parada 1 de la 041,Mirador de la Comuna 13,6.247979,-75.622076,OSM node 4829549825,Metro A + B + bus o caminata en ladera
+V17,metro_b,12:30,Aranjuez (CR 52 82A-85),6.27735,-75.564047,parada 53535,Unicentro Medellin,6.240654,-75.586797,OSM way 580591112,Metro A + B (Suramericana) o bus
+V18,metrocable,07:30,Santa Cruz (CL 120 46-80),6.303258,-75.549158,parada 54444 (alto abordaje),Estacion Santo Domingo (K),6.293175,-75.54163,GTFS Metro DOM,Metrocable K (Andalucia o Popular)
+V19,metrocable,17:30,Aranjuez (CL 92 50D-36),6.283526,-75.560754,parada 53741 (alto abordaje),Estacion Doce de Octubre (P),6.304201,-75.57607,GTFS Metro OCT,Metro A (Acevedo) + Metrocable P
+V20,metrocable,12:30,Popular (CR 46 116-28),6.302346,-75.548658,parada 54470 de la 023,Estacion Juan XXIII (J),6.265724,-75.61377,GTFS Metro JUAN-XXIII,Metro A + B + Metrocable J
+V21,metrocable,07:30,Aranjuez (CR 49A x CL 94),6.286349,-75.556616,parada 54018 (alto abordaje),Estacion Villa Sierra (H),6.234878,-75.52867,GTFS Metro VIS,Metro A + Tranvia + Metrocable H
+V22,fuera_de_gtfs,07:30,Aranjuez (CL 92 50D-36),6.283526,-75.560754,parada 53741 (alto abordaje),Universidad de Medellin,6.231341,-75.609872,OSM node 3715062233,Metro + bus sin GTFS (OTP puede no cubrir)
+V23,fuera_de_gtfs,12:30,Santa Cruz (CR 50B 123-32),6.306373,-75.552555,parada 54292 (alto abordaje),Hospital Pablo Tobon Uribe,6.276838,-75.579936,OSM way 179221628,Metro A + bus sin GTFS o caminata larga
+V24,fuera_de_gtfs,17:30,Aranjuez alto (CR 42B 94-57),6.285937,-75.550006,parada 1 de la 041,Parque Biblioteca La Quintana,6.28541,-75.583483,OSM way 273116394,Metro A + bus sin GTFS
+V25,a_pie_y_metro,17:30,Aranjuez (CR 52 82A-85),6.27735,-75.564047,parada 53535,Centro Comercial Santafe,6.196401,-75.574035,OSM way 92975733,caminata + Metro linea A (Universidad o Caribe)
+V26,a_pie_y_metro,07:30,Sevilla (CR 55 65-108),6.26416,-75.567372,parada 53309 (alto abordaje),Clinica Las Americas del Sur,6.178587,-75.583521,OSM way 294740282,caminata + Metro linea A (Hospital o Universidad)
