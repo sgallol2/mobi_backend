@@ -1,5 +1,5 @@
 {
-  "_comentario": "Grafo local completo para desarrollo y las pruebas T1, T7 y T14: OSM y DEM fijados, GTFS del Metro (calendario extendido) y de las alimentadoras. Lo usa ingestion/tools/routing_data/otp_local.py. Rutas relativas a mobi_backend; los GTFS se refieren por su id en versions.json.",
+  "_comentario": "Grafo local completo para desarrollo y las pruebas T1, T7 y T14: OSM y DEM fijados, GTFS del Metro (calendario extendido) y de las alimentadoras. Lo usa ingestion/tools/routing_data/otp_local.py. Variantes: base (accesibilidad por defecto de OTP: excluye lo desconocido) y costos (con silla, lo desconocido cuesta 600 s y lo no accesible 3600 s en vez de excluirse; igual que en T1). Rutas relativas a mobi_backend; los GTFS se refieren por su id en versions.json.",
   "nombre": "local",
   "osm": true,
   "dem": true,
@@ -10,6 +10,7 @@
   "build_config": "infra/otp/config/build-config.json",
   "otp_config": "infra/otp/config/otp-config.json",
   "router_config": {
-    "base": "infra/otp/config/router-config.json"
+    "base": "infra/otp/config/router-config.json",
+    "costos": "infra/otp/config/router-config.costos.json"
   }
 }

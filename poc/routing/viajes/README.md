@@ -58,7 +58,8 @@ py poc\routing\scripts\evaluar_viajes.py
 
 Levanta OTP local (perfil `local`, puerto 8091), consulta OTP sin y con silla y Google, y escribe
 `resultados/viajes.md` y `resultados/revision-viajes.csv` (la planilla del nivel 3). Con
-`--sin-google` corre solo OTP. Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
+`--sin-google` corre solo OTP. Con `--variante costos` usa el router-config que penaliza la
+accesibilidad desconocida y escribe `resultados/viajes-costos.md` (no toca la planilla). Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
 
 ## Resultado (2026-12-21, antes de la revision humana)
 
@@ -74,7 +75,17 @@ responde con p95 de 0,50 s (solo el motor).
    integrados. No sirve para decidir accesibilidad, pero si como respaldo de cobertura.
 3. **Con silla de ruedas OTP no cubre ningun viaje**, como anticipo T1: el filtro estricto excluye
    el Metro (sin `wheelchair_accessible`) y las alimentadoras (accesibilidad desconocida).
-4. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
+4. **Con la variante `costos` (lo desconocido se penaliza en vez de excluirse) OTP con silla cubre
+   12/26** ([detalle](../resultados/viajes-costos.md)): 5/6 locales, 3/4 de Metrocable, pero 1/7
+   de Metro A y 0/2 de caminata + Metro. Donde falla es por la misma ultima milla que sin silla,
+   agravada porque la caminata en silla evita pendientes mayores a 8,3 % y se alarga (2,5 a 4,8 km
+   hasta o desde la estacion). Prefiere alimentadora + Metroplus a caminar a la linea A. En 4 viajes
+   largos responde `WALKING_BETTER_THAN_TRANSIT` con caminatas de 12 a 16 km: los costos de 600 s
+   y 3600 s se copiaron de T1 y no estan calibrados.
+5. **La consulta con silla y costos es lenta:** p95 de 4,7 s y maximo 6,8 s solo en el motor (sin
+   silla, 0,6 s). Pasa la meta de 3 s del §3; hay que medirla de nuevo en AWS (grupo 3) y revisar si
+   bajan los costos o limitar la busqueda.
+6. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
    si se puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
 
 ## Clave de Google
