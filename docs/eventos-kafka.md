@@ -316,7 +316,7 @@ Consumidor con su propio grupo (`lake-sink`) sobre los tres topics de telemetria
 
 ### 5.8 Receptor: componente aparte y lenguaje
 
-**Decision: servicio aparte del monolito, en Python.** Evaluado el 18 de diciembre de 2026 con la prueba de carga de abajo.
+**Decision: servicio aparte del monolito, en Python.** Evaluado el 18 de diciembre de 2026 con una prueba de carga local y confirmado el 21 en la EC2 de ingesta (abajo).
 
 **Por que aparte del monolito.** El receptor no comparte tablas, casos de uso ni transacciones con los modulos: es un adaptador de entrada hacia `telemetry.raw`.
 
@@ -339,7 +339,7 @@ Un rol aparte del monolito (`BACKEND_ROLE=ingest`, como `api` y `worker`) aislar
 | Go | El mas eficiente en CPU y memoria | Nadie del equipo lo mantiene; un lenguaje mas sin necesidad medida |
 | Java/Kotlin | Cliente oficial de Kafka | JVM con mas memoria y arranque lento en una `t3.small`; no mejora a Go |
 
-**Prueba de carga** (`ingestion/scripts/carga_receptor.py`). Receptor de produccion (`mobi-ingestion`, un proceso de uvicorn) limitado a 2 CPU y 2 GB como una `t3.small`, Kafka del Compose (un broker, `acks=all`), cuerpos `mobi_json_v1` con `Idempotency-Key` unica y el generador en otro contenedor de la misma red. 20 s por caso tras 3 s de calentamiento, en un portatil con Docker Desktop.
+**Prueba de carga local** (`ingestion/scripts/carga_receptor.py`). Receptor de produccion (`mobi-ingestion`, un proceso de uvicorn) limitado a 2 CPU y 2 GB como una `t3.small`, Kafka del Compose (un broker, `acks=all`), cuerpos `mobi_json_v1` con `Idempotency-Key` unica y el generador en otro contenedor de la misma red. 20 s por caso tras 3 s de calentamiento, en un portatil con Docker Desktop.
 
 | Posiciones por solicitud | Conexiones | Solicitudes/s | Posiciones/s | p50 / p99 (ms) | CPU |
 |---|---|---|---|---|---|
@@ -358,7 +358,26 @@ Un rol aparte del monolito (`BACKEND_ROLE=ingest`, como `api` y `worker`) aislar
 - **Limite: un nucleo.** El CPU se queda en ~100 % aunque haya dos (un solo proceso de Python); pasado ese punto, mas conexiones solo suben la latencia. Con una conexion, la latencia la fija la confirmacion de Kafka (`linger_ms=5` y `acks=all`), no el lenguaje.
 - **Frente a la carga esperada** (6.1): el piloto (~4 posiciones/s) usa menos del 1 % de una instancia. El Valle de Aburra estimado (~600 posiciones/s) cabe con lotes de 25 (unas 24 solicitudes/s); solo si cada bus enviara cada posicion por separado se llegaria al limite de una instancia.
 - **Escala horizontal:** dos replicas de un nucleo dan casi el doble. Para producirlo, la `Idempotency-Key` y el limite por agencia (hoy en memoria, `memory_stores.py`) deben pasar a un almacen compartido (Redis o DynamoDB), en cualquier lenguaje.
-- **Cuidado al trasladarlo a AWS:** una `t3.small` sostiene sin creditos el 20 % de cada vCPU; por encima consume creditos (o paga extra en modo `unlimited`), y su procesador puede ser mas lento que el del portatil. La prueba no paso por el ALB ni por TLS.
+
+**Prueba en la EC2 de ingesta** (21 de diciembre de 2026; pasos en [infra/ingestion/README.md](../infra/ingestion/README.md)). `t3.small` real (2 vCPU Intel Xeon Platinum 8175M a 2,5 GHz, 2 GB), Kafka en su EC2 por la red privada. Un receptor aparte (`carga-receptor`, sin limite de CPU) escribe en el topic `carga.raw`, para no mezclarse con la telemetria; el generador corre en la misma instancia, junto al receptor, el normalizador, lake-sink y el replay de produccion.
+
+| Posiciones por solicitud | Conexiones | Solicitudes/s | Posiciones/s | p50 / p95 / p99 (ms) |
+|---|---|---|---|---|
+| 1 | 1 | 94 | 94 | 10 / 14 / 31 |
+| 1 | 10 | 529 | 529 | 19 / 22 / 24 |
+| 1 | 50 | 743 | 743 | 66 / 85 / 109 |
+| 25 | 1 | 83 | 2.075 | 11 / 16 / 35 |
+| 25 | 10 | 303 | 7.575 | 32 / 46 / 53 |
+| 25 | 50 | 273 | 6.834 | 162 / 331 / 707 |
+| 500 | 1 | 34 | 16.900 | 29 / 32 / 34 |
+| 500 | 10 | 34 | 17.025 | 292 / 315 / 346 |
+| 500 | 50 | 31 | 15.400 | 1.509 / 2.587 / 2.826 |
+
+- **Sin errores y sin perdida:** las 42.476 respuestas medidas fueron `202`; `carga.raw` termino con 49.054 mensajes (la diferencia, ~6.600, son los 3 s de calentamiento de cada caso, que escriben pero no se cuentan). Memoria del receptor: 84 MB.
+- **Como en local:** hasta 10 conexiones los numeros son parecidos o mejores que en el portatil (con lotes de 25, ~300 solicitudes/s y ~7.500 posiciones/s en ambos; con posiciones sueltas, 529 contra 440 solicitudes/s). Con 50 conexiones la latencia cola sube mas (p99 de 707 ms con lotes de 25) porque el generador y los demas contenedores comparten los dos vCPU con el receptor; con lotes de 500, el Xeon rinde ~17 % menos por nucleo que el portatil (16.900 contra 20.250 posiciones/s).
+- **Todo cayo en una particion** (`carga.raw:2`): la clave es el `source_id` y la prueba uso una sola fuente. Es lo esperado (orden por fuente) y es lo que la seccion 6.1 propone cambiar (`source_id:vehiculo`) si una agencia grande satura una particion del normalizador.
+- **CPU y creditos (CloudWatch, cada 5 min):** la instancia llego a un maximo de 57 % (promedio de los dos vCPU, con el generador incluido) y gasto ~3,2 creditos en los 5 minutos mas intensos, con el saldo entre 4,7 y 6,5. Una `t3.small` gana 24 creditos por hora (20 % de cada vCPU): la recepcion a pleno, un nucleo al 100 %, no es sostenible sin creditos; en modo `unlimited` (el de las `t3` por defecto) no se frena, pero se cobra el exceso. Sostenido dentro de la linea base, una instancia daria del orden del 40 % de lo medido (estimado: ~3.000 posiciones/s con lotes de 25), cinco veces la carga estimada del Valle de Aburra.
+- **No cubierto:** ALB, TLS e internet entre la agencia y el receptor; con el ALB, la latencia de red se suma a la de la tabla.
 
 **Si el receptor se vuelve cuello de botella**, en orden: (1) varias replicas detras del ALB (opcion C de 5.2), con idempotencia y limites compartidos; (2) varios procesos de uvicorn por instancia; (3) `confluent-kafka` en lugar de `kafka-python` (`publishers.py`); (4) reescribirlo en Go: ~300 lineas, mismo contrato. **Criterio de revision:** CPU del receptor sostenida sobre el 70 % o p99 sobre 500 ms con la carga real.
 
