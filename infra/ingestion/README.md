@@ -115,7 +115,7 @@ backend), entregarle la clave por un canal seguro, agregar su fuente al registro
 
 ### Prueba de carga del receptor en la EC2
 
-Mide el receptor en la `t3.small` real (resultados locales en `docs/eventos-kafka.md`, seccion 5.8).
+Mide el receptor en la `t3.small` real (resultados locales y en AWS en `docs/pruebas-ingesta.md`; decision en `docs/eventos-kafka.md`, seccion 5.8).
 Usa un receptor aparte (`carga-receptor`, puerto 8082) que escribe en el topic `carga.raw`, para
 no mezclar los mensajes de prueba con la telemetria: el normalizador y lake-sink no lo leen. El
 generador (`ingestion/scripts/carga_receptor.py`) va en la imagen.

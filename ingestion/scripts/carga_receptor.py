@@ -1,5 +1,5 @@
 """
-Prueba de carga del receptor HTTP (docs/eventos-kafka.md, seccion 5.8). Solo biblioteca estandar.
+Prueba de carga del receptor HTTP (resultados en docs/pruebas-ingesta.md). Solo biblioteca estandar.
 
 Lazo cerrado: abre `conexiones` conexiones keep-alive y cada una envia un POST con `posiciones`
 posiciones en mobi_json_v1 (con Idempotency-Key unica) y espera la respuesta antes del siguiente.
