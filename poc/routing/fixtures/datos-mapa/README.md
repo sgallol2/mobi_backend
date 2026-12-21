@@ -55,3 +55,22 @@ Hallazgos:
 
 La cobertura mide si una etiqueta existe, no si es correcta: la correccion de T9 y T10 necesita la
 muestra de campo o imagenes de calle, que sigue pendiente.
+
+## Muestra de campo de T7
+
+`analizar_datos_mapa.py` elige los tramos a medir (reglas en `diseno.json`, `t7.muestra_campo`):
+20 donde Copernicus y FABDEM quedan a lados distintos de 8,3 % (los de mayor diferencia primero),
+3 controles planos y 3 empinados donde coinciden; todos en calles de al menos 50 m de la zona
+piloto, separados al menos 250 m.
+
+| Archivo | Uso |
+|---|---|
+| `muestra-campo.html` | Mapa para abrir en el navegador o el celular (rojo: discrepan; verde y azul: controles). Cada tramo muestra su id y, al tocarlo, la calle y las dos pendientes |
+| `muestra-campo.geojson` | Los mismos tramos para QGIS o geojson.io |
+| `muestra-campo.csv` | Planilla: llenar `pendiente_medida_pct`, `desnivel_medido_m` y `notas` |
+
+Protocolo sugerido: en cada tramo, medir con un inclinometro (app del celular sobre una regla o
+tabla de 1 m apoyada en el anden) en el inicio, la mitad y el final, y anotar el promedio en
+`pendiente_medida_pct`. Si se puede, anotar tambien el desnivel entre los extremos (altimetro o
+contando escalones). Con la planilla llena se decide el DEM: gana el que tenga menor error en los
+tramos discrepantes, y los controles dicen si el metodo de medicion es confiable.

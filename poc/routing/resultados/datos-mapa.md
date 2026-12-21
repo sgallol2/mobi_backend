@@ -3,7 +3,7 @@
 Generado por `scripts/analizar_datos_mapa.py`; no editar a mano. Diseno, metricas y umbrales en
 [fixtures/datos-mapa](../fixtures/datos-mapa/README.md).
 
-- Corrida: 2026-12-18 20:47 UTC
+- Corrida: 2026-12-21 15:19 UTC
 - OSM: 2026-12-01 (`5ca7cb3bc712`); DEM fijado: `Copernicus_DSM_COG_10_N06_00_W076_00_DEM`; candidato: `fabdem-v1-2` (`1ded19406d21`)
 - Zona piloto: franja de 400 m alrededor de los recorridos de `alimentadoras-kml-2026.12.0` (16.5 km2)
 

@@ -139,7 +139,8 @@ class Lector(osmium.SimpleHandler):
         ids = [n.ref for n in w.nodes]
         if hw in self.calles_validas:
             self.calles.append((w.id, hw, coords, ids, {"sidewalk": any(k.k.startswith("sidewalk") for k in t),
-                                                        "puente": "bridge" in t or "tunnel" in t}))
+                                                        "puente": "bridge" in t or "tunnel" in t,
+                                                        "nombre": t.get("name", "")}))
         if t.get("footway") == "sidewalk":
             self.aceras.append((coords, {k: t[k] for k in ("width", "surface", "smoothness") if k in t}))
         if t.get("footway") == "crossing":
@@ -225,7 +226,7 @@ def t7(lector: Lector, dem: Dem, zona, d: dict) -> dict:
     por_umbral = defaultdict(float)
     total = 0.0
     tramos = []  # (largo, pendiente o None), en el mismo orden para todos los DEM
-    for _, _, coords, _, tags in lector.calles:
+    for wid, hw, coords, _, tags in lector.calles:
         if tags["puente"]:
             continue
         tramo = [coords[0]]
@@ -238,7 +239,9 @@ def t7(lector: Lector, dem: Dem, zona, d: dict) -> dict:
             if zona.contains(medio):
                 (lo0, la0), (lo1, la1) = a_grados.transform(*tramo[0]), a_grados.transform(*tramo[-1])
                 z0, z1 = dem.elevacion(lo0, la0), dem.elevacion(lo1, la1)
-                tramos.append((largo, None if z0 is None or z1 is None else abs(z1 - z0) / largo * 100))
+                tramos.append((largo, None if z0 is None or z1 is None else abs(z1 - z0) / largo * 100,
+                               {"way": wid, "highway": hw, "nombre": tags["nombre"],
+                                "inicio": (round(lo0, 6), round(la0, 6)), "fin": (round(lo1, 6), round(la1, 6))}))
                 if z0 is not None and z1 is not None:
                     pend = abs(z1 - z0) / largo * 100
                     total += largo
@@ -261,7 +264,7 @@ def comparar_dem(r7: dict, d: dict) -> dict:
     for nombre, r in list(r7.items())[1:]:
         cambio = total = 0.0
         difs = []
-        for (largo, a), (_, b) in zip(base["tramos"], r["tramos"]):
+        for (largo, a, _), (_, b, _) in zip(base["tramos"], r["tramos"]):
             if a is None or b is None:
                 continue
             total += largo
@@ -283,6 +286,90 @@ def comparar_dem(r7: dict, d: dict) -> dict:
                           "diferencia_mediana_pp": round(statistics.median(difs), 1) if difs else None,
                           "veredicto": veredicto}
     return salida
+
+
+def muestra_campo(r7s: dict, d: dict) -> list[dict]:
+    """Elige los tramos a medir en campo (t7.muestra_campo) y escribe muestra-campo.csv y .geojson.
+
+    Prioriza los tramos donde los dos DEM quedan a lados distintos de 8,3 %, con la mayor
+    diferencia, separados entre si; agrega controles donde los dos coinciden (planos y empinados)."""
+    cfg = d["t7"]["muestra_campo"]
+    u = d["t7"]["criterio"]["umbral_clasificacion_pct"]
+    (n_a, ra), (n_b, rb) = list(r7s.items())[:2]
+    a_metros = Transformer.from_crs("EPSG:4326", d["crs_metrico"], always_xy=True).transform
+    candidatos = []
+    for (largo, a, meta), (_, b, _) in zip(ra["tramos"], rb["tramos"]):
+        if a is None or b is None or largo < cfg["largo_min_m"] or meta["highway"] not in cfg["highway"]:
+            continue
+        medio = a_metros((meta["inicio"][0] + meta["fin"][0]) / 2, (meta["inicio"][1] + meta["fin"][1]) / 2)
+        candidatos.append({"a": a, "b": b, "largo": largo, "meta": meta, "xy": medio})
+
+    elegidos: list[dict] = []
+
+    def tomar(grupo: str, filtro, orden, n: int) -> None:
+        for c in sorted(filter(filtro, candidatos), key=orden):
+            if sum(e["grupo"] == grupo for e in elegidos) >= n:
+                return
+            if all(math.dist(c["xy"], e["xy"]) >= cfg["separacion_min_m"] for e in elegidos):
+                elegidos.append({**c, "grupo": grupo})
+
+    tomar("discrepa", lambda c: (c["a"] > u) != (c["b"] > u), lambda c: -abs(c["a"] - c["b"]), cfg["n_discrepantes"])
+    tomar("control plano", lambda c: c["a"] < cfg["plano_max_pct"] and c["b"] < cfg["plano_max_pct"], lambda c: -c["largo"], cfg["n_control_plano"])
+    tomar("control empinado", lambda c: c["a"] > cfg["empinado_min_pct"] and c["b"] > cfg["empinado_min_pct"] and abs(c["a"] - c["b"]) < 2,
+          lambda c: -c["largo"], cfg["n_control_empinado"])
+
+    filas = []
+    for i, e in enumerate(elegidos, 1):
+        m = e["meta"]
+        filas.append({"id": f"P{i:02d}", "grupo": e["grupo"], "calle": m["nombre"] or "(sin nombre)", "highway": m["highway"],
+                      "way_osm": m["way"], "largo_m": round(e["largo"]),
+                      "lat_inicio": m["inicio"][1], "lon_inicio": m["inicio"][0], "lat_fin": m["fin"][1], "lon_fin": m["fin"][0],
+                      f"pendiente_{n_a.split()[0]}_pct": round(e["a"], 1), f"pendiente_{n_b.split()[0]}_pct": round(e["b"], 1),
+                      "pendiente_medida_pct": "", "desnivel_medido_m": "", "notas": ""})
+    carpeta = DISENO.parent
+    with (carpeta / "muestra-campo.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(filas[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(filas)
+    colores = {"discrepa": "#d62728", "control plano": "#2ca02c", "control empinado": "#1f77b4"}
+    geo = {"type": "FeatureCollection", "features": [
+        {"type": "Feature",
+         "properties": {**{k: v for k, v in f.items() if not k.startswith(("lat_", "lon_")) and v != ""},
+                        "stroke": colores[f["grupo"]], "stroke-width": 6},
+         "geometry": {"type": "LineString", "coordinates": [[f["lon_inicio"], f["lat_inicio"]], [f["lon_fin"], f["lat_fin"]]]}}
+        for f in filas]}
+    (carpeta / "muestra-campo.geojson").write_text(json.dumps(geo, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    (carpeta / "muestra-campo.html").write_text(MAPA_HTML.replace("__GEOJSON__", json.dumps(geo, ensure_ascii=False)),
+                                               encoding="utf-8", newline="\n")
+    return filas
+
+
+MAPA_HTML = """<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Muestra de campo T7</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>html,body,#m{height:100%;margin:0;font-family:sans-serif}
+.l{position:absolute;z-index:1000;top:10px;right:10px;background:#fff;padding:8px 10px;border-radius:6px;box-shadow:0 1px 4px #0004;font-size:13px}
+.l i{display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:middle}</style></head>
+<body><div id="m"></div><div class="l"><b>Muestra de campo T7</b><br>
+<i style="background:#d62728"></i>Los DEM discrepan en 8,3 %<br>
+<i style="background:#2ca02c"></i>Control plano<br><i style="background:#1f77b4"></i>Control empinado</div>
+<script>
+const g = __GEOJSON__;
+const m = L.map("m");
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "&copy; OpenStreetMap"}).addTo(m);
+const capa = L.geoJSON(g, {
+  style: f => ({color: f.properties.stroke, weight: 7}),
+  onEachFeature: (f, l) => {
+    const p = f.properties, cop = p["pendiente_copernicus_pct"], fab = p["pendiente_fabdem-v1-2_pct"];
+    l.bindTooltip(p.id, {permanent: true, direction: "center", className: ""});
+    l.bindPopup(`<b>${p.id}</b> (${p.grupo})<br>${p.calle}, ${p.largo_m} m<br>Copernicus: ${cop} %<br>FABDEM: ${fab} %<br>` +
+      `<a href="https://www.openstreetmap.org/way/${p.way_osm}" target="_blank">way ${p.way_osm}</a>`);
+  }}).addTo(m);
+m.fitBounds(capa.getBounds(), {padding: [30, 30]});
+</script></body></html>
+"""
 
 
 # ---------------------------------------------------------------- T9 y T10
@@ -464,6 +551,8 @@ def main() -> None:
     print("T7...")
     r7s = {nombre: t7(lector, Dem(ruta), zona, d) for nombre, ruta in dems}
     comp = comparar_dem(r7s, d)
+    muestra = muestra_campo(r7s, d)
+    print(f"Muestra de campo: {len(muestra)} tramos en fixtures/datos-mapa/muestra-campo.*")
     r7 = next(iter(r7s.values()))
     print("T9 y T10...")
     en_zona = zona.contains

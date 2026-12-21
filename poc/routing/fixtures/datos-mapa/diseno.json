@@ -3,7 +3,7 @@
 
   "zona_piloto": {
     "_regla": "Franja alrededor de los recorridos (shapes.txt) de las alimentadoras: la zona donde el piloto planifica caminatas de acceso y egreso. Como contexto se reportan tambien las cifras del extracto completo (Valle de Aburra).",
-    "gtfs": "alimentadoras-kml-2026.12.0",
+    "gtfs": "alimentadoras-2026.12.1",
     "franja_m": 400
   },
 
@@ -35,6 +35,17 @@
         "cambio_clase_min": 0.05,
         "_regla": "El candidato reemplaza al DEM fijado si mejora en al menos 1 pp la mediana del error frente a OSM O la pendiente mediana en las vias planas, sin bajar mas de 5 puntos el acuerdo de clasificacion en 8,3 %. Si entre los dos DEM menos de 5 % de la longitud de calles de la zona cambia de lado de 8,3 %, la eleccion del DEM no cambia las rutas: se queda el fijado (Copernicus, sin restriccion de uso comercial)."
       }
+    },
+    "muestra_campo": {
+      "_que": "Tramos a medir en campo para decidir entre Copernicus y FABDEM: donde quedan a lados distintos de 8,3 % (los de mayor diferencia primero) y controles donde coinciden. Se mide la pendiente media del tramo, de extremo a extremo, comparable con la del DEM.",
+      "highway": ["tertiary", "unclassified", "residential", "living_street", "secondary"],
+      "largo_min_m": 50,
+      "separacion_min_m": 250,
+      "n_discrepantes": 20,
+      "n_control_plano": 3,
+      "plano_max_pct": 3,
+      "n_control_empinado": 3,
+      "empinado_min_pct": 12
     },
     "observado": "Distribucion de la pendiente de las calles de la zona piloto en el DEM (tramos entre nodos de al menos 30 m): fraccion de longitud por encima de 5 %, 8,3 % y 25 %. Sin umbral: sirve para dimensionar el post-proceso de la pendiente personal."
   },
