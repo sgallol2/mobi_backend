@@ -1,0 +1,27 @@
+query ViajesPlan($origen: PlanLocationInput!, $destino: PlanLocationInput!, $salida: OffsetDateTime!,
+                $preferencias: PlanPreferencesInput, $itinerarios: Int!) {
+  planConnection(
+    origin: { location: $origen }
+    destination: { location: $destino }
+    dateTime: { earliestDeparture: $salida }
+    first: $itinerarios
+    preferences: $preferencias
+  ) {
+    routingErrors { code description }
+    edges {
+      node {
+        start
+        end
+        legs {
+          mode
+          distance
+          duration
+          transitLeg
+          from { name }
+          to { name }
+          route { gtfsId shortName longName agency { name } }
+        }
+      }
+    }
+  }
+}

@@ -9,8 +9,8 @@
 - **Destinos:** lugares con nombre del OSM fijado (`OSM way/node`), paraderos con muchos descensos
   o estaciones del GTFS del Metro (Metrocables).
 - **Horas:** las de mas abordajes (06:30-07:30 y 17:30), el valle (12:30) y la noche (20:30),
-  cuando el servicio se reduce. Dia laboral: el miercoles siguiente a la corrida, igual para OTP y
-  Google (Google no planifica en el pasado).
+  cuando el servicio se reduce. Dia laboral: el miercoles 2027-01-13, igual para OTP y Google
+  (Google no planifica en el pasado; se evita la temporada navidena). Se cambia con `--fecha`.
 
 | Categoria | Viajes | Que prueba |
 |---|---|---|
@@ -50,8 +50,35 @@ mas caro, y el informe dice en que nivel se juzgo cada viaje:
 incorrecto / 26, por categoria. Se reporta tambien la cobertura de OTP con silla de ruedas y el p95
 del tiempo de respuesta de OTP.
 
+## Como correrlo
+
+```cmd
+py poc\routing\scripts\evaluar_viajes.py
+```
+
+Levanta OTP local (perfil `local`, puerto 8091), consulta OTP sin y con silla y Google, y escribe
+`resultados/viajes.md` y `resultados/revision-viajes.csv` (la planilla del nivel 3). Con
+`--sin-google` corre solo OTP. Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
+
+## Resultado (2026-12-21, antes de la revision humana)
+
+[Detalle](../resultados/viajes.md). Cobertura (nivel 1): **OTP 15/26, OTP con silla 0/26, Google
+26/26**; consenso entre motores en 6/26 (los 4 de Metrocable, uno local y uno fuera de GTFS). OTP
+responde con p95 de 0,50 s (solo el motor).
+
+1. **A OTP le faltan los buses urbanos.** Donde falla, camina mas de 1,5 km para llegar al destino
+   o desde el Metro: Google resuelve esos tramos con buses que no estan en nuestros GTFS
+   (integrados del Metro y urbanos). El hueco no
+   es la red troncal, que OTP resuelve bien (Metrocable 4/4 con consenso).
+2. **Google ya tiene las alimentadoras** y Metroplus, ademas de los
+   integrados. No sirve para decidir accesibilidad, pero si como respaldo de cobertura.
+3. **Con silla de ruedas OTP no cubre ningun viaje**, como anticipo T1: el filtro estricto excluye
+   el Metro (sin `wheelchair_accessible`) y las alimentadoras (accesibilidad desconocida).
+4. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
+   si se puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
+
 ## Clave de Google
 
-El script lee la clave de la variable de entorno `GOOGLE_ROUTES_API_KEY`; nunca se escribe en el
+El script lee la clave de la variable de entorno `GOOGLE_ROUTES_API_KEY` o de `mobi_backend/.env` (ignorado por git); nunca se escribe en el
 repositorio. Por la politica de Google no se guardan respuestas de Routes API: solo la solicitud y
 la evaluacion propia (cubre o no, lineas vistas, duracion aproximada).
