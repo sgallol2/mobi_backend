@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Consumer, EachBatchPayload } from 'kafkajs';
-import { parseAppRole, runsBackground } from '../../../../../config/app-role';
+import { parseAppRole, runsBackground } from '../../../../../config/app-role.config';
 import { createKafkaClient } from '../../../../../shared/infrastructure/adapters/kafka/kafka-client.factory';
 import { ProtoContracts } from '../../../../../shared/infrastructure/adapters/protobuf/proto-contracts';
 import { ProcessVehiclePositionsUseCase } from '../../../application/use-cases/process-vehicle-positions.use-case';

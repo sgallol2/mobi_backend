@@ -1,13 +1,15 @@
+// ── External imports ────────────────────────────────────────────────────
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JWTVerifyGetKey, jwtVerify } from 'jose';
-import { cognitoIssuer } from '../../../../../config/env.validation';
+
+// ── Internal imports ────────────────────────────────────────────────────
 import { InvalidTokenError, TokenVerifier, VerifiedToken } from '../../../application/ports/token-verifier.port';
-import { JWKS_PROVIDER } from './jwks.provider';
+import { cognitoIssuer, JWKS_PROVIDER } from './jwks.provider';
 
 /**
- * Adaptador de Cognito. Valida el ACCESS token: firma (JWKS del user pool), issuer,
- * expiracion, token_use=access y client_id. El ID token se rechaza.
+ * Cognito adapter. Validates the ACCESS token: signature (user pool JWKS), issuer,
+ * expiration, token_use=access and client_id. The ID token is rejected.
  */
 @Injectable()
 export class CognitoTokenVerifier implements TokenVerifier {
@@ -31,9 +33,11 @@ export class CognitoTokenVerifier implements TokenVerifier {
         issuer: this.issuer,
         algorithms: ['RS256'],
       });
+
       if (payload.token_use !== 'access') throw new Error('token_use must be access');
       if (payload.client_id !== this.clientId) throw new Error('unexpected client_id');
       if (typeof payload.sub !== 'string' || payload.sub.length === 0) throw new Error('missing sub');
+
       return { sub: payload.sub };
     } catch (err) {
       throw new InvalidTokenError((err as Error).message);

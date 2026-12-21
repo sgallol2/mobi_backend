@@ -1,5 +1,7 @@
-import { parseAppRole } from './app-role';
+// ── Internal imports ────────────────────────────────────────────────────
+import { parseAppRole } from './app-role.config';
 
+/** Variables the app cannot start without. */
 const REQUIRED = [
   'DATABASE_URL',
   'COGNITO_REGION',
@@ -7,39 +9,44 @@ const REQUIRED = [
   'COGNITO_APP_CLIENT_ID',
 ] as const;
 
-/** Versiones vigentes de los textos legales (opcionales, 1 por defecto). */
+/** Current versions of the legal texts (optional, 1 by default). */
 const POLICY_VERSIONS = [
   'ACCESSIBILITY_POLICY_VERSION',
   'TERMS_OF_SERVICE_VERSION',
   'PERSONAL_DATA_POLICY_VERSION',
 ] as const;
 
-/** Parametros opcionales de Monitoreo: si vienen, deben ser numeros positivos. */
+/** Optional Monitoring parameters: when present, they must be positive numbers. */
 const POSITIVE_NUMBERS = ['MONITORING_SHAPE_TOLERANCE_M', 'MONITORING_FRESH_S', 'MONITORING_STALE_S'] as const;
 
 export function validateEnv(config: Record<string, unknown>): Record<string, unknown> {
-  const missing = REQUIRED.filter((k) => !config[k] || String(config[k]).trim() === '');
+  const missing = REQUIRED.filter((key): boolean => !config[key] || String(config[key]).trim() === '');
+
   if (missing.length > 0) {
     throw new Error(`Faltan variables de entorno: ${missing.join(', ')}`);
   }
+
   for (const key of POLICY_VERSIONS) {
     const version = config[key];
+
     if (version !== undefined && !/^[1-9][0-9]*$/.test(String(version))) {
       throw new Error(`${key} debe ser un entero positivo`);
     }
   }
-  parseAppRole(config.APP_ROLE); // lanza si el valor no es all, api o worker
+
+  // Throws if the value is not all, api or worker
+  parseAppRole(config.APP_ROLE);
+
   for (const key of POSITIVE_NUMBERS) {
     const value = config[key];
     if (value === undefined) continue;
-    const n = Number(value);
-    if (String(value).trim() === '' || !Number.isFinite(n) || n <= 0) {
+
+    const parsed = Number(value);
+
+    if (String(value).trim() === '' || !Number.isFinite(parsed) || parsed <= 0) {
       throw new Error(`${key} debe ser un numero positivo`);
     }
   }
-  return config;
-}
 
-export function cognitoIssuer(region: string, userPoolId: string): string {
-  return `https://cognito-idp.${region}.amazonaws.com/${userPoolId}`;
+  return config;
 }

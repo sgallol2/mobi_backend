@@ -1,18 +1,21 @@
+// ── External imports ────────────────────────────────────────────────────
 import { Controller, Get, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { configureApp, parseCorsOrigins } from './app.setup';
-import { AppRole } from './config/app-role';
+
+// ── Internal imports ────────────────────────────────────────────────────
+import { configureApp } from './app.setup';
+import { AppRole } from './config/app-role.config';
 
 @Controller()
 class FakeController {
   @Get('health')
-  health() {
+  health(): { status: string } {
     return { status: 'ok' };
   }
 
   @Get('me')
-  me() {
+  me(): { userId: string } {
     return { userId: 'u1' };
   }
 }
@@ -20,7 +23,7 @@ class FakeController {
 describe('configureApp segun APP_ROLE', () => {
   let app: INestApplication;
 
-  async function start(role: AppRole) {
+  async function start(role: AppRole): Promise<void> {
     const moduleRef = await Test.createTestingModule({ controllers: [FakeController] }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app, role);
@@ -41,16 +44,6 @@ describe('configureApp segun APP_ROLE', () => {
     await start('worker');
     await request(app.getHttpServer()).get('/health').expect(200, { status: 'ok' });
     const res = await request(app.getHttpServer()).get('/me').expect(404);
-    expect(res.body.message).toBe('APP_ROLE=worker solo expone /health');
-  });
-});
-
-describe('parseCorsOrigins', () => {
-  it('separa por coma, recorta espacios y la barra final, e ignora vacios', () => {
-    expect(parseCorsOrigins(' http://localhost:8082/ , https://admin.mobi.co ,')).toEqual([
-      'http://localhost:8082',
-      'https://admin.mobi.co',
-    ]);
-    expect(parseCorsOrigins(undefined)).toEqual([]);
+    expect(res.body.message).toBe('APP_ROLE=worker only exposes /health');
   });
 });

@@ -77,7 +77,7 @@ users ──ProvisionUserUseCase──▶ auth ──guards/decoradores──▶
 ## Roles del proceso (APP_ROLE)
 
 Decision (dic. 2026): una sola imagen del backend corre en tres roles, elegidos con `APP_ROLE`
-(`src/config/app-role.ts`).
+(`src/config/app-role.config.ts`).
 
 | Rol | HTTP | Consumidores Kafka y tareas programadas | Uso |
 |---|---|---|---|
