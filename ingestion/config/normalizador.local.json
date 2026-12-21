@@ -1,5 +1,5 @@
 {
-  "gtfs_uri": "../data/gtfs/alimentadoras-kml-2026.12.0/gtfs.zip",
+  "gtfs_uri": "../data/gtfs/alimentadoras-2026.12.1/gtfs.zip",
   "fuentes_uri": "fuentes.local.json",
   "kafka": {
     "topic_entrada": "telemetry.raw",

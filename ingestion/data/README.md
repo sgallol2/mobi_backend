@@ -10,7 +10,8 @@ carpeta. Ningun componente lee archivos de fuera del repositorio.
 | `raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv` | Pings: un evento de puerta con posicion por fila (246.048 filas, 16-27 mar 2026) | Fuente de telemetria | Secretaria de Movilidad (`;`, latin-1, coma decimal) |
 | `raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv` | Despachos: una vuelta de un bus por fila (`idvehiculo`, hora de salida) | Fuente de telemetria | Secretaria de Movilidad |
 | `raw/flota/placas_accesibles.csv` | 44 placas de buses accesibles | CURATED | Lista usada en la fase 1 del proyecto; por confirmar con el operador |
-| `gtfs/alimentadoras-kml-2026.12.0/` | GTFS estatico de las rutas 041, 022, 023, 024 y 042 (`*.txt`, `gtfs.zip`, `provenance.json`, `reporte.json`) | Derivado | `tools/gtfs_alimentadoras` a partir de los KML + supuestos `ASSUMED` |
+| `gtfs/alimentadoras-2026.12.1/` | GTFS estatico de las rutas 041, 022, 023, 024 y 042 (`*.txt`, `gtfs.zip`, `provenance.json`, `reporte.json`) | Derivado | `tools/gtfs_alimentadoras`: trazados y paraderos de los KML (OFFICIAL), operacion de la calibracion (OBSERVED) y el resto de supuestos `ASSUMED` |
+| `calibracion/telemetria-secretaria-2026-03.json` | Horario, frecuencias por franja y vuelta observados por `ID_GFLOTA` (dias laborales del 16 al 27 de marzo de 2026) | Derivado | `tools/gtfs_alimentadoras/calibrar_con_telemetria.py` a partir de los CSV de la Secretaria |
 | `gtfs/metro-2025-ext-2026.12.0/` | GTFS del Metro con calendario extendido a 2027 (`provenance.json`, `reporte.json`; el `gtfs.zip` no se versiona por licencia) | Derivado | `tools/gtfs_metro` a partir de `raw/gtfs/metro-medellin-2025-*.zip` + supuestos `ASSUMED` |
 
 Generado localmente y no versionado (`.gitignore`):

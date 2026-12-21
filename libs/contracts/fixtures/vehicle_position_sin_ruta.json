@@ -12,7 +12,7 @@
       "replay_run_id": "fixture",
       "ingest_ts": "2026-12-09T12:05:30Z",
       "original_event_ts": "2026-03-19T13:01:00Z",
-      "gtfs_version": "alimentadoras-kml-2026.12.0",
+      "gtfs_version": "alimentadoras-2026.12.1",
       "source_record_ref": "8909119066ZZZ99919032026080000#1",
       "source_trip_ref": "8909119066ZZZ99919032026080000",
       "source_route_code": "51-52 CV-O",

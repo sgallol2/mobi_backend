@@ -7,15 +7,17 @@ solo feed.
 
 ## Principio
 
-**El GTFS estatico solo usa fuentes oficiales**, que deben existir para cualquier ruta que se
-integre (aqui, `ingestion/data/raw/red/RUTA_<ruta>.kml`). Lo que la fuente no trae (horarios,
-calendario, rotulos) se toma de los `supuestos` de la configuracion y queda registrado como
-`ASSUMED` en la proveniencia, para reemplazarlo cuando exista una fuente oficial.
+**Trazados y paraderos solo de fuentes oficiales**, que deben existir para cualquier ruta que se
+integre (aqui, `ingestion/data/raw/red/RUTA_<ruta>.kml`).
 
-**La telemetria no alimenta el GTFS.** No esta garantizada para todas las rutas. Se usa en tiempo
-real (GTFS-RT): Monitoreo compara cada posicion con el trazado oficial y marca las desviaciones.
-La reconstruccion de recorridos con telemetria (`diagnosticos/`) queda como herramienta de
-diagnostico para reportar a Gestion de la Red diferencias persistentes con el dato oficial.
+**La operacion (horario, frecuencias y duracion de la vuelta) sale de la telemetria cuando la
+hay** (`calibrar_con_telemetria.py`, `data_class` OBSERVED, `method` CALIBRATED_FROM_AVL). La
+telemetria no esta garantizada para todas las rutas: una ruta sin ella conserva los `supuestos` de
+la configuracion (ASSUMED). Lo demas que la fuente oficial no trae (calendario, rotulos) tambien
+queda como ASSUMED en la proveniencia, para reemplazarlo cuando exista una fuente oficial.
+
+La telemetria nunca cambia trazados ni paraderos: las diferencias con el dato oficial (variantes,
+paraderos de hecho) se reportan con los diagnosticos (`diagnosticos/`) a Gestion de la Red.
 
 ## Constructor (fuentes oficiales)
 
@@ -24,8 +26,9 @@ la raiz del backend:
 
 ```cmd
 docker build -t mobi-gtfs-tools ingestion\tools\gtfs_alimentadoras
+docker run --rm -v "%cd%\ingestion:/ingestion" mobi-gtfs-tools python calibrar_con_telemetria.py config/calibracion.json
 docker run --rm -v "%cd%\ingestion:/ingestion" mobi-gtfs-tools python construir_gtfs.py config/feed.json
-docker run --rm -v "%cd%\ingestion:/ingestion" mobi-gtfs-tools python validar_gtfs.py ../../data/gtfs/alimentadoras-kml-2026.12.0/gtfs.zip
+docker run --rm -v "%cd%\ingestion:/ingestion" mobi-gtfs-tools python validar_gtfs.py ../../data/gtfs/alimentadoras-2026.12.1/gtfs.zip
 ```
 
 Con un entorno local, desde esta carpeta:
@@ -33,8 +36,9 @@ Con un entorno local, desde esta carpeta:
 ```cmd
 py -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python calibrar_con_telemetria.py config\calibracion.json
 .venv\Scripts\python construir_gtfs.py config\feed.json
-.venv\Scripts\python validar_gtfs.py ..\..\data\gtfs\alimentadoras-kml-2026.12.0\gtfs.zip
+.venv\Scripts\python validar_gtfs.py ..\..\data\gtfs\alimentadoras-2026.12.1\gtfs.zip
 ```
 
 El zip es determinista: con las mismas entradas da el mismo SHA-256, que esta registrado en
@@ -45,7 +49,8 @@ el feed, subir la version en `config/feed.json` y actualizar esa entrada.
 
 | Archivo | Contenido |
 |---|---|
-| `config/feed.json` | Version y fechas del feed, agencia, nombres de los campos del KML (`campos_paradero`), lista de rutas y supuestos comunes (calendario, frecuencias, velocidad, tiempo detenido, `agency_url`) |
+| `config/feed.json` | Version y fechas del feed, agencia, nombres de los campos del KML (`campos_paradero`), archivo de calibracion, lista de rutas y supuestos comunes (calendario, frecuencias, velocidad, tiempo detenido, `agency_url`) |
+| `config/calibracion.json` | Reglas de la calibracion con telemetria: fuente, tipo de dia, dias minimos, franjas, despachos aptos y redondeos |
 | `config/rutas/<ruta>.json` | Una por ruta, todas con el mismo formato: KML, `route_short_name`, `id_gflota`, si es circular y supuestos propios (`route_long_name`, `trip_headsign`). Un supuesto de la ruta reemplaza al comun del mismo nombre |
 
 Para agregar una ruta: dejar su KML en `ingestion/data/raw/red/RUTA_<ruta>.kml`, copiar una de
@@ -74,18 +79,18 @@ agregarla a `rutas` en `config/feed.json`.
 | `stops.txt` | 238 paradas; 25 sin id (`KML-<nombre>`) | KML | OFFICIAL |
 | `shapes.txt` | Trazado de cada KML, rotado para empezar en la parada 1 | KML | OFFICIAL |
 | `trips.txt` | Un viaje modelo por ruta (`<route_id>_CIRCULAR`) | config | ASSUMED (headsign) |
-| `stop_times.txt` | Tiempos por distancia a 15 km/h + 20 s por parada | config | ASSUMED |
-| `frequencies.txt` | Cada 600 s de 05:00 a 23:00 | config | ASSUMED |
-| `calendar.txt` | `DIARIO`, todos los dias, 2026-01-01 a 2027-12-31 | config | ASSUMED |
-| `feed_info.txt` | Version `alimentadoras-kml-2026.12.0` | config | — |
+| `stop_times.txt` | Vuelta observada repartida por distancia sobre el trazado (sin telemetria: 15 km/h + 20 s por parada) | telemetria (config) | OBSERVED (ASSUMED) |
+| `frequencies.txt` | Horario de servicio e intervalo por franja observados (sin telemetria: cada 600 s de 05:00 a 23:00) | telemetria (config) | OBSERVED (ASSUMED) |
+| `calendar.txt` | `DIARIO`, todos los dias, 2026-01-01 a 2027-12-31; fines de semana y festivos con la operacion laboral | config | ASSUMED |
+| `feed_info.txt` | Version `alimentadoras-2026.12.1` | config | — |
 
-| Ruta | `ID_GFLOTA` | `route_id` | Nombre (despachos) | Paraderos (propios / compartidos / sin id) | Trazado | Vuelta supuesta |
+| Ruta | `ID_GFLOTA` | `route_id` | Nombre (despachos) | Paraderos (propios / compartidos / sin id) | Trazado | Vuelta observada (antes supuesta) |
 |---|---|---|---|---|---|---|
-| 041 | 121275 | 90210 | Aranjuez Guadalupe | 39 (33 / 0 / 6) | 13.6 km | 67 min |
-| 022 | 111225 | 90203 | Santa Cruz - Terminal | 69 (50 / 13 / 6) | 16.6 km | 90 min |
-| 023 | 111235 | 90205 | Popular N° 1 | 82 (74 / 2 / 6) | 18.0 km | 99 min |
-| 024 | 111255 | 90207 | Playón de los Comuneros - Oriental | 79 (58 / 13 / 8) | 18.4 km | 100 min |
-| 042 | 111285 | 90211 | Aranjuez Intermedia | 70 (53 / 6 / 11) | 18.7 km | 98 min |
+| 041 | 121275 | 90210 | Aranjuez Guadalupe | 39 (33 / 0 / 6) | 13.6 km | 77 min (67) |
+| 022 | 111225 | 90203 | Santa Cruz - Terminal | 69 (50 / 13 / 6) | 16.6 km | 97 min (90) |
+| 023 | 111235 | 90205 | Popular N° 1 | 82 (74 / 2 / 6) | 18.0 km | 104 min (99) |
+| 024 | 111255 | 90207 | Playón de los Comuneros - Oriental | 79 (58 / 13 / 8) | 18.4 km | 89 min (100) |
+| 042 | 111285 | 90211 | Aranjuez Intermedia | 70 (53 / 6 / 11) | 18.7 km | 112 min (98) |
 
 `wheelchair_boarding` y `wheelchair_accessible` quedan en `0` (sin informacion): el KML no
 describe la accesibilidad de paraderos ni flota. La accesibilidad de cada bus se informara en
@@ -96,8 +101,8 @@ tiempo real (`VehicleDescriptor.wheelchair_accessible`).
 | Archivo | Contenido |
 |---|---|
 | `*.txt`, `gtfs.zip` | El feed (el modulo network lee los `.txt`; la ingesta y OTP, el zip) |
-| `provenance.json` | Registros `data_provenance` por ruta (uno OFFICIAL del KML, uno ASSUMED de la config), a que entidades aplican, checksum del zip y los supuestos con su motivo |
-| `reporte.json` | Por ruta: paraderos por tipo, compartidos con su ruta duena, ids generados, distancia paradero-trazado (max 8.7 m), duracion supuesta de la vuelta y advertencias |
+| `provenance.json` | Registros `data_provenance` por ruta (uno OFFICIAL del KML, uno ASSUMED de la config y, si esta calibrada, uno OBSERVED de la telemetria), a que entidades aplican, checksum del zip y de la calibracion, y los supuestos con su motivo |
+| `reporte.json` | Por ruta: paraderos por tipo, compartidos con su ruta duena, ids generados, distancia paradero-trazado (max 8.7 m), origen de la operacion (OBSERVED o ASSUMED), duracion de la vuelta, frecuencias y advertencias |
 
 ### Validacion
 
@@ -108,6 +113,40 @@ frecuencias sin traslapes y fechas. Resultado actual: **PASSED (0 errores, 0 avi
 El validador oficial (Docker `ghcr.io/mobilitydata/gtfs-validator`) da 0 errores y 3 avisos
 menores: sin correo de contacto en `feed_info`, un `stop_name` en mayusculas del KML y 25
 paraderos sin id con nombre igual a la descripcion.
+
+## Calibracion con telemetria
+
+`calibrar_con_telemetria.py` lee los pings (PASAJEROS) y los despachos (RECORRIDOS) de la
+Secretaria y escribe `ingestion/data/calibracion/telemetria-secretaria-2026-03.json` (versionado:
+el GTFS depende de el y su SHA-256 queda en `provenance.json`). Reglas en `config/calibracion.json`:
+
+- **Ruta del despacho:** su `CODIGO_ID` en RECORRIDOS (= `ID_GFLOTA` del KML). Si falta, se
+  infiere de `RUTAOT` solo cuando corresponde a un unico `CODIGO_ID` (482 despachos); los 221 de
+  la 024 sin cruce se descartan porque `024` agrupa tres variantes. Asi las variantes sin KML
+  (`041 D`, `024 PLAYÓN`, `024 BARRIAL`) no calibran rutas que no siguen; igual se calibran y
+  quedan en el archivo como informacion.
+- **Solo dias laborales** (9 en el periodo, frente a 1 sabado y 2 domingos o festivos). El GTFS
+  sigue con un calendario diario: fines de semana y festivos usan la operacion laboral (ASSUMED).
+- **Horario:** mediana diaria del primer y del ultimo despacho. **Frecuencias:** por franja
+  (madrugada, 6-9, 9-16, 16-19, noche), duracion de la franja / mediana diaria de despachos.
+- **Vuelta:** mediana de los despachos aptos (al menos 10 pings, 30 a 180 min) entre el primer y
+  el ultimo evento de puerta, repartida por distancia sobre el trazado del KML. La velocidad
+  medida con los pings (8-9 km/h) queda solo como referencia: la linea recta entre eventos de
+  puerta subestima la distancia en ~15 %.
+- **Un solo viaje modelo por ruta:** la ingesta asigna el `trip_id` solo cuando la ruta tiene un
+  unico viaje, y la vuelta no varia por franja en un viaje con `frequencies.txt`. La vuelta por
+  franja queda en el archivo de calibracion (`franjas`).
+
+| Ruta | Servicio observado | Intervalo por franja (min) | Antes (supuesto) |
+|---|---|---|---|
+| 041 (`041 I`) | 03:55-21:20 | 8 / 5 / 6 / 6 / 16 | 05:00-23:00 cada 10 |
+| 022 | 03:45-20:45 | 8 / 8 / 10 / 11 / 18 | 05:00-23:00 cada 10 |
+| 023 | 04:20-21:05 | 6 / 5 / 7 / 8 / 18 | 05:00-23:00 cada 10 |
+| 024 (`024 PLAYÓN ORIENTAL`) | 04:00-20:50 | 15 / 15 / 18 / 22 / 22 | 05:00-23:00 cada 10 |
+| 042 | 04:30-20:50 | 9 / 9 / 12 / 12 / 28 | 05:00-23:00 cada 10 |
+
+Limitaciones: 12 dias de marzo de 2026 de un solo operador; el fin de semana no esta calibrado; la
+041 alterna de variante por dia, asi que su horario sale solo de los dias en que opero `041 I`.
 
 ## Implicaciones para el tiempo real
 
@@ -123,7 +162,7 @@ paraderos sin id con nombre igual a la descripcion.
   coincide con el 57 % y `041 D` con el 50 %. Monitoreo deberia marcar como fuera del trazado
   cerca de la mitad de cada vuelta. Es el caso que el GTFS-RT debe hacer visible.
 
-## Diagnostico con telemetria (opcional, no alimenta el GTFS)
+## Diagnostico de recorridos con telemetria (opcional, no alimenta el GTFS)
 
 Lee los CSV de `ingestion/data/raw/secretaria/` y descarga la red vial de OSM a `ingestion/data/cache/osm/`.
 Por ahora solo cubren la 041 (sentidos `041 I` y `041 D`). Las salidas quedan en

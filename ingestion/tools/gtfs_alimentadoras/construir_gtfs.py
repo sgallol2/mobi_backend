@@ -2,10 +2,11 @@
 Constructor del GTFS estatico de las rutas alimentadoras a partir de sus fuentes oficiales (KML).
 
 Un solo feed con todas las rutas de config/feed.json; cada ruta tiene su configuracion en
-config/rutas/<ruta>.json con el mismo formato. No usa telemetria: todo lo que el KML no trae
-(tiempos, calendario, rotulos) sale de los 'supuestos' (comunes en feed.json, propios en cada
-ruta) y queda registrado como ASSUMED en la proveniencia. La telemetria se usa despues, en tiempo
-real, para detectar desviaciones.
+config/rutas/<ruta>.json con el mismo formato. Trazados y paraderos salen solo del KML. La
+operacion (horario, frecuencias y duracion de la vuelta) sale de la calibracion con telemetria
+(calibrar_con_telemetria.py, data_class OBSERVED) para las rutas que aparecen en ella; lo demas
+(calendario, rotulos, y la operacion de las rutas sin telemetria) sale de los 'supuestos'
+(comunes en feed.json, propios en cada ruta) y queda registrado como ASSUMED en la proveniencia.
 
 Reglas por ruta:
   - Paraderos propios: los puntos del KML con ID_GFLOTA igual al de la ruta. De ellos sale el
@@ -133,7 +134,7 @@ def distancia_m(a: dict, b: dict) -> float:
 
 # ---------------------------------------------------------------- una ruta
 
-def construir_ruta(cfg: dict, cfg_ruta: dict, nombre_cfg: str) -> dict:
+def construir_ruta(cfg: dict, cfg_ruta: dict, nombre_cfg: str, calibracion: dict | None) -> dict:
     """Tablas y metricas de una ruta. Los stop_id aun no estan resueltos entre rutas."""
     feed, rt = cfg["feed"], cfg_ruta["route"]
     sup = {**cfg["supuestos"], **cfg_ruta.get("supuestos", {})}
@@ -213,7 +214,14 @@ def construir_ruta(cfg: dict, cfg_ruta: dict, nombre_cfg: str) -> dict:
                "shape_pt_sequence": i + 1, "shape_dist_traveled": round(d, 1)}
               for i, (a, b, d) in enumerate(zip(lat, lon, dist))]
 
+    # --- operacion observada con telemetria (si la ruta esta en la calibracion)
+    obs = (calibracion or {}).get("rutas", {}).get(rt["id_gflota"])
+    if obs is not None:
+        for k in ("frecuencias", "velocidad_comercial_kmh", "tiempo_detenido_s"):
+            sup.pop(k, None)
+
     return {
+        "obs": obs,
         "nombre_cfg": nombre_cfg, "cfg": cfg_ruta, "sup": sup, "meta": meta, "route_id": route_id,
         "shape_id": shape_id, "trip_id": f"{route_id}_{'CIRCULAR' if circular else 'IDA'}",
         "circular": circular, "linea": linea_kml, "trazado": trazado, "puntos": puntos,
@@ -222,10 +230,15 @@ def construir_ruta(cfg: dict, cfg_ruta: dict, nombre_cfg: str) -> dict:
 
 
 def stop_times_de(r: dict) -> tuple[list[dict], float]:
-    """stop_times con tiempos supuestos (velocidad comercial y tiempo detenido)."""
+    """stop_times por distancia sobre el trazado: con la vuelta observada (que ya incluye las
+    detenciones) si la ruta esta calibrada; si no, con la velocidad y el tiempo detenido supuestos."""
     sup, puntos = r["sup"], r["puntos"]
-    v_ms = sup["velocidad_comercial_kmh"]["valor"] / 3.6
-    parada_s = sup["tiempo_detenido_s"]["valor"]
+    if r["obs"] is not None:
+        v_ms = r["trazado"].length / (r["obs"]["vuelta_observada_min_mediana"] * 60)
+        parada_s = 0
+    else:
+        v_ms = sup["velocidad_comercial_kmh"]["valor"] / 3.6
+        parada_s = sup["tiempo_detenido_s"]["valor"]
     secuencia = list(puntos) + ([dict(puntos[0], m=r["trazado"].length)] if r["circular"] else [])
     filas, t = [], 0.0
     for i, p in enumerate(secuencia):
@@ -288,10 +301,15 @@ def resolver_paradas(rutas: list[dict]) -> tuple[dict[str, dict], list[str]]:
 
 def construir(cfg: dict, base_cfg: Path):
     feed, ag, sup_comun = cfg["feed"], cfg["agency"], cfg["supuestos"]
+    calibracion, cal_sha = None, None
+    if cfg.get("calibracion"):
+        ruta_cal = DATA_DIR / cfg["calibracion"]
+        cal_sha = hashlib.sha256(ruta_cal.read_bytes()).hexdigest()
+        calibracion = json.loads(ruta_cal.read_text(encoding="utf-8"))
     rutas = []
     for nombre in cfg["rutas"]:
         cfg_ruta = json.loads((base_cfg / nombre).read_text(encoding="utf-8"))
-        rutas.append(construir_ruta(cfg, cfg_ruta, nombre))
+        rutas.append(construir_ruta(cfg, cfg_ruta, nombre, calibracion))
     cortos = [r["cfg"]["route"]["route_short_name"] for r in rutas]
     if len(cortos) != len(set(cortos)) or len({r["route_id"] for r in rutas}) != len(rutas):
         raise SystemExit("route_short_name o route_id repetidos entre rutas")
@@ -313,8 +331,8 @@ def construir(cfg: dict, base_cfg: Path):
         filas, r["duracion_s"] = stop_times_de(r)
         stop_times += filas
         shapes += r["shapes"]
-        frecuencias += [{"trip_id": r["trip_id"], **f, "exact_times": 0}
-                        for f in sup["frecuencias"]["valor"]]
+        r["frecuencias"] = r["obs"]["frecuencias"] if r["obs"] is not None else sup["frecuencias"]["valor"]
+        frecuencias += [{"trip_id": r["trip_id"], **f, "exact_times": 0} for f in r["frecuencias"]]
 
     tablas = {
         "agency.txt": [{"agency_id": ag["agency_id"], "agency_name": ag["agency_name"],
@@ -365,12 +383,26 @@ def construir(cfg: dict, base_cfg: Path):
              "notes": "; ".join(f"{k}: {v['motivo']}" for k, v in r["sup"].items())},
         ]
         aplica_a[p_kml] = [f"stop:{p['stop_id']}" for p in r["puntos"]] + [f"shape:{r['shape_id']}"]
-        aplica_a[p_sup] = [f"route:{r['route_id']}", f"trip:{r['trip_id']}"] + [
-            f"frequency:{r['trip_id']}@{f['start_time']}" for f in r["sup"]["frecuencias"]["valor"]]
+        frec_ids = [f"frequency:{r['trip_id']}@{f['start_time']}" for f in r["frecuencias"]]
+        aplica_a[p_sup] = [f"route:{r['route_id']}", f"trip:{r['trip_id']}"]
+        if r["obs"] is not None:
+            p_obs = prov_id("calibracion", calibracion["id"], r["nombre_cfg"], feed["version"])
+            o = r["obs"]
+            registros.append(
+                {"provenance_id": p_obs, "source_id": calibracion["fuente"]["source_id"],
+                 "source_ref": f"{cfg['calibracion']} (sha256 {cal_sha})", "data_class": "OBSERVED",
+                 "method": "CALIBRATED_FROM_AVL", "confidence": "MEDIUM",
+                 "notes": (f"Horario, frecuencias y vuelta de {o['despachos']} despachos en {len(o['dias'])} dias "
+                           f"{calibracion['tipo_dia']}es ({o['dias'][0]} a {o['dias'][-1]}); "
+                           f"{calibracion['fuente']['descripcion']}")})
+            aplica_a[p_obs] = [f"trip:{r['trip_id']}"] + frec_ids
+        else:
+            aplica_a[p_sup] += frec_ids
         supuestos[corto] = r["sup"]
     proveniencia = {
         "feed_version": {"feed_id": feed["feed_id"], "version": feed["version"],
                          "checksum_sha256": checksum,
+                         "calibracion": {"archivo": cfg["calibracion"], "sha256": cal_sha} if calibracion else None,
                          "generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds")},
         "data_provenance": registros,
         "aplica_a": aplica_a,
@@ -394,7 +426,9 @@ def construir(cfg: dict, base_cfg: Path):
             "paraderos_id_generado": [p["stop_id"] for p in pts if p["id_generado"]],
             "dist_paradero_trazado_m": {"max": round(max(p["dist_trazado_m"] for p in pts), 1),
                                         "mediana": round(float(np.median([p["dist_trazado_m"] for p in pts])), 1)},
-            "duracion_vuelta_supuesta_min": round(r["duracion_s"] / 60, 1),
+            "operacion": "OBSERVED" if r["obs"] is not None else "ASSUMED",
+            "duracion_vuelta_min": round(r["duracion_s"] / 60, 1),
+            "frecuencias": [f"{f['start_time'][:5]}-{f['end_time'][:5]} cada {f['headway_secs'] // 60} min" for f in r["frecuencias"]],
             "advertencias": r["advertencias"],
         }
     (salida / "reporte.json").write_text(json.dumps(reporte, ensure_ascii=False, indent=2) + "\n",
@@ -410,7 +444,7 @@ def main():
     print(f"{rep['paradas']} paradas en {len(rep['rutas'])} rutas")
     for corto, r in rep["rutas"].items():
         print(f"  {corto}: route_id {r['route_id']}, {r['paraderos']} paraderos {r['paraderos_por_tipo']}, "
-              f"{r['longitud_trazado_m'] / 1000:.1f} km, vuelta {r['duracion_vuelta_supuesta_min']} min, "
+              f"{r['longitud_trazado_m'] / 1000:.1f} km, vuelta {r['duracion_vuelta_min']} min ({r['operacion']}), "
               f"{len(r['advertencias'])} advertencias")
         for a in r["advertencias"]:
             print(f"      - {a}")

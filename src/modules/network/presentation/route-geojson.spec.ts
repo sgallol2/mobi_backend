@@ -33,12 +33,12 @@ describe('toRouteGeoJson', () => {
 });
 
 describe('NetworkController con el GTFS de las alimentadoras', () => {
-  const source = new GtfsDirectorySource(resolve(__dirname, '../../../../ingestion/data/gtfs/alimentadoras-kml-2026.12.0'));
+  const source = new GtfsDirectorySource(resolve(__dirname, '../../../../ingestion/data/gtfs/alimentadoras-2026.12.1'));
   const controller = new NetworkController(new ListRoutesUseCase(source), new GetRouteMapUseCase(source));
 
   it('lista las cinco rutas, entre ellas la 041', () => {
     const { version, routes } = controller.routes();
-    expect(version).toBe('alimentadoras-kml-2026.12.0');
+    expect(version).toBe('alimentadoras-2026.12.1');
     expect(routes.map((r) => r.shortName).sort()).toEqual(['022', '023', '024', '041', '042']);
     expect(routes).toContainEqual(
       { routeId: '90210', shortName: '041', longName: 'Aranjuez Guadalupe', type: 3, color: 'C2185B', textColor: 'FFFFFF' });

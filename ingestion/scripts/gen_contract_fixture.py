@@ -34,7 +34,7 @@ def main():
     ctx = ContextoPublicacion(
         source_mode="REPLAY", replay_run_id="fixture", trace_id="fixture:1",
         ingest_ts=datetime(2026, 12, 9, 12, 5, 30, tzinfo=UTC),
-        zona_horaria="America/Bogota", gtfs_version="alimentadoras-kml-2026.12.0",
+        zona_horaria="America/Bogota", gtfs_version="alimentadoras-2026.12.1",
         placas_accesibles=frozenset({"EQR887"}))
     # Registros del 19 de marzo tal como los publica el receptor de replay (reloj simulado: 9 de
     # diciembre; el instante historico queda en original_event_ts).

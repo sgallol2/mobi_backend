@@ -1,0 +1,32 @@
+{
+  "_comentario": "Reglas de calibrar_con_telemetria.py: de la telemetria de la Secretaria salen el horario de servicio, las frecuencias por franja y la duracion de la vuelta de cada ruta (data_class OBSERVED, method CALIBRATED_FROM_AVL). Trazados y paraderos siguen saliendo solo del KML. Una ruta sin telemetria suficiente conserva sus supuestos (ASSUMED).",
+
+  "id": "telemetria-secretaria-2026-03",
+  "salida": "calibracion/telemetria-secretaria-2026-03.json",
+  "fuente": {
+    "source_id": "telemetria_secretaria_aranjuez",
+    "pings": "raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv",
+    "despachos": "raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv",
+    "descripcion": "Pings con eventos de puerta y despachos de Transportes Aranjuez Santa Cruz, 16-27 de marzo de 2026 (Secretaria de Movilidad)"
+  },
+
+  "_ruta": "La ruta de un despacho es su CODIGO_ID en RECORRIDOS (= ID_GFLOTA del KML). Si el despacho no esta en RECORRIDOS se infiere de RUTAOT solo cuando ese RUTAOT corresponde a un unico CODIGO_ID en los despachos cruzados (no sirve para la 024, que agrupa tres variantes). Asi las variantes sin KML (041 D, 024 PLAYON, 024 BARRIAL) no calibran rutas que no siguen.",
+
+  "tipo_dia": "laboral",
+  "_tipo_dia": "Solo dias laborales (lunes a viernes no festivos): hay 9 en el periodo, frente a 1 sabado y 2 domingos o festivos. El GTFS mantiene un unico calendario diario, asi que los fines de semana y festivos usan los valores laborales (supuesto registrado).",
+  "dias_min": 3,
+
+  "franjas": ["06:00:00", "09:00:00", "16:00:00", "19:00:00"],
+  "_franjas": "Cortes entre el inicio y el fin del servicio: madrugada, punta de la manana, valle, punta de la tarde y noche. El intervalo de cada franja es su duracion dividida por la mediana diaria de despachos que salen en ella.",
+  "redondeo_intervalo_s": 60,
+  "redondeo_horario_min": 5,
+
+  "despacho_apto": {
+    "pings_min": 10,
+    "duracion_min": 30,
+    "duracion_max": 180,
+    "velocidad_salto_kmh": 90,
+    "_regla": "Para la duracion de la vuelta solo cuentan despachos con al menos pings_min pings validos y una duracion entre el primero y el ultimo entre duracion_min y duracion_max minutos. Los pings con coordenada fuera del valle, duplicados o con un salto mas rapido que velocidad_salto_kmh no cuentan. Para el horario y las frecuencias cuentan todos los despachos de la ruta."
+  },
+  "_vuelta": "El GTFS usa la duracion observada de la vuelta (mediana, entre el primer y el ultimo evento de puerta de los despachos aptos) repartida por distancia sobre el trazado del KML: velocidad = longitud del KML / vuelta observada, con tiempo detenido 0 porque la vuelta ya incluye las detenciones. La velocidad comercial medida con los pings se reporta solo como referencia: la linea recta entre eventos de puerta (mediana ~70 s) subestima la distancia recorrida en ~15 %."
+}

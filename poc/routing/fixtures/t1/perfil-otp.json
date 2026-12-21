@@ -5,7 +5,7 @@
   "dem": true,
   "gtfs": [
     { "feed_id": "metro", "version": "metro-2025-ext-2026.12.0" },
-    { "feed_id": "alimentadoras", "version": "alimentadoras-kml-2026.12.0" }
+    { "feed_id": "alimentadoras", "version": "alimentadoras-2026.12.1" }
   ],
   "build_config": "infra/otp/config/build-config.json",
   "otp_config": "infra/otp/config/otp-config.json",

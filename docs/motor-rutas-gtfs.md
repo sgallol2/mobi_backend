@@ -48,7 +48,7 @@ Origen de los datos que no vienen en el zip:
 
 ### 1.1 Carga del GTFS en el backend
 
-**Estado actual (prueba de concepto).** El modulo network no usa la base de datos: el adaptador `GtfsDirectorySource` lee los `.txt` descomprimidos de la carpeta `NETWORK_GTFS_DIR` (hoy `ingestion/data/gtfs/alimentadoras-kml-2026.12.0`) una sola vez al arrancar y arma el `NetworkCatalog` en memoria. De ahi salen `GET /network/routes`, los mapas GeoJSON y el emparejamiento de monitoring. Cambiar de version exige cambiar la variable y reiniciar. El esquema `network` de [esquemas-datos.md](esquemas-datos.md) aun no esta en las migraciones.
+**Estado actual (prueba de concepto).** El modulo network no usa la base de datos: el adaptador `GtfsDirectorySource` lee los `.txt` descomprimidos de la carpeta `NETWORK_GTFS_DIR` (hoy `ingestion/data/gtfs/alimentadoras-2026.12.1`) una sola vez al arrancar y arma el `NetworkCatalog` en memoria. De ahi salen `GET /network/routes`, los mapas GeoJSON y el emparejamiento de monitoring. Cambiar de version exige cambiar la variable y reiniciar. El esquema `network` de [esquemas-datos.md](esquemas-datos.md) aun no esta en las migraciones.
 
 **Diseno objetivo: la base como fuente de verdad y el catalogo en memoria como cache.**
 

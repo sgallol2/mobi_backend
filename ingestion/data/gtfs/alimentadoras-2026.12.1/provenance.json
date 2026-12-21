@@ -1,13 +1,17 @@
 {
   "feed_version": {
     "feed_id": "alimentadoras",
-    "version": "alimentadoras-kml-2026.12.0",
-    "checksum_sha256": "f1fd330d7a770588b4e2c469b7dcd393e25bd245e4f2ee07f1579d6ca1503c0c",
-    "generado_en": "2026-12-18T14:41:33+00:00"
+    "version": "alimentadoras-2026.12.1",
+    "checksum_sha256": "d34848b33bce7a72e9d65184206eb19bff74669a4e268d848aa8b0bf3d3346ab",
+    "calibracion": {
+      "archivo": "calibracion/telemetria-secretaria-2026-03.json",
+      "sha256": "07b0f9b092c5079d0a7a4f1d2d7798b7d7feb32a24511aef41fd2e6ca13f83b7"
+    },
+    "generado_en": "2026-12-21T15:26:51+00:00"
   },
   "data_provenance": [
     {
-      "provenance_id": "1fd40f7b-551d-5e4d-b995-7858ab124928",
+      "provenance_id": "be5e3ce4-ff4e-50b5-b06e-17af4b135e40",
       "source_id": "kml_ruta_041",
       "source_ref": "raw/red/RUTA_041.kml",
       "data_class": "OFFICIAL",
@@ -16,16 +20,25 @@
       "notes": "Exportacion KML del shapefile de paraderos y trazado de la ruta 041 (Google My Maps)"
     },
     {
-      "provenance_id": "0724bf6d-ab70-50c8-9697-19b21ca29480",
+      "provenance_id": "1abae606-6844-5b66-88e8-a3d5e962e1b7",
       "source_id": "supuestos_configuracion",
       "source_ref": "config/feed.json + config/rutas/041.json",
       "data_class": "ASSUMED",
       "method": "EXPERT_ESTIMATE",
       "confidence": "LOW",
-      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias; frecuencias: Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo; velocidad_comercial_kmh: Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado; tiempo_detenido_s: Tiempo supuesto de parada en cada paradero; paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 041'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 121275); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos); paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 041'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 121275); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
     },
     {
-      "provenance_id": "df9ea7cf-fb0c-58f0-8cc2-e8e77d0c8b75",
+      "provenance_id": "5e442698-f825-5f71-a714-f72f02664edd",
+      "source_id": "telemetria_secretaria_aranjuez",
+      "source_ref": "calibracion/telemetria-secretaria-2026-03.json (sha256 07b0f9b092c5079d0a7a4f1d2d7798b7d7feb32a24511aef41fd2e6ca13f83b7)",
+      "data_class": "OBSERVED",
+      "method": "CALIBRATED_FROM_AVL",
+      "confidence": "MEDIUM",
+      "notes": "Horario, frecuencias y vuelta de 668 despachos en 6 dias laborales (2026-03-17 a 2026-03-27); Pings con eventos de puerta y despachos de Transportes Aranjuez Santa Cruz, 16-27 de marzo de 2026 (Secretaria de Movilidad)"
+    },
+    {
+      "provenance_id": "231d8cf5-668a-5ac9-9537-60733369ecf8",
       "source_id": "kml_ruta_022",
       "source_ref": "raw/red/RUTA_022.kml",
       "data_class": "OFFICIAL",
@@ -34,16 +47,25 @@
       "notes": "Exportacion KML del shapefile de paraderos y trazado de la ruta 022 (Google My Maps)"
     },
     {
-      "provenance_id": "6edfec61-8c33-593f-b30d-650141916f1f",
+      "provenance_id": "12a0fd37-a8f1-5b61-a441-46b3157c7009",
       "source_id": "supuestos_configuracion",
       "source_ref": "config/feed.json + config/rutas/022.json",
       "data_class": "ASSUMED",
       "method": "EXPERT_ESTIMATE",
       "confidence": "LOW",
-      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias; frecuencias: Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo; velocidad_comercial_kmh: Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado; tiempo_detenido_s: Tiempo supuesto de parada en cada paradero; paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 022'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111225); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos); paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 022'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111225); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
     },
     {
-      "provenance_id": "a195cf9d-90e5-5e00-ae5c-7290a2658aa4",
+      "provenance_id": "1d1a6c20-cec8-56ff-8d92-d6d5ff4d5488",
+      "source_id": "telemetria_secretaria_aranjuez",
+      "source_ref": "calibracion/telemetria-secretaria-2026-03.json (sha256 07b0f9b092c5079d0a7a4f1d2d7798b7d7feb32a24511aef41fd2e6ca13f83b7)",
+      "data_class": "OBSERVED",
+      "method": "CALIBRATED_FROM_AVL",
+      "confidence": "MEDIUM",
+      "notes": "Horario, frecuencias y vuelta de 913 despachos en 9 dias laborales (2026-03-16 a 2026-03-27); Pings con eventos de puerta y despachos de Transportes Aranjuez Santa Cruz, 16-27 de marzo de 2026 (Secretaria de Movilidad)"
+    },
+    {
+      "provenance_id": "138ca710-7265-5dc7-bb69-1b8c88665045",
       "source_id": "kml_ruta_023",
       "source_ref": "raw/red/RUTA_023.kml",
       "data_class": "OFFICIAL",
@@ -52,16 +74,25 @@
       "notes": "Exportacion KML del shapefile de paraderos y trazado de la ruta 023 (Google My Maps)"
     },
     {
-      "provenance_id": "7f0946ab-cc23-516b-9724-0ffffb6e2e51",
+      "provenance_id": "b812d943-5b4a-5dbe-9f85-3e425d46a937",
       "source_id": "supuestos_configuracion",
       "source_ref": "config/feed.json + config/rutas/023.json",
       "data_class": "ASSUMED",
       "method": "EXPERT_ESTIMATE",
       "confidence": "LOW",
-      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias; frecuencias: Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo; velocidad_comercial_kmh: Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado; tiempo_detenido_s: Tiempo supuesto de parada en cada paradero; paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 023'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111235); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos); paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 023'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111235); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
     },
     {
-      "provenance_id": "99852e22-620f-520a-8ed5-5157aecb1764",
+      "provenance_id": "6f38d9ae-d4ee-5d0e-af5c-966b5f63b4d9",
+      "source_id": "telemetria_secretaria_aranjuez",
+      "source_ref": "calibracion/telemetria-secretaria-2026-03.json (sha256 07b0f9b092c5079d0a7a4f1d2d7798b7d7feb32a24511aef41fd2e6ca13f83b7)",
+      "data_class": "OBSERVED",
+      "method": "CALIBRATED_FROM_AVL",
+      "confidence": "MEDIUM",
+      "notes": "Horario, frecuencias y vuelta de 1276 despachos en 9 dias laborales (2026-03-16 a 2026-03-27); Pings con eventos de puerta y despachos de Transportes Aranjuez Santa Cruz, 16-27 de marzo de 2026 (Secretaria de Movilidad)"
+    },
+    {
+      "provenance_id": "e6111592-b0ae-542c-aec8-f2352b3dd9b6",
       "source_id": "kml_ruta_024",
       "source_ref": "raw/red/RUTA_024.kml",
       "data_class": "OFFICIAL",
@@ -70,16 +101,25 @@
       "notes": "Exportacion KML del shapefile de paraderos y trazado de la ruta 024 (Google My Maps)"
     },
     {
-      "provenance_id": "c82a994d-c68b-5318-95e1-4ce1533fefe3",
+      "provenance_id": "66ef7695-6b1f-59bf-a55e-e2ff6bacd000",
       "source_id": "supuestos_configuracion",
       "source_ref": "config/feed.json + config/rutas/024.json",
       "data_class": "ASSUMED",
       "method": "EXPERT_ESTIMATE",
       "confidence": "LOW",
-      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias; frecuencias: Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo; velocidad_comercial_kmh: Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado; tiempo_detenido_s: Tiempo supuesto de parada en cada paradero; paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 024'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111255); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos); paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 024'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111255); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
     },
     {
-      "provenance_id": "2dbab82b-c937-5873-b240-309d23a2cb3d",
+      "provenance_id": "593638b6-3cff-5864-833d-c544c8c8a0be",
+      "source_id": "telemetria_secretaria_aranjuez",
+      "source_ref": "calibracion/telemetria-secretaria-2026-03.json (sha256 07b0f9b092c5079d0a7a4f1d2d7798b7d7feb32a24511aef41fd2e6ca13f83b7)",
+      "data_class": "OBSERVED",
+      "method": "CALIBRATED_FROM_AVL",
+      "confidence": "MEDIUM",
+      "notes": "Horario, frecuencias y vuelta de 452 despachos en 8 dias laborales (2026-03-17 a 2026-03-27); Pings con eventos de puerta y despachos de Transportes Aranjuez Santa Cruz, 16-27 de marzo de 2026 (Secretaria de Movilidad)"
+    },
+    {
+      "provenance_id": "10d9aa9c-25b8-5e07-a265-3836ee5ff0dd",
       "source_id": "kml_ruta_042",
       "source_ref": "raw/red/RUTA_042.kml",
       "data_class": "OFFICIAL",
@@ -88,17 +128,26 @@
       "notes": "Exportacion KML del shapefile de paraderos y trazado de la ruta 042 (Google My Maps)"
     },
     {
-      "provenance_id": "7cc59f65-e23d-5c00-b7cb-ae4973b9ed2b",
+      "provenance_id": "9b6a0101-27c5-5968-83c3-336f55c6b7ed",
       "source_id": "supuestos_configuracion",
       "source_ref": "config/feed.json + config/rutas/042.json",
       "data_class": "ASSUMED",
       "method": "EXPERT_ESTIMATE",
       "confidence": "LOW",
-      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias; frecuencias: Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo; velocidad_comercial_kmh: Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado; tiempo_detenido_s: Tiempo supuesto de parada en cada paradero; paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 042'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111285); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+      "notes": "agency_url: GTFS exige agency_url y la fuente oficial no la trae; calendario: Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos); paraderos_sin_id: Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado; route_long_name: El KML solo trae 'RUTA 042'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111285); trip_headsign: Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+    },
+    {
+      "provenance_id": "7a45986a-f4b5-5165-b9e6-0c5458389402",
+      "source_id": "telemetria_secretaria_aranjuez",
+      "source_ref": "calibracion/telemetria-secretaria-2026-03.json (sha256 07b0f9b092c5079d0a7a4f1d2d7798b7d7feb32a24511aef41fd2e6ca13f83b7)",
+      "data_class": "OBSERVED",
+      "method": "CALIBRATED_FROM_AVL",
+      "confidence": "MEDIUM",
+      "notes": "Horario, frecuencias y vuelta de 783 despachos en 9 dias laborales (2026-03-16 a 2026-03-27); Pings con eventos de puerta y despachos de Transportes Aranjuez Santa Cruz, 16-27 de marzo de 2026 (Secretaria de Movilidad)"
     }
   ],
   "aplica_a": {
-    "1fd40f7b-551d-5e4d-b995-7858ab124928": [
+    "be5e3ce4-ff4e-50b5-b06e-17af4b135e40": [
       "stop:54409",
       "stop:54374",
       "stop:54321",
@@ -140,12 +189,19 @@
       "stop:54319",
       "shape:90210_KML"
     ],
-    "0724bf6d-ab70-50c8-9697-19b21ca29480": [
+    "1abae606-6844-5b66-88e8-a3d5e962e1b7": [
       "route:90210",
-      "trip:90210_CIRCULAR",
-      "frequency:90210_CIRCULAR@05:00:00"
+      "trip:90210_CIRCULAR"
     ],
-    "df9ea7cf-fb0c-58f0-8cc2-e8e77d0c8b75": [
+    "5e442698-f825-5f71-a714-f72f02664edd": [
+      "trip:90210_CIRCULAR",
+      "frequency:90210_CIRCULAR@03:55:00",
+      "frequency:90210_CIRCULAR@06:00:00",
+      "frequency:90210_CIRCULAR@09:00:00",
+      "frequency:90210_CIRCULAR@16:00:00",
+      "frequency:90210_CIRCULAR@19:00:00"
+    ],
+    "231d8cf5-668a-5ac9-9537-60733369ecf8": [
       "stop:54416",
       "stop:54325",
       "stop:54241",
@@ -217,12 +273,19 @@
       "stop:54419",
       "shape:90203_KML"
     ],
-    "6edfec61-8c33-593f-b30d-650141916f1f": [
+    "12a0fd37-a8f1-5b61-a441-46b3157c7009": [
       "route:90203",
-      "trip:90203_CIRCULAR",
-      "frequency:90203_CIRCULAR@05:00:00"
+      "trip:90203_CIRCULAR"
     ],
-    "a195cf9d-90e5-5e00-ae5c-7290a2658aa4": [
+    "1d1a6c20-cec8-56ff-8d92-d6d5ff4d5488": [
+      "trip:90203_CIRCULAR",
+      "frequency:90203_CIRCULAR@03:45:00",
+      "frequency:90203_CIRCULAR@06:00:00",
+      "frequency:90203_CIRCULAR@09:00:00",
+      "frequency:90203_CIRCULAR@16:00:00",
+      "frequency:90203_CIRCULAR@19:00:00"
+    ],
+    "138ca710-7265-5dc7-bb69-1b8c88665045": [
       "stop:54305",
       "stop:54354",
       "stop:54420",
@@ -307,12 +370,19 @@
       "stop:54316",
       "shape:90205_KML"
     ],
-    "7f0946ab-cc23-516b-9724-0ffffb6e2e51": [
+    "b812d943-5b4a-5dbe-9f85-3e425d46a937": [
       "route:90205",
-      "trip:90205_CIRCULAR",
-      "frequency:90205_CIRCULAR@05:00:00"
+      "trip:90205_CIRCULAR"
     ],
-    "99852e22-620f-520a-8ed5-5157aecb1764": [
+    "6f38d9ae-d4ee-5d0e-af5c-966b5f63b4d9": [
+      "trip:90205_CIRCULAR",
+      "frequency:90205_CIRCULAR@04:20:00",
+      "frequency:90205_CIRCULAR@06:00:00",
+      "frequency:90205_CIRCULAR@09:00:00",
+      "frequency:90205_CIRCULAR@16:00:00",
+      "frequency:90205_CIRCULAR@19:00:00"
+    ],
+    "e6111592-b0ae-542c-aec8-f2352b3dd9b6": [
       "stop:54383",
       "stop:54316",
       "stop:54254",
@@ -394,12 +464,19 @@
       "stop:54444",
       "shape:90207_KML"
     ],
-    "c82a994d-c68b-5318-95e1-4ce1533fefe3": [
+    "66ef7695-6b1f-59bf-a55e-e2ff6bacd000": [
       "route:90207",
-      "trip:90207_CIRCULAR",
-      "frequency:90207_CIRCULAR@05:00:00"
+      "trip:90207_CIRCULAR"
     ],
-    "2dbab82b-c937-5873-b240-309d23a2cb3d": [
+    "593638b6-3cff-5864-833d-c544c8c8a0be": [
+      "trip:90207_CIRCULAR",
+      "frequency:90207_CIRCULAR@04:00:00",
+      "frequency:90207_CIRCULAR@06:00:00",
+      "frequency:90207_CIRCULAR@09:00:00",
+      "frequency:90207_CIRCULAR@16:00:00",
+      "frequency:90207_CIRCULAR@19:00:00"
+    ],
+    "10d9aa9c-25b8-5e07-a265-3836ee5ff0dd": [
       "stop:54167",
       "stop:54086",
       "stop:54077",
@@ -472,10 +549,17 @@
       "stop:54140",
       "shape:90211_KML"
     ],
-    "7cc59f65-e23d-5c00-b7cb-ae4973b9ed2b": [
+    "9b6a0101-27c5-5968-83c3-336f55c6b7ed": [
       "route:90211",
+      "trip:90211_CIRCULAR"
+    ],
+    "7a45986a-f4b5-5165-b9e6-0c5458389402": [
       "trip:90211_CIRCULAR",
-      "frequency:90211_CIRCULAR@05:00:00"
+      "frequency:90211_CIRCULAR@04:30:00",
+      "frequency:90211_CIRCULAR@06:00:00",
+      "frequency:90211_CIRCULAR@09:00:00",
+      "frequency:90211_CIRCULAR@16:00:00",
+      "frequency:90211_CIRCULAR@19:00:00"
     ]
   },
   "supuestos": {
@@ -497,25 +581,7 @@
             "sunday"
           ]
         },
-        "motivo": "Sin calendario oficial; se supone operacion todos los dias"
-      },
-      "frecuencias": {
-        "valor": [
-          {
-            "start_time": "05:00:00",
-            "end_time": "23:00:00",
-            "headway_secs": 600
-          }
-        ],
-        "motivo": "Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo"
-      },
-      "velocidad_comercial_kmh": {
-        "valor": 15,
-        "motivo": "Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado"
-      },
-      "tiempo_detenido_s": {
-        "valor": 20,
-        "motivo": "Tiempo supuesto de parada en cada paradero"
+        "motivo": "Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos)"
       },
       "paraderos_sin_id": {
         "valor": "prefijo 'KML-' + nombre normalizado",
@@ -548,25 +614,7 @@
             "sunday"
           ]
         },
-        "motivo": "Sin calendario oficial; se supone operacion todos los dias"
-      },
-      "frecuencias": {
-        "valor": [
-          {
-            "start_time": "05:00:00",
-            "end_time": "23:00:00",
-            "headway_secs": 600
-          }
-        ],
-        "motivo": "Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo"
-      },
-      "velocidad_comercial_kmh": {
-        "valor": 15,
-        "motivo": "Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado"
-      },
-      "tiempo_detenido_s": {
-        "valor": 20,
-        "motivo": "Tiempo supuesto de parada en cada paradero"
+        "motivo": "Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos)"
       },
       "paraderos_sin_id": {
         "valor": "prefijo 'KML-' + nombre normalizado",
@@ -599,25 +647,7 @@
             "sunday"
           ]
         },
-        "motivo": "Sin calendario oficial; se supone operacion todos los dias"
-      },
-      "frecuencias": {
-        "valor": [
-          {
-            "start_time": "05:00:00",
-            "end_time": "23:00:00",
-            "headway_secs": 600
-          }
-        ],
-        "motivo": "Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo"
-      },
-      "velocidad_comercial_kmh": {
-        "valor": 15,
-        "motivo": "Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado"
-      },
-      "tiempo_detenido_s": {
-        "valor": 20,
-        "motivo": "Tiempo supuesto de parada en cada paradero"
+        "motivo": "Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos)"
       },
       "paraderos_sin_id": {
         "valor": "prefijo 'KML-' + nombre normalizado",
@@ -650,25 +680,7 @@
             "sunday"
           ]
         },
-        "motivo": "Sin calendario oficial; se supone operacion todos los dias"
-      },
-      "frecuencias": {
-        "valor": [
-          {
-            "start_time": "05:00:00",
-            "end_time": "23:00:00",
-            "headway_secs": 600
-          }
-        ],
-        "motivo": "Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo"
-      },
-      "velocidad_comercial_kmh": {
-        "valor": 15,
-        "motivo": "Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado"
-      },
-      "tiempo_detenido_s": {
-        "valor": 20,
-        "motivo": "Tiempo supuesto de parada en cada paradero"
+        "motivo": "Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos)"
       },
       "paraderos_sin_id": {
         "valor": "prefijo 'KML-' + nombre normalizado",
@@ -701,25 +713,7 @@
             "sunday"
           ]
         },
-        "motivo": "Sin calendario oficial; se supone operacion todos los dias"
-      },
-      "frecuencias": {
-        "valor": [
-          {
-            "start_time": "05:00:00",
-            "end_time": "23:00:00",
-            "headway_secs": 600
-          }
-        ],
-        "motivo": "Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo"
-      },
-      "velocidad_comercial_kmh": {
-        "valor": 15,
-        "motivo": "Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado"
-      },
-      "tiempo_detenido_s": {
-        "valor": 20,
-        "motivo": "Tiempo supuesto de parada en cada paradero"
+        "motivo": "Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos)"
       },
       "paraderos_sin_id": {
         "valor": "prefijo 'KML-' + nombre normalizado",

@@ -1,6 +1,6 @@
 {
-  "version": "alimentadoras-kml-2026.12.0",
-  "checksum_sha256": "f1fd330d7a770588b4e2c469b7dcd393e25bd245e4f2ee07f1579d6ca1503c0c",
+  "version": "alimentadoras-2026.12.1",
+  "checksum_sha256": "d34848b33bce7a72e9d65184206eb19bff74669a4e268d848aa8b0bf3d3346ab",
   "paradas": 238,
   "advertencias_paradas": [],
   "rutas": {
@@ -34,7 +34,15 @@
         "max": 7.3,
         "mediana": 2.6
       },
-      "duracion_vuelta_supuesta_min": 67.4,
+      "operacion": "OBSERVED",
+      "duracion_vuelta_min": 76.9,
+      "frecuencias": [
+        "03:55-06:00 cada 8 min",
+        "06:00-09:00 cada 5 min",
+        "09:00-16:00 cada 6 min",
+        "16:00-19:00 cada 6 min",
+        "19:00-21:20 cada 16 min"
+      ],
       "advertencias": []
     },
     "022": {
@@ -120,7 +128,15 @@
         "max": 5.8,
         "mediana": 2.6
       },
-      "duracion_vuelta_supuesta_min": 89.5,
+      "operacion": "OBSERVED",
+      "duracion_vuelta_min": 97.0,
+      "frecuencias": [
+        "03:45-06:00 cada 8 min",
+        "06:00-09:00 cada 8 min",
+        "09:00-16:00 cada 10 min",
+        "16:00-19:00 cada 11 min",
+        "19:00-20:45 cada 18 min"
+      ],
       "advertencias": []
     },
     "023": {
@@ -162,7 +178,15 @@
         "max": 7.1,
         "mediana": 2.6
       },
-      "duracion_vuelta_supuesta_min": 99.3,
+      "operacion": "OBSERVED",
+      "duracion_vuelta_min": 104.4,
+      "frecuencias": [
+        "04:20-06:00 cada 6 min",
+        "06:00-09:00 cada 5 min",
+        "09:00-16:00 cada 7 min",
+        "16:00-19:00 cada 8 min",
+        "19:00-21:05 cada 18 min"
+      ],
       "advertencias": []
     },
     "024": {
@@ -250,7 +274,15 @@
         "max": 8.7,
         "mediana": 1.7
       },
-      "duracion_vuelta_supuesta_min": 99.8,
+      "operacion": "OBSERVED",
+      "duracion_vuelta_min": 89.4,
+      "frecuencias": [
+        "04:00-06:00 cada 15 min",
+        "06:00-09:00 cada 15 min",
+        "09:00-16:00 cada 18 min",
+        "16:00-19:00 cada 22 min",
+        "19:00-20:50 cada 22 min"
+      ],
       "advertencias": []
     },
     "042": {
@@ -313,7 +345,15 @@
         "max": 7.8,
         "mediana": 2.3
       },
-      "duracion_vuelta_supuesta_min": 98.1,
+      "operacion": "OBSERVED",
+      "duracion_vuelta_min": 111.7,
+      "frecuencias": [
+        "04:30-06:00 cada 9 min",
+        "06:00-09:00 cada 9 min",
+        "09:00-16:00 cada 12 min",
+        "16:00-19:00 cada 12 min",
+        "19:00-20:50 cada 28 min"
+      ],
       "advertencias": []
     }
   }
