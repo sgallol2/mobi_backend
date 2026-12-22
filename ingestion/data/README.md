@@ -28,6 +28,8 @@ Generado localmente y no versionado (`.gitignore`):
 | `cache/osm/` | Red vial de OpenStreetMap descargada por `diag2_osm.py` |
 | `raw/osm/`, `raw/dem/`, `raw/gtfs/` | Entradas del motor de rutas (OSM recortado, DEM, GTFS de otras agencias). No se generan aqui: se copian del archivo compartido y se verifican contra `infra/otp/versions.json` (ver `tools/routing_data`) |
 
+Lo que falta, donde conseguirlo y con que supuestos se cubre: [datos-faltantes.md](datos-faltantes.md).
+
 Notas:
 
 - Los `.txt` de `gtfs/` se versionan con LF (`.gitattributes`): el `gtfs.zip` se arma con esos bytes.

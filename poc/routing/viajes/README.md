@@ -130,7 +130,8 @@ responde con p95 de 0,50 s (solo el motor).
 [`rutas-por-conseguir.csv`](rutas-por-conseguir.csv) lista 52 rutas (46 de los barrios de la zona
 piloto y 6 que conectan con destinos de los viajes) con lo que hay de fuente oficial, lo que falta y
 el acto que fija su frecuencia. Lo genera `scripts/inventario_rutas.py`; el GTFS de ColombiaTransit
-solo se usa como indice.
+solo se usa como indice. Donde conseguir lo que falta y con que supuestos se cubre:
+[datos-faltantes.md](../../../ingestion/data/datos-faltantes.md).
 
 ## Clave de Google
 
