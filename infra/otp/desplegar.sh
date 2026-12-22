@@ -5,7 +5,7 @@
 #   ./infra/otp/desplegar.sh            todo: buckets, grafo, plan y apply (pide confirmacion)
 #   ./infra/otp/desplegar.sh grafo      solo buckets y grafo
 #   ./infra/otp/desplegar.sh plan       muestra que cambiaria, sin aplicar
-#                                       (todo y plan aceptan opciones: todo -var instance_type=c7i.large)
+#                                       (todo y plan aceptan opciones: todo -var instance_type=c7a.large)
 #   ./infra/otp/desplegar.sh tunel      abre OTP de AWS en http://127.0.0.1:18090 (Ctrl+C para cerrar)
 #   ./infra/otp/desplegar.sh registro   muestra el arranque de la EC2 y sus tiempos
 #   ./infra/otp/desplegar.sh destruir   elimina la EC2 (pide confirmacion); el grafo sigue en S3

@@ -68,8 +68,8 @@ Lo que hay que tener en cuenta:
    desconocido, pero puede ofrecerlo si no hay otra opcion.
 4. **Los horarios son en parte supuestos** (15 rutas): ver
    [datos-faltantes.md](../../ingestion/data/datos-faltantes.md). No presentarlos como confirmados.
-5. **En la `t3.medium` actual una consulta en silla puede tardar unos 3 s y dos a la vez, mas de 5 s**
-   ([mediciones](../../poc/routing/README.md)): mostrar progreso y no lanzar varias en paralelo por usuario.
+5. **Una consulta en silla puede tardar unos 3 s en la `t3.medium` de desarrollo, y mas de 5 s si coinciden
+   dos**; en la `c7a.large` del piloto, 1,5 y 1,8 s ([mediciones](../../poc/routing/README.md)): mostrar progreso y no lanzar varias en paralelo por usuario.
 6. Los ids vienen con prefijo de feed: `metro:`, `alimentadoras:`, `integrados:`, `buses:`.
 
 ## Desplegar en AWS
@@ -96,7 +96,8 @@ Terraform. Se puede repetir: lo que ya existe se salta.
   el registro queda en `graphs/<version>/fallo.log`.
 - **El primer `apply` reemplaza la instancia anterior** (publica, solo con OSM) y elimina su IP elastica: la
   URL publica deja de existir.
-- La EC2 de OTP genera costo mientras este encendida.
+- La EC2 de OTP genera costo mientras este encendida. Para desarrollar, usar OTP local; en AWS, `t3.medium`
+  (por defecto). Para el piloto o pruebas de carga: `desplegar.sh todo -var instance_type=c7a.large`.
 
 En PowerShell: `& "C:\Program Files\Git\bin\bash.exe" infra/otp/desplegar.sh grafo`.
 

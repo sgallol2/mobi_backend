@@ -8,8 +8,8 @@ variable "name" {
   default = "mobi-otp"
 }
 
-# T5 (poc/routing/README.md): alcanza para desarrollar; para el piloto, medir una c7i.large. El Learner
-# Lab no permite xlarge.
+# Desarrollo: t3.medium, la mas barata. Piloto y pruebas de carga: -var instance_type=c7a.large, elegida en T5
+# (poc/routing/README.md). El Learner Lab no permite xlarge.
 variable "instance_type" {
   type    = string
   default = "t3.medium"

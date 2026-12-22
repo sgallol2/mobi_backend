@@ -76,7 +76,7 @@ En el orden sugerido (el 4 se adelanto al 3 porque no cuesta nada):
 |---|---|---|---|---|
 | 1. Calidad de datos del mapa | T7, T9, T10 (datos) | Pendientes con el DEM; cobertura de etiquetas de accesibilidad visual; aceras y cruces en OSM | `scripts/analizar_datos_mapa.py` sobre el OSM y el DEM fijados, en una franja de 400 m alrededor de las alimentadoras | Ejecutado 2026-12-18 ([resultado](resultados/datos-mapa.md), [hallazgos](fixtures/datos-mapa/README.md#resultado-2026-12-18)). T7 pobre segun el criterio pero con referencia debil (`incline` de OSM). Comparado con FABDEM: igual frente a OSM (se queda Copernicus), pero los dos DEM discrepan en 13 % de las calles respecto a 8,3 %: falta la muestra de campo en esos tramos. T9 baja (tactil 11 %, sonoro 13 %, bordillo 2 %): relevamiento propio. T10 aceras baja (29 %), cruces 59 % |
 | 2. Viajes reales | T14, T11 (cobertura) | Cobertura real de OTP y de Google en la zona piloto; p95 del tiempo de planificacion (meta del §3 de [motor-rutas-gtfs.md](../../docs/motor-rutas-gtfs.md): menos de 3 s); `via` y exclusion de paradas por solicitud | Un conjunto de viajes en `viajes/`, consultado en OTP local y en Google | Ejecutado 2026-12-22, falta la revision humana ([hallazgos y tabla por perfil](viajes/README.md)). Google cubre 26/26. OTP sin silla: 15/26 con Metro y alimentadoras ([resultado](resultados/viajes.md)), 18/26 con buses de fuentes oficiales ([resultado](resultados/viajes-oficial-costos.md)) y 21/26 con el GTFS comunitario de ColombiaTransit ([resultado](resultados/viajes-colectivos.md)). En silla: 0/26 con el filtro estricto; con `costos` y fuentes oficiales, 16/26 pero p95 de 39 s, o 14/26 y p95 de 1,7 s con ventana de 10 min ([resultado](resultados/viajes-oficial-costos-ventana10.md)) |
-| 3. OTP en AWS | T3, T5 | Arranque con el grafo guardado en S3; memoria, arranque y costo en EC2 | Despliegue definitivo de [`infra/otp`](../../infra/otp/README.md), medido por el tunel (ver abajo) | Ejecutado 2026-12-22 en una `t3.medium` (resultados abajo). T3 cumple: listo en 95 s. T5: memoria y costo cumplen; el tiempo queda en el limite con una consulta en silla y no cumple con dos a la vez. Falta elegir la instancia |
+| 3. OTP en AWS | T3, T5 | Arranque con el grafo guardado en S3; memoria, arranque y costo en EC2 | Despliegue definitivo de [`infra/otp`](../../infra/otp/README.md), medido por el tunel (ver abajo) | Ejecutado 2026-12-22 (resultados abajo). T3 cumple: listo en 95 s. T5: `c7a.large` para el piloto (en silla, p95 de 1,5 s con una consulta y 1,8 s con dos a la vez); `t3.medium` para desarrollo |
 | 4. Revision de documentos | T13, T11 (SKU, terminos y confirmaciones), T4 | Estabilidad de la API y actividad de OTP y MOTIS; precios y terminos de Google; frecuencias y flujo config-import-server de MOTIS | Lectura de repositorios, precios y terminos, sin codigo. T4 solo se monta si se elige MOTIS (la unica razon era la pendiente por usuario de T1) | Ejecutado 2026-12-22 ([hallazgos](documentos/README.md)). OTP y MOTIS activos. MOTIS no usa la pendiente al caminar ni en silla: no se monta. Google asequible, pero sin voz sintetizada, sin mapa OSM al lado y sin cache de tiempos. Falta confirmar el SKU en la factura y dos preguntas a Google |
 
 ### Grupo 3: resultado de T3 y T5 (2026-12-22)
@@ -94,28 +94,37 @@ OTP 2.8.1 con el grafo `piloto-3b3e43f38c4f`, heap de 2 GB, `us-east-1`.
 | Cargar el grafo y responder | 23 |
 | **Total desde el arranque** | **95** |
 
-Construir el grafo en la EC2 temporal (`t3.large`) tardo 11,4 min, de los cuales OTP uso 7,5.
+Construir el grafo en la EC2 temporal (`t3.large`) tardo 11,4 min, de los cuales OTP uso 7,5. Al reiniciar o cambiar de
+instancia, con todo ya descargado, OTP responde a los 20 a 24 s de encender (medido en `c7i.large` y `c7a.large`).
 
-**T5, tiempo con 26 viajes en silla y ventana de 10 min**, medido dentro de la EC2 (sin tunel):
+**T5, tiempo: `c7a.large` para el piloto, `t3.medium` para desarrollo** (la que queda desplegada). p95 de 26 viajes en silla con ventana de 10 min, medido dentro de la EC2
+(sin tunel) y con OTP ya en uso. Con 1 y 2 consultas, rango de 3 corridas en `t3.medium` y 2 en las `c7`; con
+4 y 8, una sola corrida:
 
-| Consultas a la vez | p95 en `t3.medium` | p95 en local (2 CPU) |
-|---|---|---|
-| 1 | 2,9 a 3,4 s (3 corridas) | 1,7 s |
-| 2 | 5,2 a 5,8 s (3 corridas) | 2,8 s |
-| 4 | 10,2 s | 4,5 s |
-| 8 | 12,5 s | 9,0 s |
+| Consultas a la vez | `t3.medium` | `c7i.large` | **`c7a.large`** | Local (2 CPU) |
+|---|---|---|---|---|
+| 1 | 2,9 a 3,4 s | 1,6 a 1,7 s | **1,5 s** | 1,7 s |
+| 2 | 5,2 a 5,8 s | 3,0 a 3,3 s | **1,7 a 1,8 s** | 2,8 s |
+| 4 | 10,2 s | 5,6 s | **3,4 s** | 4,5 s |
+| 8 | 12,5 s | 7,4 s | **4,5 s** | 9,0 s |
+| Mediana con 1 consulta | 0,6 s | 0,3 s | 0,2 s | |
+| Mediana con 8 consultas | 5,4 s | 3,3 s | 1,9 s | |
+| Consultas por segundo, maximo | 1,2 | 2,1 | **3,6** | |
+| Nucleos fisicos | 1 | 1 | **2** | |
+| USD al mes, encendida siempre | 36 | 70 | **80** | |
 
-- Cobertura identica a la local, viaje por viaje: 15/26 y 14/26 ([resultado](resultados/viajes-piloto-piloto-ventana10-aws-t3-medium.md)).
-  Sin silla, p95 de 0,45 s con el tunel incluido.
-- **Memoria: sobra.** 1,0 GB en reposo y 1,5 GB bajo carga, de 3,7. **El limite es la CPU** (llega al 200 %).
-- La `t3` casi agoto sus creditos de CPU en unos minutos de carga; con uso sostenido AWS cobra el excedente.
-- Costo estimado encendida todo el mes, con precios de lista **por confirmar**: `t3.medium` unos USD 35 con
-  disco e IP; `c6i.large` o `c7i.large` (2 CPU sin creditos) unos USD 70. Ambos bajo el limite de USD 110-140,
-  que cubre toda la plataforma.
+- **El limite es la CPU** (llega al 200 %). Las tres tienen 2 vCPU, pero solo en la `c7a` son dos nucleos.
+- **Memoria: sobra.** 1,0 GB en reposo y hasta 1,9 GB bajo carga, de 3,7.
+- La `t3` casi agoto sus creditos de CPU en unos minutos de carga; las `c7` no los usan.
+- Cobertura identica a la local, viaje por viaje, en `t3.medium` ([resultado](resultados/viajes-piloto-piloto-ventana10-aws-t3-medium.md))
+  y en `c7a.large`: 15/26 y 14/26. Sin silla, p95 de 0,45 s y 0,27 s, con el tunel incluido.
+- Costo: 730 h con precios de Vantage consultados el 2026-12-22 (0,0416, 0,0893 y 0,1026 USD/h) mas unos USD 5
+  de disco e IP; por confirmar en la calculadora de AWS. El limite de USD 110-140 cubre toda la plataforma.
+- El laboratorio nego la `c6i.xlarge`; la `r6i.xlarge` de la arquitectura, del mismo tamano, no se probo y ademas
+  su memoria sobraria.
 
-**Decision pendiente:** la instancia. La `t3.medium` sirve para desarrollar. Para el piloto conviene medir una
-`c7i.large`, que el laboratorio permite (las `xlarge` no, asi que la `r6i.xlarge` de la arquitectura no se
-puede usar alli). Otras salidas: ventana de 5 min en silla, o una segunda instancia.
+**Escalar:** primero vertical, porque una consulta la atiende una sola maquina. Una segunda instancia con balanceador
+tiene sentido si son frecuentes cuatro o mas consultas en silla a la vez, o si no se admiten caidas.
 
 **Repetir la medicion**, con `./infra/otp/desplegar.sh tunel` abierto en otra terminal:
 
@@ -124,6 +133,7 @@ py poc\routing\scripts\evaluar_viajes.py --url http://127.0.0.1:18090 --etiqueta
 py poc\routing\scripts\medir_concurrencia.py --url http://127.0.0.1:18090
 ```
 
+Tras un reinicio, correr antes una pasada de prueba y descartarla: las primeras consultas son mas lentas.
 `./infra/otp/desplegar.sh registro` da los tiempos de arranque y la memoria.
 
 ### Fuera de la PoC del motor
