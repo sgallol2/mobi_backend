@@ -6,7 +6,8 @@ acto oficial cita para cada una); ningun recorrido ni frecuencia se toma de el.
 Seleccion: rutas con al menos 3 paradas a menos de 400 m de las cinco alimentadoras, al norte de la
 latitud 6,265 (barrios, sin el Centro), mas las rutas que conectan con destinos de los 26 viajes.
 
-Entradas: ingestion/data/gtfs/{alimentadoras,colectivos-ct}-*/gtfs.zip e ingestion/data/raw/metro/.
+Entradas: ingestion/data/gtfs/{alimentadoras,colectivos-ct}-*/gtfs.zip, ingestion/data/raw/metro/ y
+          ingestion/data/raw/red/alcaldia-*-mr-*.geojson.
 Salida:   poc/routing/viajes/rutas-por-conseguir.csv
 Uso (desde mobi_backend): py poc\\routing\\scripts\\inventario_rutas.py
 """
@@ -75,6 +76,11 @@ def main() -> None:
         fs = json.loads((DATOS / f"raw/metro/alimentadoras-{capa}-2026-12-22.geojson").read_text(encoding="utf-8"))["features"]
         metro[capa] = Counter(f["properties"]["ruta"] for f in fs)
 
+    alcaldia = {}
+    for capa in ("rutas", "paraderos"):
+        fs = json.loads((DATOS / f"raw/red/alcaldia-{capa}-mr-2026-12-22.geojson").read_text(encoding="utf-8"))["features"]
+        alcaldia[capa] = Counter(str(f["properties"]["id_ruta"]) for f in fs)
+
     filas = []
     for r in leer(ct, "routes.txt"):
         en_zona = len(paradas[r["route_id"]]) >= PARADAS_MIN
@@ -90,10 +96,14 @@ def main() -> None:
             f |= {"recorrido": "PARCIAL: web de Autopobla", "paradas": "PARCIAL: web de Autopobla",
                   "horario_frecuencia": f"BUSCAR: {acto(desc) or 'sin acto citado'}", "quien": "Permiso de Autopobla; acto en la Gaceta"}
         else:
-            f |= {"recorrido": "DESCARGAR: capa de la Alcaldia", "paradas": "DESCARGAR: capa de la Alcaldia",
-                  "horario_frecuencia": f"BUSCAR: {acto(desc)}" if acto(desc) else "FALTA: sin acto citado", "quien": "Descarga manual (navegador)"}
+            n = rid.rsplit("_", 1)[-1]  # id_ruta de la Alcaldia
+            esta = alcaldia["rutas"][n] and alcaldia["paraderos"][n]
+            f |= {"recorrido": f"TENEMOS: capa MR de la Alcaldia ({alcaldia['rutas'][n]} sentidos)" if esta else "FALTA",
+                  "paradas": f"TENEMOS: capa MR de la Alcaldia ({alcaldia['paraderos'][n]})" if esta else "FALTA",
+                  "horario_frecuencia": f"BUSCAR: {acto(desc)}" if acto(desc) else "FALTA: sin acto citado", "quien": "Gaceta Oficial (navegador)" if acto(desc) else "Solicitud a la Secretaria"}
         if rid in CALIBRADAS:
             f["horario_frecuencia"] = f"TENEMOS: telemetria de marzo de 2026 (ID_GFLOTA {CALIBRADAS[rid]})"
+            f["quien"] = ""
         f["observacion"] = "; ".join(t for t, c in (("correspondencia con el acto provisional", "PROVISIONAL" in desc.upper()),
                                                       ("horario supuesto en el indice", "ASUMID" in desc.upper()),
                                                       ("acto de 2015", "/2015" in desc)) if c)
