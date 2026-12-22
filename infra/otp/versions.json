@@ -49,6 +49,25 @@
       "derived_from": "metro-medellin-2025",
       "path": "ingestion/data/gtfs/metro-2025-ext-2026.12.0/gtfs.zip",
       "sha256": "95f4e1b666e08d59af688977b4c55a03deee46e106b79ce27062634300f6ecc0"
+    },
+    {
+      "id": "integrados-2024-ext-2026.12.0",
+      "derived_from": "metro-medellin-2024",
+      "path": "ingestion/data/gtfs/integrados-2024-ext-2026.12.0/gtfs.zip",
+      "sha256": "67f7392da0c1963d3ace271e9d5898d1bedc23d29388274f6d6a939e9d021ae7"
+    },
+    {
+      "id": "colectivos-colombiatransit",
+      "source": "ColombiaTransit/gtfs-medellin-colectivos (GitHub, release latest, feed_version 2026-12-21; comunitario, sin licencia)",
+      "date": "2026-12-21",
+      "path": "ingestion/data/raw/gtfs/colectivos-colombiatransit-2026-12-21.zip",
+      "sha256": "3f8c13a506ae5af7c0ca2356a94069894e5bffa806ac8f68a94d7a1ddbdc8293"
+    },
+    {
+      "id": "colectivos-ct-2026.12.0",
+      "derived_from": "colectivos-colombiatransit",
+      "path": "ingestion/data/gtfs/colectivos-ct-2026.12.0/gtfs.zip",
+      "sha256": "08a6499f6cea98d03ab7e7a38f222a351c3d6b10f4279a03e455eb454b1b2ec7"
     }
   ],
   "dem_candidatos": [

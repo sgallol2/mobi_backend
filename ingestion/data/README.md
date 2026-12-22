@@ -13,6 +13,8 @@ carpeta. Ningun componente lee archivos de fuera del repositorio.
 | `gtfs/alimentadoras-2026.12.1/` | GTFS estatico de las rutas 041, 022, 023, 024 y 042 (`*.txt`, `gtfs.zip`, `provenance.json`, `reporte.json`) | Derivado | `tools/gtfs_alimentadoras`: trazados y paraderos de los KML (OFFICIAL), operacion de la calibracion (OBSERVED) y el resto de supuestos `ASSUMED` |
 | `calibracion/telemetria-secretaria-2026-03.json` | Horario, frecuencias por franja y vuelta observados por `ID_GFLOTA` (dias laborales del 16 al 27 de marzo de 2026) | Derivado | `tools/gtfs_alimentadoras/calibrar_con_telemetria.py` a partir de los CSV de la Secretaria |
 | `gtfs/metro-2025-ext-2026.12.0/` | GTFS del Metro con calendario extendido a 2027 (`provenance.json`, `reporte.json`; el `gtfs.zip` no se versiona por licencia) | Derivado | `tools/gtfs_metro` a partir de `raw/gtfs/metro-medellin-2025-*.zip` + supuestos `ASSUMED` |
+| `gtfs/integrados-2024-ext-2026.12.0/` | 45 rutas integradas del Metro (MDO y SAO) del GTFS 2024 con calendario extendido a 2027 (`provenance.json`, `reporte.json`; el `gtfs.zip` no se versiona por licencia). Solo en el perfil `local-integrados` | Derivado | `tools/gtfs_metro` (filtro por agencia) a partir de `raw/gtfs/metro-medellin-2024-*.zip` + supuestos `ASSUMED` |
+| `gtfs/colectivos-ct-2026.12.0/` | Buses colectivos de Medellin del GTFS comunitario de ColombiaTransit, sin nuestras alimentadoras (`provenance.json`, `reporte.json`; el `gtfs.zip` no se versiona: sin licencia). Solo en el perfil `local-colectivos` | Derivado (PoC) | `tools/gtfs_colectivos` a partir de `raw/gtfs/colectivos-colombiatransit-*.zip` |
 
 Generado localmente y no versionado (`.gitignore`):
 

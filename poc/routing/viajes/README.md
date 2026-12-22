@@ -59,7 +59,10 @@ py poc\routing\scripts\evaluar_viajes.py
 Levanta OTP local (perfil `local`, puerto 8091), consulta OTP sin y con silla y Google, y escribe
 `resultados/viajes.md` y `resultados/revision-viajes.csv` (la planilla del nivel 3). Con
 `--sin-google` corre solo OTP. Con `--variante costos` usa el router-config que penaliza la
-accesibilidad desconocida y escribe `resultados/viajes-costos.md` (no toca la planilla). Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
+accesibilidad desconocida y escribe `resultados/viajes-costos.md` (no toca la planilla). Con
+`--perfil local-integrados` suma las rutas integradas del GTFS 2024 (`viajes-integrados.md`) y
+`--perfil local-colectivos` los buses colectivos del GTFS comunitario (`viajes-colectivos.md`).
+Una consulta a OTP que tarda mas de 60 s cuenta como sin respuesta (`TIEMPO_AGOTADO`). Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
 
 ## Resultado (2026-12-21, antes de la revision humana)
 
@@ -85,7 +88,25 @@ responde con p95 de 0,50 s (solo el motor).
 5. **La consulta con silla y costos es lenta:** p95 de 4,7 s y maximo 6,8 s solo en el motor (sin
    silla, 0,6 s). Pasa la meta de 3 s del §3; hay que medirla de nuevo en AWS (grupo 3) y revisar si
    bajan los costos o limitar la busqueda.
-6. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
+6. **Las rutas integradas del GTFS 2024 ayudan poco** (perfil `local-integrados`,
+   [detalle](../resultados/viajes-integrados.md)): OTP pasa de 15/26 a 16/26 (gana V04 Popular ->
+   Centro con `C6011` + A) y el consenso queda en 6/26. Mejora la ultima milla en el nororiente
+   (`C6011`, `C6018`, `C6015A`), pero los viajes que faltan necesitan buses del sur y del
+   occidente que tampoco estan en el feed 2024. En
+   silla con costos sigue en 12/26 y el p95 sube a 7,8 s por el grafo mas grande
+   ([detalle](../resultados/viajes-integrados-costos.md)). Las paradas de esas rutas vienen
+   marcadas accesibles por defecto, lo que puede favorecerlas en silla sin respaldo.
+7. **Con los buses colectivos (GTFS comunitario de ColombiaTransit) OTP cubre 21/26** (perfil
+   `local-colectivos`, [detalle](../resultados/viajes-colectivos.md)) y el consenso con Google
+   sube a 13/26. Gana los viajes con destino en El Poblado, San Javier, Robledo y Castilla (`130i`,
+   `225i-1`, `260i`, `195`). Los 5 que faltan necesitan datos que ese feed no trae: las integradas
+   del sur (V09, V10, V26), un bus de Bello (V13) y la 023 hacia el norte (V12,
+   posible limite de nuestro viaje modelo). El grafo mas grande sube el p95 sin silla a 2,2-2,8 s.
+8. **En silla con costos y colectivos OTP cubre 17/26, pero 6 consultas pasan de 60 s**
+   ([detalle](../resultados/viajes-colectivos-costos.md)); la mediana es 4,5 s. Con tanta red
+   "desconocida" la busqueda penalizada no termina a tiempo: hace falta calibrar las
+   penalizaciones o limitar la busqueda antes de usar esta variante con la red completa.
+9. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
    si se puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
 
 ## Clave de Google

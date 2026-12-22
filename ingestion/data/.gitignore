@@ -12,3 +12,5 @@ raw/gtfs/
 
 # GTFS derivados de feeds sin licencia de redistribucion: solo se versionan provenance.json y reporte.json
 gtfs/metro-*/gtfs.zip
+gtfs/integrados-*/gtfs.zip
+gtfs/colectivos-*/gtfs.zip

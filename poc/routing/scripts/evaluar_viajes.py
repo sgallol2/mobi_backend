@@ -16,15 +16,16 @@ Salidas:
   resultados/viajes.md                 resumen por viaje y cobertura por motor (versionado)
   resultados/revision-viajes.csv       planilla de revision humana (versionada; se llena a mano)
   resultados/crudo/viajes-otp.json     respuestas de OTP (no versionado)
-  resultados/viajes-<variante>.md      con --variante distinta de base
+  resultados/viajes-<perfil>-<variante>.md  con otro perfil o variante
 
 Uso (desde mobi_backend; Docker iniciado; la primera vez construye el grafo, ~4 min):
   py poc\\routing\\scripts\\evaluar_viajes.py
   py poc\\routing\\scripts\\evaluar_viajes.py --sin-google
   py poc\\routing\\scripts\\evaluar_viajes.py --variante costos --sin-google
+  py poc\\routing\\scripts\\evaluar_viajes.py --perfil local-integrados
 
-Con una variante distinta de base las salidas llevan su nombre (viajes-costos.md,
-crudo/viajes-otp-costos.json) y no se reescribe la planilla de revision.
+Con otro perfil o una variante distinta de base las salidas llevan su nombre (viajes-costos.md,
+viajes-integrados.md, crudo/viajes-otp-costos.json...) y no se reescribe la planilla de revision.
 """
 
 from __future__ import annotations
@@ -56,6 +57,8 @@ PUERTO = 8091
 FECHA = "2027-01-13"  # miercoles laboral fuera de la temporada navidena; igual para OTP y Google
 ZONA = "-05:00"
 ITINERARIOS = 5
+TIEMPO_MAX_S = 60  # una consulta que tarda mas cuenta como sin respuesta (20 veces la meta de 3 s)
+TIEMPO_AGOTADO = "TIEMPO_AGOTADO"
 GOOGLE_URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
 GOOGLE_CAMPOS = ",".join([
     "routes.duration", "routes.legs.steps.travelMode", "routes.legs.steps.distanceMeters",
@@ -92,10 +95,12 @@ def post_otp(query: str, variables: dict) -> tuple[dict, float]:
                                  headers={"Content-Type": "application/json"})
     inicio = time.perf_counter()
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with urllib.request.urlopen(req, timeout=TIEMPO_MAX_S) as r:
             datos = json.load(r)
     except urllib.error.HTTPError as e:
         datos = json.load(e)
+    except TimeoutError:
+        datos = {"data": {"planConnection": {"routingErrors": [{"code": TIEMPO_AGOTADO}], "edges": []}}}
     return datos, time.perf_counter() - inicio
 
 
@@ -224,6 +229,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--fecha", default=FECHA)
     p.add_argument("--sin-google", action="store_true")
+    p.add_argument("--perfil", default=PERFIL, help="perfil de OTP en infra/otp/perfiles (local, local-integrados)")
     p.add_argument("--variante", default="base", help="variante de router-config del perfil local (base, costos)")
     a = p.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
@@ -235,7 +241,7 @@ def main() -> None:
         raise SystemExit("Falta la clave de Google (GOOGLE_ROUTES_API_KEY o .env); usa --sin-google para correr solo OTP")
 
     res, crudo, latencias = {}, {}, {"otp": [], "otp_silla": []}
-    otp_local("servir", PERFIL, "--variante", a.variante, "--puerto", str(PUERTO), "--memoria", "4g")
+    otp_local("servir", a.perfil, "--variante", a.variante, "--puerto", str(PUERTO), "--memoria", "4g")
     try:
         lugar = lambda la, lo: {"coordinate": {"latitude": float(la), "longitude": float(lo)}}
         post_otp(query, {"origen": lugar(6.3, -75.55), "destino": lugar(6.25, -75.57),
@@ -260,7 +266,7 @@ def main() -> None:
             res[v["id"]] = r
             print(f"{v['id']} OTP: {texto(mejor(r['otp']))} | Google: {texto(mejor(r.get('google', [])))}")
     finally:
-        otp_local("detener", PERFIL)
+        otp_local("detener", a.perfil)
 
     # Niveles 1 y 2
     filas = []
@@ -271,7 +277,8 @@ def main() -> None:
         mo, mg = mejor(po), mejor(pg)
         filas.append({"v": v, "otp": mo, "google": mg, "silla": mejor(ps), "otp_cubre": bool(po),
                       "google_cubre": bool(pg), "silla_cubre": bool(ps), "consenso": consenso(mo, mg),
-                      "google_error": r.get("google_error"), "otp_errores": r["otp_errores"]})
+                      "google_error": r.get("google_error"), "otp_errores": r["otp_errores"],
+                      "errores_otp": r["otp_errores"], "errores_otp_silla": r["otp_silla_errores"]})
 
     # Nivel 3: planilla de revision
     sin_consenso = [f for f in filas if not f["consenso"]]
@@ -279,7 +286,8 @@ def main() -> None:
     controles = random.Random(SEMILLA).sample(con, min(CONTROLES_CONSENSO, len(con)))
     revisar = sorted(sin_consenso + controles, key=lambda f: f["v"]["id"])
     RESULTADOS.mkdir(parents=True, exist_ok=True)
-    sufijo = "" if a.variante == "base" else f"-{a.variante}"
+    partes = ([a.perfil.removeprefix("local-")] if a.perfil != PERFIL else []) + ([a.variante] if a.variante != "base" else [])
+    sufijo = "".join(f"-{x}" for x in partes)
     if not sufijo:
         escribir_revision(revisar)
 
@@ -307,7 +315,7 @@ def escribir_revision(revisar: list[dict]) -> None:
 
 def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str) -> Path:
     versiones = json.loads(VERSIONS_JSON.read_text(encoding="utf-8"))
-    perfil = json.loads((REPO_DIR / "infra" / "otp" / "perfiles" / f"{PERFIL}.json").read_text(encoding="utf-8"))
+    perfil = json.loads((REPO_DIR / "infra" / "otp" / "perfiles" / f"{a.perfil}.json").read_text(encoding="utf-8"))
     gtfs = {g["id"]: g for g in versiones["gtfs"]}
     n = len(filas)
     l = [
@@ -317,7 +325,7 @@ def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str
         "[viajes/README.md](../viajes/README.md). De Google solo se guarda si cubre el viaje, no su respuesta.",
         "",
         f"- Corrida: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC; viajes del {a.fecha} (miercoles)",
-        f"- OTP `{versiones['otp']['tag']}`, perfil `{PERFIL}`, router-config `{a.variante}`: OSM {versiones['osm']['date']}, DEM, GTFS "
+        f"- OTP `{versiones['otp']['tag']}`, perfil `{a.perfil}`, router-config `{a.variante}`: OSM {versiones['osm']['date']}, DEM, GTFS "
         + ", ".join(f"`{g['version']}` (`{gtfs[g['version']]['sha256'][:12]}`)" for g in perfil["gtfs"]),
         f"- Google Routes API `computeRoutes`, TRANSIT, con alternativas" if con_google else "- Google: no consultado (`--sin-google`)",
         "",
@@ -336,10 +344,11 @@ def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str
         l.append(f"| {c} | {len(fs)} | {cuenta('otp_cubre')} | {cuenta('silla_cubre')} | "
                  f"{cuenta('google_cubre') if con_google else '—'} | {cuenta('consenso') if con_google else '—'} |")
     l += ["", "Tiempo de respuesta de OTP (local; solo el motor, sin post-proceso ni red; la meta del §3, 3 s, es del total):", "",
-          "| Consulta | Consultas | Mediana | p95 | Maximo |", "|---|---|---|---|---|"]
+          f"| Consulta | Consultas | Mediana | p95 | Maximo | Sin respuesta en {TIEMPO_MAX_S} s |", "|---|---|---|---|---|---|"]
     for m, xs in latencias.items():
+        agotadas = sum(TIEMPO_AGOTADO in f["errores_" + m] for f in filas)
         l.append(f"| {'con silla' if m == 'otp_silla' else 'sin silla'} | {len(xs)} | {percentil(xs, .5):.2f} s | "
-                 f"**{percentil(xs, .95):.2f} s** | {max(xs):.2f} s |")
+                 f"**{percentil(xs, .95):.2f} s** | {max(xs):.2f} s | {agotadas} |")
     l += ["", "## Por viaje", "", "Mejor itinerario plausible de cada motor (— si ninguno lo es).", "",
           "| Viaje | Categoria | Hora | OTP | OTP con silla | Google | Consenso |", "|---|---|---|---|---|---|---|"]
     for f in filas:
@@ -348,8 +357,9 @@ def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str
         g = texto(f["google"]) if con_google else "—"
         if con_google and f["google_error"]:
             g = f"error: {f['google_error']}"
+        nota_s = f" ({TIEMPO_AGOTADO})" if not f["silla"] and TIEMPO_AGOTADO in f["errores_otp_silla"] else ""
         l.append(f"| {v['id']} {v['origen']} → {v['destino']} | {v['categoria']} | {v['hora']} | {texto(f['otp'])}{nota_o} | "
-                 f"{texto(f['silla'])} | {g} | {'si' if f['consenso'] else 'no'} |")
+                 f"{texto(f['silla'])}{nota_s} | {g} | {'si' if f['consenso'] else 'no'} |")
     if sufijo:
         l += ["", "Sin Google no se aplica el limite de duracion (doble del otro motor); los demas criterios si.", ""]
     else:

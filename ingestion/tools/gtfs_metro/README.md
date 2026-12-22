@@ -17,6 +17,7 @@ Solo biblioteca estandar de Python (3.10 o superior). Requiere el feed fuente en
 
 ```cmd
 py derivar_gtfs_metro.py config\metro_2025.json
+py derivar_gtfs_metro.py config\integrados_2024.json
 ```
 
 El zip es determinista: regenerarlo da el mismo SHA-256, asi que quien tenga el feed oficial
@@ -48,6 +49,28 @@ cuanto el Metro publique uno vigente.
   **0 errores**. Advertencias heredadas del oficial: 10 `duplicate_trips`, `stop_too_far_from_shape`
   (Cementerio Universal, linea O), `mixed_case_recommended_field` (`agency_name`),
   `missing_feed_contact_email_and_url`, y 2 `unsorted_stop_times` (informativo).
+
+## Rutas integradas del GTFS 2024 (`integrados-2024-ext-2026.12.0`)
+
+El GTFS 2025 ya no trae las rutas integradas del Metro: buses de Masivo de Occidente (`C3xxx`,
+occidente) y del Sistema Alimentador Oriental (`C6xxx`, nororiente). El de 2024 si, con
+calendario hasta 2024-12-31. `config/integrados_2024.json` usa la opcion `filtro` para
+conservar solo esas dos agencias y lo que usan sus rutas, y extiende el calendario igual que
+arriba. Las filas conservadas no se modifican.
+
+- 45 rutas, 30.723 viajes, 1.424 paradas, 86 trazados. Sin transbordos (los del feed son del
+  Metro). Las paradas no se comparten con el feed 2025: el cambio a pie entre bus y estacion lo
+  calcula OTP por la calle.
+- Accesibilidad: las 1.424 paradas vienen con `wheelchair_boarding=1` y ningun viaje con
+  `wheelchair_accessible`. Parece un valor por defecto del feed, no un dato relevado.
+- En `trips.txt` los `shape_id` traen espacios al final y en `shapes.txt` no; el filtro compara
+  sin espacios.
+- Validador de MobilityData: **0 errores**. Advertencias heredadas: 52 `duplicate_trips`, 581
+  `stops_too_close`, `non_ascii_or_non_printable_char` (ids con tilde), 2
+  `stop_too_far_from_shape`, entre otras.
+- **Supuesto fuerte:** que las rutas sigan operando en 2026-2027 con los recorridos y horarios de
+  2024. Confirmarlo con el Metro antes de usarlo fuera de la PoC. Por eso solo esta en el perfil
+  `local-integrados`, no en `local`.
 
 ## Licencia
 

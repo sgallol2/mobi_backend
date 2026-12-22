@@ -1,0 +1,17 @@
+{
+  "_comentario": "Como el perfil local, mas el GTFS comunitario de los buses colectivos de Medellin (ColombiaTransit, sin nuestras alimentadoras, que van calibradas en su propio feed). Ese feed ya trae las rutas integradas C3 y C6 (capas del Metro de 2026), por eso no incluye integrados-2024-ext. Solo para la PoC: el feed no es oficial ni tiene licencia. Variantes: base y costos.",
+  "nombre": "local-colectivos",
+  "osm": true,
+  "dem": true,
+  "gtfs": [
+    { "feed_id": "metro", "version": "metro-2025-ext-2026.12.0" },
+    { "feed_id": "alimentadoras", "version": "alimentadoras-2026.12.1" },
+    { "feed_id": "colectivos", "version": "colectivos-ct-2026.12.0" }
+  ],
+  "build_config": "infra/otp/config/build-config.json",
+  "otp_config": "infra/otp/config/otp-config.json",
+  "router_config": {
+    "base": "infra/otp/config/router-config.json",
+    "costos": "infra/otp/config/router-config.costos.json"
+  }
+}
