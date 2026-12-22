@@ -23,8 +23,12 @@ Uso (desde mobi_backend; Docker iniciado; la primera vez construye el grafo, ~4 
   py poc\\routing\\scripts\\evaluar_viajes.py --sin-google
   py poc\\routing\\scripts\\evaluar_viajes.py --variante costos --sin-google
   py poc\\routing\\scripts\\evaluar_viajes.py --perfil local-integrados
+  py poc\\routing\\scripts\\evaluar_viajes.py --perfil local-colectivos --variante costos --ventana 5 --sin-google
 
-Con otro perfil o una variante distinta de base las salidas llevan su nombre (viajes-costos.md,
+--ventana limita el rango de horas de salida que explora OTP (searchWindow, en minutos); sin ella lo
+elige OTP.
+
+Con otro perfil, una variante distinta de base o una ventana las salidas llevan su nombre (viajes-costos.md,
 viajes-integrados.md, crudo/viajes-otp-costos.json...) y no se reescribe la planilla de revision.
 """
 
@@ -231,6 +235,7 @@ def main() -> None:
     p.add_argument("--sin-google", action="store_true")
     p.add_argument("--perfil", default=PERFIL, help="perfil de OTP en infra/otp/perfiles (local, local-integrados)")
     p.add_argument("--variante", default="base", help="variante de router-config del perfil local (base, costos)")
+    p.add_argument("--ventana", type=int, help="ventana de busqueda de OTP en minutos (defecto: la elige OTP)")
     a = p.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
 
@@ -249,7 +254,8 @@ def main() -> None:
         for v in viajes:
             salida = f"{a.fecha}T{v['hora']}:00{ZONA}"
             base = {"origen": lugar(v["origen_lat"], v["origen_lon"]), "destino": lugar(v["destino_lat"], v["destino_lon"]),
-                    "salida": salida, "itinerarios": ITINERARIOS}
+                    "salida": salida, "itinerarios": ITINERARIOS,
+                    **({"ventana": f"PT{a.ventana}M"} if a.ventana else {})}
             r = {}
             for modo, prefs in (("otp", None), ("otp_silla", {"accessibility": {"wheelchair": {"enabled": True}}})):
                 variables = {**base, **({"preferencias": prefs} if prefs else {})}
@@ -287,6 +293,7 @@ def main() -> None:
     revisar = sorted(sin_consenso + controles, key=lambda f: f["v"]["id"])
     RESULTADOS.mkdir(parents=True, exist_ok=True)
     partes = ([a.perfil.removeprefix("local-")] if a.perfil != PERFIL else []) + ([a.variante] if a.variante != "base" else [])
+    partes += [f"ventana{a.ventana}"] if a.ventana else []
     sufijo = "".join(f"-{x}" for x in partes)
     if not sufijo:
         escribir_revision(revisar)
@@ -325,7 +332,7 @@ def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str
         "[viajes/README.md](../viajes/README.md). De Google solo se guarda si cubre el viaje, no su respuesta.",
         "",
         f"- Corrida: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC; viajes del {a.fecha} (miercoles)",
-        f"- OTP `{versiones['otp']['tag']}`, perfil `{a.perfil}`, router-config `{a.variante}`: OSM {versiones['osm']['date']}, DEM, GTFS "
+        f"- OTP `{versiones['otp']['tag']}`, perfil `{a.perfil}`, router-config `{a.variante}`, ventana de busqueda {f'{a.ventana} min' if a.ventana else 'elegida por OTP'}: OSM {versiones['osm']['date']}, DEM, GTFS "
         + ", ".join(f"`{g['version']}` (`{gtfs[g['version']]['sha256'][:12]}`)" for g in perfil["gtfs"]),
         f"- Google Routes API `computeRoutes`, TRANSIT, con alternativas" if con_google else "- Google: no consultado (`--sin-google`)",
         "",

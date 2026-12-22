@@ -62,6 +62,7 @@ Levanta OTP local (perfil `local`, puerto 8091), consulta OTP sin y con silla y 
 accesibilidad desconocida y escribe `resultados/viajes-costos.md` (no toca la planilla). Con
 `--perfil local-integrados` suma las rutas integradas del GTFS 2024 (`viajes-integrados.md`) y
 `--perfil local-colectivos` los buses colectivos del GTFS comunitario (`viajes-colectivos.md`).
+`--ventana 10` limita a 10 minutos el rango de salidas que explora OTP.
 Una consulta a OTP que tarda mas de 60 s cuenta como sin respuesta (`TIEMPO_AGOTADO`). Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
 
 ## Resultado (2026-12-21, antes de la revision humana)
@@ -103,10 +104,25 @@ responde con p95 de 0,50 s (solo el motor).
    del sur (V09, V10, V26), un bus de Bello (V13) y la 023 hacia el norte (V12,
    posible limite de nuestro viaje modelo). El grafo mas grande sube el p95 sin silla a 2,2-2,8 s.
 8. **En silla con costos y colectivos OTP cubre 17/26, pero 6 consultas pasan de 60 s**
-   ([detalle](../resultados/viajes-colectivos-costos.md)); la mediana es 4,5 s. Con tanta red
-   "desconocida" la busqueda penalizada no termina a tiempo: hace falta calibrar las
-   penalizaciones o limitar la busqueda antes de usar esta variante con la red completa.
-9. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
+   ([detalle](../resultados/viajes-colectivos-costos.md)); la mediana es 4,5 s. No es por
+   correr en local: cada consulta usa un solo nucleo al 100 % y la memoria no crece (la EC2 definida,
+   `t3.large`, tiene 2 vCPU; no se midio en AWS). Tampoco son los costos de lo desconocido: con 0,
+   60 o 600 s V16 y V18 siguen siendo lentos. OTP acumula demasiadas alternativas que ninguna otra
+   supera (Raptor) y las compara entre si; influyen la ventana de busqueda y las penalizaciones de
+   escaleras y calles no accesibles, que no conviene quitar.
+9. **Acortar la ventana de busqueda (`--ventana`, rango de horas de salida que explora OTP) baja el
+   tiempo pero pierde viajes.** Perfil `local-colectivos`, `costos`:
+
+   | Ventana | Cubre sin silla | Cubre con silla | p95 con silla | Maximo con silla |
+   |---|---|---|---|---|
+   | [5 min](../resultados/viajes-colectivos-costos-ventana5.md) | 17/26 | 14/26 | 1,7 s | 3,9 s |
+   | [10 min](../resultados/viajes-colectivos-costos-ventana10.md) | 18/26 | 17/26 | 3,4 s | 8,4 s |
+   | [15 min](../resultados/viajes-colectivos-costos-ventana15.md) | 19/26 | 18/26 | 6,9 s | 17,1 s |
+   | [La elige OTP](../resultados/viajes-colectivos-costos.md) | 21/26 | 17/26 | mas de 60 s | mas de 60 s |
+
+   Se pierden viajes cuyo bus pasa menos seguido que la ventana (V05, 20:30). Sin silla no hace
+   falta acortarla. Con silla, 10 min es el mejor equilibrio medido, pero aun no cumple los 3 s.
+10. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
    si se puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
 
 ## Clave de Google

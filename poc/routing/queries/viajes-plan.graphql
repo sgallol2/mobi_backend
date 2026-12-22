@@ -1,10 +1,11 @@
 query ViajesPlan($origen: PlanLocationInput!, $destino: PlanLocationInput!, $salida: OffsetDateTime!,
-                $preferencias: PlanPreferencesInput, $itinerarios: Int!) {
+                $preferencias: PlanPreferencesInput, $itinerarios: Int!, $ventana: Duration) {
   planConnection(
     origin: { location: $origen }
     destination: { location: $destino }
     dateTime: { earliestDeparture: $salida }
     first: $itinerarios
+    searchWindow: $ventana
     preferences: $preferencias
   ) {
     routingErrors { code description }
