@@ -1,0 +1,321 @@
+"""
+Construye un GTFS de buses con recorridos y paraderos oficiales (capas de la Alcaldia de Medellin y
+del Metro) para las rutas que no estan en otro feed. La operacion es la observada con telemetria en
+las rutas de 'calibracion' y supuesta en las demas.
+
+Cada sentido de una ruta es un viaje por frecuencias. Los paraderos se ubican sobre el recorrido
+respetando su orden oficial (NRO_PARADA); la capa del Metro no trae orden y se usa la posicion mas
+cercana. Las horas salen de la distancia y de la velocidad (la observada: largo de los dos sentidos
+entre la mediana de la vuelta; o la supuesta).
+
+Salidas en ingestion/data/gtfs/<version>/:
+  gtfs.zip         zip determinista
+  provenance.json  registros data_provenance (OFFICIAL la geometria, OBSERVED o ASSUMED la operacion)
+  reporte.json     por sentido: paraderos, largo, duracion y advertencias
+
+Y registra el feed en infra/otp/versions.json. Requiere el entorno de gtfs_alimentadoras.
+
+Uso:
+  ..\\gtfs_alimentadoras\\.venv\\Scripts\\python construir_gtfs_buses.py config\\buses_zona_piloto.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import unicodedata
+import uuid
+from datetime import datetime, timezone
+from itertools import permutations
+from pathlib import Path
+
+import numpy as np
+import shapely
+from pyproj import Transformer
+from shapely.ops import linemerge
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent / d) for d in ("routing_data", "gtfs_metro")]
+from comun import DATA_DIR, ErrorDatos, cargar_versiones, ejecutar, guardar_versiones, ruta_repo, sha256  # noqa: E402
+from derivar_gtfs_metro import csv_bytes, zip_determinista  # noqa: E402
+
+PROV_NS = uuid.UUID("6f1c2a52-6a0e-4c35-9a52-0b6d1f3c0a41")  # el mismo de tools/gtfs_alimentadoras
+DIAS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+PASO_M = 5             # resolucion para ubicar paraderos sobre el recorrido
+HUECO_MAX_M = 100      # hueco entre partes de un recorrido que se une sin advertir
+PARADERO_MAX_M = 50    # distancia de un paradero al recorrido que se advierte
+SENTIDOS = {"Origen-Destino": 0, "Destino-Origen": 1}
+
+# Se trabaja en metros: la capa de la Alcaldia ya viene en EPSG:9377 (origen nacional).
+A_METROS = Transformer.from_crs("EPSG:4326", "EPSG:9377", always_xy=True)
+A_LONLAT = Transformer.from_crs("EPSG:9377", "EPSG:4326", always_xy=True)
+
+
+def leer(ruta: str) -> list[dict]:
+    return json.loads((DATA_DIR / ruta).read_text(encoding="utf-8"))["features"]
+
+
+def slug(texto: str) -> str:
+    t = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Za-z0-9]+", "-", t).strip("-").upper()
+
+
+def hhmmss(segundos: float) -> str:
+    s = int(round(segundos))
+    return f"{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}"
+
+
+def unir(partes: list, avisos: list[str]) -> shapely.LineString:
+    """Una sola linea a partir de las partes, en el orden que deja menos huecos (la capa a veces
+    las trae desordenadas). No cambia el sentido de ninguna."""
+    if len(partes) > 1:
+        unida = linemerge(shapely.MultiLineString([[c[:2] for c in p] for p in partes]), directed=True)
+        partes = [list(g.coords) for g in getattr(unida, "geoms", [unida])]
+        if len(partes) > 6:
+            raise ErrorDatos(f"recorrido en {len(partes)} partes: revisar la capa")
+        partes = min(permutations(partes), key=lambda ps: sum(np.hypot(b[0][0] - a[-1][0], b[0][1] - a[-1][1])
+                                                              for a, b in zip(ps, ps[1:])))
+    coords = [tuple(c[:2]) for c in partes[0]]
+    for p in partes[1:]:
+        hueco = float(np.hypot(p[0][0] - coords[-1][0], p[0][1] - coords[-1][1]))
+        if hueco > HUECO_MAX_M:
+            avisos.append(f"recorrido en partes con un hueco de {hueco:.0f} m, unido en linea recta")
+        coords += [tuple(c[:2]) for c in p]
+    return shapely.LineString(coords)
+
+
+def ubicar(linea: shapely.LineString, xy: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Metro sobre la linea de cada paradero, sin retroceder: minimiza la suma de distancias al
+    cuadrado (programacion dinamica), para que un recorrido que pasa dos veces por una calle no
+    invierta el orden."""
+    m = np.linspace(0, linea.length, max(2, int(linea.length / PASO_M) + 1))
+    muestras = shapely.get_coordinates(shapely.line_interpolate_point(linea, m))
+    costo = ((xy[:, None, :] - muestras[None]) ** 2).sum(axis=2)
+    acum, previos = costo[0], []
+    for fila in costo[1:]:
+        minimo = np.minimum.accumulate(acum)
+        previos.append(np.maximum.accumulate(np.where(acum == minimo, np.arange(len(m)), 0)))
+        acum = fila + minimo
+    k = [int(np.argmin(acum))]
+    for previo in reversed(previos):
+        k.append(int(previo[k[-1]]))
+    k = np.array(k[::-1])
+    return m[k], np.sqrt(costo[np.arange(len(xy)), k])
+
+
+def sentidos_alcaldia(cfg: dict) -> list[dict]:
+    pedidas = set(cfg["id_ruta"])
+    paraderos: dict = {}
+    for f in leer(cfg["paraderos"]):
+        p = f["properties"]
+        if str(p["id_ruta"]) in pedidas:
+            paraderos.setdefault((str(p["id_ruta"]), p["recorrido"]), []).append({
+                "stop_id": f"AM-{p['id_paradero']}", "orden": p["nro_parada"],
+                "nombre": p["nombre"] or p["direccion"], "xy": f["geometry"]["coordinates"][:2]})
+    salida = []
+    for f in leer(cfg["rutas"]):
+        p, g = f["properties"], f["geometry"]
+        if p["id_ruta"] not in pedidas:
+            continue
+        salida.append({
+            "fuente": cfg["source_id"], "route_id": p["id_ruta"], "corto": p["codigo"], "largo": p["nombre"],
+            "empresa": p["empresa"], "sentido": SENTIDOS[p["recorrido"]], "destino": None,
+            "partes": [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"],
+            "paradas": sorted(paraderos.get((p["id_ruta"], p["recorrido"]), []), key=lambda s: s["orden"])})
+    return salida
+
+
+def sentidos_metro(cfg: dict) -> list[dict]:
+    a_m = lambda c: list(A_METROS.transform(c[0], c[1]))  # noqa: E731
+    paradas: dict = {}
+    for f in leer(cfg["paraderos"]):
+        p = f["properties"]
+        if p["ruta"] in cfg["ruta"]:
+            lon, lat = f["geometry"]["coordinates"][:2]
+            paradas.setdefault(p["itinerario"], []).append({
+                "stop_id": f"MM-{slug(p['parada'])}-{round(lat * 1e4) % 10000:04d}{round(-lon * 1e4) % 10000:04d}",
+                "orden": None, "nombre": p["parada"], "xy": a_m((lon, lat))})
+    salida = []
+    for f in leer(cfg["rutas"]):
+        p, g = f["properties"], f["geometry"]
+        if p["ruta"] not in cfg["ruta"]:
+            continue
+        partes = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+        salida.append({
+            "fuente": cfg["source_id"], "route_id": p["ruta"], "corto": p["ruta"],
+            "largo": p["linea"].removeprefix(p["ruta"]).strip(), "empresa": cfg["empresa"],
+            "sentido": int(p["sentido"]) - 1, "destino": p["itinerario"].removeprefix(p["ruta"]).strip(),
+            "partes": [[a_m(c) for c in parte] for parte in partes],
+            "paradas": paradas.get(p["itinerario"], [])})
+    return salida
+
+
+def armar(s: dict) -> dict:
+    avisos: list[str] = []
+    if len(s["paradas"]) < 2:
+        raise ErrorDatos(f"{s['corto']} sentido {s['sentido']}: {len(s['paradas'])} paraderos")
+    linea = unir(s["partes"], avisos)
+    xy = np.array([p["xy"] for p in s["paradas"]], float)
+    if any(p["orden"] is None for p in s["paradas"]):
+        m = shapely.line_locate_point(linea, shapely.points(xy))
+        i = np.argsort(m, kind="stable")
+        s["paradas"], xy = [s["paradas"][k] for k in i], xy[i]
+        m, dist = m[i], shapely.distance(linea, shapely.points(xy))
+    else:
+        m, dist = ubicar(linea, xy)
+    # Un sentido digitalizado al reves dejaria los paraderos amontonados: se compara con el inverso.
+    _, dist_inv = ubicar(linea.reverse(), xy)
+    if np.sum(dist_inv ** 2) < np.sum(dist ** 2) * 0.5 and dist.max() > PARADERO_MAX_M:
+        linea = linea.reverse()
+        m, dist = ubicar(linea, xy)
+        avisos.append("recorrido digitalizado al reves: se invirtio")
+    for p, d in zip(s["paradas"], dist):
+        if d > PARADERO_MAX_M:
+            avisos.append(f"paradero {p['stop_id']} a {d:.0f} m del recorrido")
+    return {**s, "linea": linea, "m": m, "dist": dist, "avisos": avisos}
+
+
+def operar(sentidos: list[dict], cfg: dict) -> None:
+    """Agrega a cada sentido sus frecuencias y el segundo de paso por cada paradero."""
+    sup, cal = cfg["supuestos"], cfg["calibracion"]
+    observadas = json.loads((DATA_DIR / cal["archivo"]).read_text(encoding="utf-8"))["rutas"]
+    for s in sentidos:
+        s["obs"] = observadas[cal["rutas"][s["route_id"]]] if s["route_id"] in cal["rutas"] else None
+        if s["obs"]:
+            largo = sum(o["linea"].length for o in sentidos if o["route_id"] == s["route_id"])
+            velocidad_ms = largo / (s["obs"]["vuelta_observada_min_mediana"] * 60)
+            s["frecuencias"] = s["obs"]["frecuencias"]
+        else:
+            velocidad_ms = sup["velocidad_kmh"]["valor"] / 3.6
+            s["frecuencias"] = sup["frecuencias"]["valor"]
+        t = np.round((s["m"] - s["m"][0]) / velocidad_ms)
+        for i in range(1, len(t)):   # dos paraderos en el mismo punto: al menos 1 s
+            t[i] = max(t[i], t[i - 1] + 1)
+        s["t"], s["kmh"] = t, round(velocidad_ms * 3.6, 1)
+
+
+def tablas(cfg: dict, sentidos: list[dict]) -> dict[str, tuple[list[str], list[dict]]]:
+    feed, sup = cfg["feed"], {k: v["valor"] for k, v in cfg["supuestos"].items()}
+    t = {n: [] for n in ("agency", "routes", "trips", "stop_times", "shapes", "frequencies")}
+    stops, agencias, rutas = {}, {}, {}
+    for s in sentidos:
+        ag = slug(s["empresa"])
+        agencias[ag] = s["empresa"]
+        rutas.setdefault(s["route_id"], {"route_id": s["route_id"], "agency_id": ag, "route_short_name": s["corto"],
+                                         "route_long_name": s["largo"], "route_type": 3})
+        viaje = f"{s['route_id']}_{s['sentido']}"
+        t["trips"].append({"route_id": s["route_id"], "service_id": "DIARIO", "trip_id": viaje,
+                           "trip_headsign": s["destino"] or s["paradas"][-1]["nombre"], "direction_id": s["sentido"],
+                           "shape_id": viaje, "wheelchair_accessible": sup["accesibilidad"]})
+        for i, (p, m, seg) in enumerate(zip(s["paradas"], s["m"], s["t"]), 1):
+            t["stop_times"].append({"trip_id": viaje, "arrival_time": hhmmss(seg), "departure_time": hhmmss(seg),
+                                    "stop_id": p["stop_id"], "stop_sequence": i, "timepoint": 0,
+                                    "shape_dist_traveled": f"{m:.1f}"})
+            lon, lat = A_LONLAT.transform(*p["xy"])
+            stops[p["stop_id"]] = {"stop_id": p["stop_id"], "stop_name": p["nombre"], "stop_lat": f"{lat:.6f}",
+                                   "stop_lon": f"{lon:.6f}", "wheelchair_boarding": sup["accesibilidad"]}
+        c = shapely.get_coordinates(s["linea"])
+        acum = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]
+        for i, (lon, lat, d) in enumerate(zip(*A_LONLAT.transform(c[:, 0], c[:, 1]), acum), 1):
+            t["shapes"].append({"shape_id": viaje, "shape_pt_lat": f"{lat:.6f}", "shape_pt_lon": f"{lon:.6f}",
+                                "shape_pt_sequence": i, "shape_dist_traveled": f"{d:.1f}"})
+        t["frequencies"] += [{"trip_id": viaje, **f, "exact_times": 0} for f in s["frecuencias"]]
+    t["routes"], t["stops"] = list(rutas.values()), [stops[k] for k in sorted(stops)]
+    t["agency"] = [{"agency_id": k, "agency_name": v, "agency_url": feed["publisher_url"],
+                    "agency_timezone": "America/Bogota", "agency_lang": "es"} for k, v in sorted(agencias.items())]
+    t["calendar"] = [{"service_id": "DIARIO", **{d: 1 for d in DIAS}, "start_date": feed["start_date"], "end_date": feed["end_date"]}]
+    t["feed_info"] = [{"feed_publisher_name": feed["publisher_name"], "feed_publisher_url": feed["publisher_url"],
+                       "feed_lang": feed["lang"], "feed_start_date": feed["start_date"], "feed_end_date": feed["end_date"],
+                       "feed_version": feed["version"]}]
+    # La licencia CC BY-SA de la Alcaldia exige atribucion.
+    t["attributions"] = [{"attribution_id": k, "organization_name": n, "is_producer": 0, "is_operator": 0, "is_authority": 1}
+                         for k, n in (("alcaldia", "Alcaldia de Medellin, Secretaria de Movilidad (CC BY-SA)"),
+                                      ("metro", "Metro de Medellin"))]
+    return {f"{n}.txt": (list(filas[0]), filas) for n, filas in t.items()}
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("config", type=Path)
+    p.add_argument("--no-registrar", action="store_true", help="no modificar versions.json")
+    p.add_argument("--reemplazar", action="store_true", help="reemplazar el registro si el SHA-256 cambio")
+    a = p.parse_args()
+    cfg = json.loads(a.config.read_text(encoding="utf-8"))
+    feed, sup = cfg["feed"], cfg["supuestos"]
+
+    crudos = sentidos_alcaldia(cfg["alcaldia"]) + sentidos_metro(cfg["metro"])
+    esperadas = set(cfg["alcaldia"]["id_ruta"]) | set(cfg["metro"]["ruta"])
+    claves = [(s["route_id"], s["sentido"]) for s in crudos]
+    if {r for r, _ in claves} != esperadas or len(claves) != len(set(claves)):
+        raise ErrorDatos(f"Rutas ausentes o sentidos repetidos: faltan {sorted(esperadas - {r for r, _ in claves})}")
+    sentidos = sorted((armar(s) for s in crudos), key=lambda s: (s["route_id"], s["sentido"]))
+    operar(sentidos, cfg)
+    datos = tablas(cfg, sentidos)
+
+    salida = DATA_DIR / "gtfs" / feed["version"]
+    zip_path = salida / "gtfs.zip"
+    zip_determinista(zip_path, {n: csv_bytes(c, f) for n, (c, f) in datos.items()})
+    checksum = sha256(zip_path)
+
+    registros, aplica = [], {}
+    for capa in ("alcaldia", "metro"):
+        c = cfg[capa]
+        pid = str(uuid.uuid5(PROV_NS, f"{c['source_id']}|{feed['version']}"))
+        refs = "; ".join(f"{c[k]} (sha256 {sha256(DATA_DIR / c[k])})" for k in ("rutas", "paraderos"))
+        registros.append({"provenance_id": pid, "source_id": c["source_id"], "source_ref": refs, "data_class": "OFFICIAL",
+                          "method": "GEOJSON_DERIVED", "confidence": "HIGH", "notes": c["descripcion"]})
+        propios = [s for s in sentidos if s["fuente"] == c["source_id"]]
+        aplica[pid] = sorted({f"route:{s['route_id']}" for s in propios} | {f"shape:{s['route_id']}_{s['sentido']}" for s in propios}
+                             | {f"stop:{q['stop_id']}" for s in propios for q in s["paradas"]})
+    pid = str(uuid.uuid5(PROV_NS, f"supuestos|{feed['version']}"))
+    registros.append({"provenance_id": pid, "source_id": "supuestos_configuracion", "source_ref": f"config/{a.config.name}",
+                      "data_class": "ASSUMED", "method": "EXPERT_ESTIMATE", "confidence": "LOW",
+                      "notes": "; ".join(f"{k}: {v['motivo']}" for k, v in sup.items())})
+    aplica[pid] = [f"trip:{s['route_id']}_{s['sentido']}" for s in sentidos if not s["obs"]]
+    cal = cfg["calibracion"]
+    pid = str(uuid.uuid5(PROV_NS, f"calibracion|{feed['version']}"))
+    registros.append({"provenance_id": pid, "source_id": "telemetria_secretaria_aranjuez",
+                      "source_ref": f"{cal['archivo']} (sha256 {sha256(DATA_DIR / cal['archivo'])})", "data_class": "OBSERVED",
+                      "method": "CALIBRATED_FROM_AVL", "confidence": "MEDIUM",
+                      "notes": "Horario, frecuencias y vuelta mediana de dias laborales de marzo de 2026; se usan todos los dias"})
+    aplica[pid] = [f"trip:{s['route_id']}_{s['sentido']}" for s in sentidos if s["obs"]]
+    proveniencia = {"feed_version": {"feed_id": feed["feed_id"], "version": feed["version"], "checksum_sha256": checksum,
+                                     "generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds")},
+                    "data_provenance": registros, "aplica_a": aplica, "supuestos": sup}
+    reporte = {"version": feed["version"], "checksum_sha256": checksum, "rutas": len(datos["routes.txt"][1]),
+               "sentidos": len(sentidos), "paradas": len(datos["stops.txt"][1]),
+               "por_sentido": {f"{s['route_id']}_{s['sentido']}": {
+                   "ruta": f"{s['corto']} {s['largo']}", "paraderos": len(s["paradas"]), "largo_km": round(s["linea"].length / 1000, 1),
+                   "operacion": "OBSERVED" if s["obs"] else "ASSUMED", "velocidad_kmh": s["kmh"],
+                   "duracion_min": round(float(s["t"][-1]) / 60, 1), "paradero_a_recorrido_max_m": round(float(s["dist"].max()), 1),
+                   "advertencias": s["avisos"]} for s in sentidos}}
+    for nombre, contenido in (("provenance.json", proveniencia), ("reporte.json", reporte)):
+        (salida / nombre).write_text(json.dumps(contenido, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"{zip_path}: sha256 {checksum}\n{reporte['rutas']} rutas, {len(sentidos)} sentidos, {reporte['paradas']} paradas")
+    for k, v in reporte["por_sentido"].items():
+        print(f"  {k} {v['ruta']}: {v['paraderos']} par, {v['largo_km']} km, {v['duracion_min']} min, max {v['paradero_a_recorrido_max_m']} m", *v["advertencias"], sep="\n      - " if v["advertencias"] else "")
+
+    if a.no_registrar:
+        return
+    versiones = cargar_versiones()
+    actual = next((g for g in versiones["gtfs"] if g["id"] == feed["version"]), None)
+    if actual and actual.get("sha256") == checksum:
+        print("versions.json ya tiene este feed")
+        return
+    if actual and not a.reemplazar:
+        raise ErrorDatos(f"{feed['version']} ya esta registrado con otro SHA-256. Usa --reemplazar.")
+    entrada = {"id": feed["version"], "source": "ingestion/tools/gtfs_buses_oficiales (capas MR de la Alcaldia de Medellin, CC BY-SA, y de alimentadoras del Metro; operacion observada en 2 rutas y supuesta en 29)",
+               "path": ruta_repo(zip_path), "sha256": checksum}
+    if actual:
+        actual.clear()
+        actual.update(entrada)
+    else:
+        versiones["gtfs"].append(entrada)
+    guardar_versiones(versiones)
+    print("versions.json actualizado")
+
+
+if __name__ == "__main__":
+    ejecutar(main)

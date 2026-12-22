@@ -1,0 +1,59 @@
+{
+  "_comentario": "Configuracion de construir_gtfs_buses.py. Rutas de la zona piloto que no estan en alimentadoras-* (calibradas con telemetria) ni en integrados-2024-ext (horario oficial del Metro de 2024). Recorridos y paraderos oficiales; la operacion es observada (OBSERVED) en las rutas de 'calibracion' y supuesta (ASSUMED) en las demas hasta tener los actos o los horarios.",
+
+  "feed": {
+    "feed_id": "buses",
+    "version": "buses-oficiales-2026.12.0",
+    "publisher_name": "MOBI - plataforma de movilidad accesible (derivado de datos de la Alcaldia de Medellin y del Metro de Medellin)",
+    "publisher_url": "https://www.medellin.gov.co",
+    "lang": "es",
+    "start_date": "20260101",
+    "end_date": "20271231"
+  },
+
+  "alcaldia": {
+    "source_id": "alcaldia_medellin_rutas_transporte_publico_mr",
+    "descripcion": "Capas 'Rutas de transporte publico (MR)' y paraderos de la Secretaria de Movilidad de Medellin (GeoMedellin, CC BY-SA), EPSG:9377",
+    "rutas": "raw/red/alcaldia-rutas-mr-2026-12-22.geojson",
+    "paraderos": "raw/red/alcaldia-paraderos-mr-2026-12-22.geojson",
+    "id_ruta": ["90005", "90013", "90072", "90093", "90094", "90095", "90096", "90097", "90098", "90105", "90106", "90111", "90113", "90116", "90122", "90202", "90206", "90209", "90212", "90214", "90217", "90218", "90220", "90222", "90223", "90235", "90236", "90237", "90238", "90307"]
+  },
+
+  "metro": {
+    "source_id": "metro_medellin_alimentadoras",
+    "descripcion": "Capas de rutas y paradas de alimentadoras de los datos abiertos del Metro de Medellin, EPSG:4326",
+    "rutas": "raw/metro/alimentadoras-rutas-2026-12-22.geojson",
+    "paraderos": "raw/metro/alimentadoras-paradas-2026-12-22.geojson",
+    "ruta": ["C6-016A"],
+    "empresa": "SAO6 - Sistema Alimentador Oriental"
+  },
+
+  "calibracion": {
+    "_comentario": "id_ruta de la capa -> ID_GFLOTA de la telemetria. 90209 es la 041 derecha y 90206 la 024 Playon; alimentadoras-* trae las variantes 041 izquierda (90210) y 024 Oriental (90207).",
+    "archivo": "calibracion/telemetria-secretaria-2026-03.json",
+    "rutas": { "90209": "121265", "90206": "111245" }
+  },
+
+  "supuestos": {
+    "calendario": {
+      "valor": "todos los dias",
+      "motivo": "Sin dato: se usa la operacion laboral todos los dias, igual que en alimentadoras-*"
+    },
+    "frecuencias": {
+      "valor": [
+        { "start_time": "04:00:00", "end_time": "09:00:00", "headway_secs": 540 },
+        { "start_time": "09:00:00", "end_time": "19:00:00", "headway_secs": 600 },
+        { "start_time": "19:00:00", "end_time": "21:00:00", "headway_secs": 1080 }
+      ],
+      "motivo": "Mediana de las variantes con telemetria de una sola empresa (marzo de 2026), redondeada hacia arriba"
+    },
+    "velocidad_kmh": {
+      "valor": 12,
+      "motivo": "Paradas incluidas. Mediana (12,2) de largo oficial / vuelta observada en las 7 rutas con ambos datos (11,7 a 15,3)"
+    },
+    "accesibilidad": {
+      "valor": 0,
+      "motivo": "Ninguna fuente la trae: wheelchair_boarding y wheelchair_accessible quedan como desconocido"
+    }
+  }
+}

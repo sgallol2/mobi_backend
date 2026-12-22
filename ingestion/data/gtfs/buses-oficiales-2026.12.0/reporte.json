@@ -1,0 +1,675 @@
+{
+  "version": "buses-oficiales-2026.12.0",
+  "checksum_sha256": "78ec1bb6b2529196b933db199ead81f8f3f4a8fce999eb381c37813326d50399",
+  "rutas": 31,
+  "sentidos": 62,
+  "paradas": 936,
+  "por_sentido": {
+    "90005_0": {
+      "ruta": "300 Circular",
+      "paraderos": 28,
+      "largo_km": 10.0,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 50.0,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90005_1": {
+      "ruta": "300 Circular",
+      "paraderos": 43,
+      "largo_km": 20.6,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 100.5,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90013_0": {
+      "ruta": "309 Ruta de la Salud izquierda",
+      "paraderos": 51,
+      "largo_km": 18.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 92.1,
+      "paradero_a_recorrido_max_m": 11.7,
+      "advertencias": []
+    },
+    "90013_1": {
+      "ruta": "309 Ruta de la Salud izquierda",
+      "paraderos": 23,
+      "largo_km": 10.1,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 48.3,
+      "paradero_a_recorrido_max_m": 11.6,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90072_0": {
+      "ruta": "250M Moravia",
+      "paraderos": 19,
+      "largo_km": 10.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 51.7,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": []
+    },
+    "90072_1": {
+      "ruta": "250M Moravia",
+      "paraderos": 18,
+      "largo_km": 11.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 53.1,
+      "paradero_a_recorrido_max_m": 10.0,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90093_0": {
+      "ruta": "255A Las Flores-Moravia-Centro",
+      "paraderos": 52,
+      "largo_km": 22.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 111.7,
+      "paradero_a_recorrido_max_m": 62.3,
+      "advertencias": [
+        "paradero AM-53409 a 62 m del recorrido"
+      ]
+    },
+    "90093_1": {
+      "ruta": "255A Las Flores-Moravia-Centro",
+      "paraderos": 53,
+      "largo_km": 21.7,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 104.6,
+      "paradero_a_recorrido_max_m": 11.3,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90094_0": {
+      "ruta": "260CL Clínica",
+      "paraderos": 22,
+      "largo_km": 9.8,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 49.2,
+      "paradero_a_recorrido_max_m": 10.3,
+      "advertencias": []
+    },
+    "90094_1": {
+      "ruta": "260CL Clínica",
+      "paraderos": 21,
+      "largo_km": 10.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 48.6,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90095_0": {
+      "ruta": "260C Córdoba",
+      "paraderos": 24,
+      "largo_km": 9.1,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 45.5,
+      "paradero_a_recorrido_max_m": 13.6,
+      "advertencias": []
+    },
+    "90095_1": {
+      "ruta": "260C Córdoba",
+      "paraderos": 23,
+      "largo_km": 9.5,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 44.9,
+      "paradero_a_recorrido_max_m": 10.3,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90096_0": {
+      "ruta": "260i Seminario integrada",
+      "paraderos": 18,
+      "largo_km": 6.9,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 34.5,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90096_1": {
+      "ruta": "260i Seminario integrada",
+      "paraderos": 18,
+      "largo_km": 6.8,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 31.3,
+      "paradero_a_recorrido_max_m": 119.8,
+      "advertencias": [
+        "paradero AM-52956 a 120 m del recorrido"
+      ]
+    },
+    "90097_0": {
+      "ruta": "260BR Brisas",
+      "paraderos": 20,
+      "largo_km": 8.1,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 40.5,
+      "paradero_a_recorrido_max_m": 11.5,
+      "advertencias": []
+    },
+    "90097_1": {
+      "ruta": "260BR Brisas",
+      "paraderos": 19,
+      "largo_km": 8.5,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 38.7,
+      "paradero_a_recorrido_max_m": 10.3,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90098_0": {
+      "ruta": "260T Torres",
+      "paraderos": 22,
+      "largo_km": 8.1,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 40.3,
+      "paradero_a_recorrido_max_m": 11.5,
+      "advertencias": []
+    },
+    "90098_1": {
+      "ruta": "260T Torres",
+      "paraderos": 21,
+      "largo_km": 8.6,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 39.4,
+      "paradero_a_recorrido_max_m": 10.3,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90105_0": {
+      "ruta": "254i Pilarica integrada",
+      "paraderos": 13,
+      "largo_km": 5.2,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 26.1,
+      "paradero_a_recorrido_max_m": 10.0,
+      "advertencias": []
+    },
+    "90105_1": {
+      "ruta": "254i Pilarica integrada",
+      "paraderos": 13,
+      "largo_km": 6.9,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 32.3,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90106_0": {
+      "ruta": "254iB_TV 73 Pilarica",
+      "paraderos": 15,
+      "largo_km": 6.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 32.0,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": []
+    },
+    "90106_1": {
+      "ruta": "254iB_TV 73 Pilarica",
+      "paraderos": 13,
+      "largo_km": 6.6,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 31.4,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": []
+    },
+    "90111_0": {
+      "ruta": "263 12 de Octubre - Calle 90",
+      "paraderos": 28,
+      "largo_km": 11.1,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 55.5,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90111_1": {
+      "ruta": "263 12 de Octubre - Calle 90",
+      "paraderos": 20,
+      "largo_km": 11.7,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 53.9,
+      "paradero_a_recorrido_max_m": 10.3,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90113_0": {
+      "ruta": "263i 12 de Octubre - Estación Tricentenario",
+      "paraderos": 21,
+      "largo_km": 5.6,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 28.1,
+      "paradero_a_recorrido_max_m": 10.3,
+      "advertencias": []
+    },
+    "90113_1": {
+      "ruta": "263i 12 de Octubre - Estación Tricentenario",
+      "paraderos": 19,
+      "largo_km": 4.2,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 20.3,
+      "paradero_a_recorrido_max_m": 119.0,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio",
+        "paradero AM-53377 a 119 m del recorrido"
+      ]
+    },
+    "90116_0": {
+      "ruta": "270i Gratamira-Estación Acevedo",
+      "paraderos": 10,
+      "largo_km": 3.9,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 19.6,
+      "paradero_a_recorrido_max_m": 7.4,
+      "advertencias": []
+    },
+    "90116_1": {
+      "ruta": "270i Gratamira-Estación Acevedo",
+      "paraderos": 9,
+      "largo_km": 3.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 13.6,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90122_0": {
+      "ruta": "283i Florencia-estación Acevedo",
+      "paraderos": 17,
+      "largo_km": 6.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 31.8,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": []
+    },
+    "90122_1": {
+      "ruta": "283i Florencia-estación Acevedo",
+      "paraderos": 16,
+      "largo_km": 5.5,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 23.7,
+      "paradero_a_recorrido_max_m": 10.0,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90202_0": {
+      "ruta": "6 La Francia",
+      "paraderos": 39,
+      "largo_km": 10.6,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 52.9,
+      "paradero_a_recorrido_max_m": 15.8,
+      "advertencias": []
+    },
+    "90202_1": {
+      "ruta": "6 La Francia",
+      "paraderos": 30,
+      "largo_km": 9.9,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 45.7,
+      "paradero_a_recorrido_max_m": 10.4,
+      "advertencias": []
+    },
+    "90206_0": {
+      "ruta": "24 Playón de los Comuneros",
+      "paraderos": 38,
+      "largo_km": 11.1,
+      "operacion": "OBSERVED",
+      "velocidad_kmh": 15.3,
+      "duracion_min": 43.4,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90206_1": {
+      "ruta": "24 Playón de los Comuneros",
+      "paraderos": 41,
+      "largo_km": 12.4,
+      "operacion": "OBSERVED",
+      "velocidad_kmh": 15.3,
+      "duracion_min": 45.6,
+      "paradero_a_recorrido_max_m": 17.2,
+      "advertencias": []
+    },
+    "90209_0": {
+      "ruta": "041D Aranjuez anillo derecha",
+      "paraderos": 29,
+      "largo_km": 8.7,
+      "operacion": "OBSERVED",
+      "velocidad_kmh": 11.7,
+      "duracion_min": 44.4,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90209_1": {
+      "ruta": "041D Aranjuez anillo derecha",
+      "paraderos": 10,
+      "largo_km": 7.2,
+      "operacion": "OBSERVED",
+      "velocidad_kmh": 11.7,
+      "duracion_min": 26.7,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": []
+    },
+    "90212_0": {
+      "ruta": "031 P-C Popular Centro",
+      "paraderos": 26,
+      "largo_km": 10.9,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 54.5,
+      "paradero_a_recorrido_max_m": 10.0,
+      "advertencias": []
+    },
+    "90212_1": {
+      "ruta": "031 P-C Popular Centro",
+      "paraderos": 28,
+      "largo_km": 10.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 51.7,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90214_0": {
+      "ruta": "031 P-F Popular Ferrocarril",
+      "paraderos": 23,
+      "largo_km": 9.8,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 49.1,
+      "paradero_a_recorrido_max_m": 10.0,
+      "advertencias": []
+    },
+    "90214_1": {
+      "ruta": "031 P-F Popular Ferrocarril",
+      "paraderos": 25,
+      "largo_km": 10.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 51.9,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90217_0": {
+      "ruta": "37 - 39 Hueco",
+      "paraderos": 24,
+      "largo_km": 9.8,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 48.9,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90217_1": {
+      "ruta": "37 - 39 Hueco",
+      "paraderos": 18,
+      "largo_km": 9.6,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 44.2,
+      "paradero_a_recorrido_max_m": 10.3,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90218_0": {
+      "ruta": "37 - 39 Ferrocarril Minorista",
+      "paraderos": 27,
+      "largo_km": 11.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 56.6,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90218_1": {
+      "ruta": "37 - 39 Ferrocarril Minorista",
+      "paraderos": 18,
+      "largo_km": 11.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 52.9,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90220_0": {
+      "ruta": "51-52 CV-C Campo Valdés Centro",
+      "paraderos": 16,
+      "largo_km": 7.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 36.8,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": []
+    },
+    "90220_1": {
+      "ruta": "51-52 CV-C Campo Valdés Centro",
+      "paraderos": 16,
+      "largo_km": 6.8,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 34.0,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90222_0": {
+      "ruta": "51-52 CV-F Campo Valdés Ferrocarril",
+      "paraderos": 15,
+      "largo_km": 6.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 31.3,
+      "paradero_a_recorrido_max_m": 10.0,
+      "advertencias": []
+    },
+    "90222_1": {
+      "ruta": "51-52 CV-F Campo Valdés Ferrocarril",
+      "paraderos": 15,
+      "largo_km": 6.8,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 34.0,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio"
+      ]
+    },
+    "90223_0": {
+      "ruta": "51-52 CV-O Campo Valdés Oriental",
+      "paraderos": 14,
+      "largo_km": 7.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 36.3,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90223_1": {
+      "ruta": "51-52 CV-O Campo Valdés Oriental",
+      "paraderos": 14,
+      "largo_km": 6.7,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 28.6,
+      "paradero_a_recorrido_max_m": 256.7,
+      "advertencias": [
+        "recorrido digitalizado al reves: se invirtio",
+        "paradero AM-53762 a 257 m del recorrido"
+      ]
+    },
+    "90235_0": {
+      "ruta": "56 La Esperanza",
+      "paraderos": 33,
+      "largo_km": 9.9,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 49.4,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "90235_1": {
+      "ruta": "56 La Esperanza",
+      "paraderos": 26,
+      "largo_km": 10.6,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 47.6,
+      "paradero_a_recorrido_max_m": 10.3,
+      "advertencias": []
+    },
+    "90236_0": {
+      "ruta": "57 Bello Oriente",
+      "paraderos": 51,
+      "largo_km": 17.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 86.7,
+      "paradero_a_recorrido_max_m": 376.1,
+      "advertencias": [
+        "paradero AM-53376 a 376 m del recorrido"
+      ]
+    },
+    "90236_1": {
+      "ruta": "57 Bello Oriente",
+      "paraderos": 44,
+      "largo_km": 16.1,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 74.8,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": []
+    },
+    "90237_0": {
+      "ruta": "60 Santo Domingo",
+      "paraderos": 23,
+      "largo_km": 8.2,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 40.8,
+      "paradero_a_recorrido_max_m": 10.0,
+      "advertencias": []
+    },
+    "90237_1": {
+      "ruta": "60 Santo Domingo",
+      "paraderos": 22,
+      "largo_km": 8.5,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 39.9,
+      "paradero_a_recorrido_max_m": 10.0,
+      "advertencias": []
+    },
+    "90238_0": {
+      "ruta": "069 El Jardín",
+      "paraderos": 36,
+      "largo_km": 8.7,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 43.5,
+      "paradero_a_recorrido_max_m": 10.1,
+      "advertencias": []
+    },
+    "90238_1": {
+      "ruta": "069 El Jardín",
+      "paraderos": 33,
+      "largo_km": 9.4,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 38.1,
+      "paradero_a_recorrido_max_m": 8.3,
+      "advertencias": []
+    },
+    "90307_0": {
+      "ruta": "225i-1 20 de Julio",
+      "paraderos": 8,
+      "largo_km": 1.9,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 9.6,
+      "paradero_a_recorrido_max_m": 7.4,
+      "advertencias": []
+    },
+    "90307_1": {
+      "ruta": "225i-1 20 de Julio",
+      "paraderos": 7,
+      "largo_km": 1.9,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 7.7,
+      "paradero_a_recorrido_max_m": 10.2,
+      "advertencias": []
+    },
+    "C6-016A_0": {
+      "ruta": "C6-016A Granizal - Estación Hospital",
+      "paraderos": 18,
+      "largo_km": 5.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 26.7,
+      "paradero_a_recorrido_max_m": 0.1,
+      "advertencias": []
+    },
+    "C6-016A_1": {
+      "ruta": "C6-016A Granizal - Estación Hospital",
+      "paraderos": 15,
+      "largo_km": 5.3,
+      "operacion": "ASSUMED",
+      "velocidad_kmh": 12.0,
+      "duracion_min": 26.5,
+      "paradero_a_recorrido_max_m": 0.0,
+      "advertencias": []
+    }
+  }
+}

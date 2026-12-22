@@ -68,6 +68,12 @@
       "derived_from": "colectivos-colombiatransit",
       "path": "ingestion/data/gtfs/colectivos-ct-2026.12.0/gtfs.zip",
       "sha256": "08a6499f6cea98d03ab7e7a38f222a351c3d6b10f4279a03e455eb454b1b2ec7"
+    },
+    {
+      "id": "buses-oficiales-2026.12.0",
+      "source": "ingestion/tools/gtfs_buses_oficiales (capas MR de la Alcaldia de Medellin, CC BY-SA, y de alimentadoras del Metro; operacion observada en 2 rutas y supuesta en 29)",
+      "path": "ingestion/data/gtfs/buses-oficiales-2026.12.0/gtfs.zip",
+      "sha256": "78ec1bb6b2529196b933db199ead81f8f3f4a8fce999eb381c37813326d50399"
     }
   ],
   "dem_candidatos": [

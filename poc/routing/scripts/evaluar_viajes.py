@@ -233,7 +233,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--fecha", default=FECHA)
     p.add_argument("--sin-google", action="store_true")
-    p.add_argument("--perfil", default=PERFIL, help="perfil de OTP en infra/otp/perfiles (local, local-integrados)")
+    p.add_argument("--perfil", default=PERFIL, help="perfil de OTP en infra/otp/perfiles (local, local-integrados, local-colectivos, local-oficial)")
     p.add_argument("--variante", default="base", help="variante de router-config del perfil local (base, costos)")
     p.add_argument("--ventana", type=int, help="ventana de busqueda de OTP en minutos (defecto: la elige OTP)")
     a = p.parse_args()

@@ -62,6 +62,7 @@ Levanta OTP local (perfil `local`, puerto 8091), consulta OTP sin y con silla y 
 accesibilidad desconocida y escribe `resultados/viajes-costos.md` (no toca la planilla). Con
 `--perfil local-integrados` suma las rutas integradas del GTFS 2024 (`viajes-integrados.md`) y
 `--perfil local-colectivos` los buses colectivos del GTFS comunitario (`viajes-colectivos.md`).
+`--perfil local-oficial` suma a las integradas 31 rutas de bus de fuentes oficiales, sin ColombiaTransit.
 `--ventana 10` limita a 10 minutos el rango de salidas que explora OTP.
 Una consulta a OTP que tarda mas de 60 s cuenta como sin respuesta (`TIEMPO_AGOTADO`). Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
 
@@ -122,7 +123,23 @@ responde con p95 de 0,50 s (solo el motor).
 
    Se pierden viajes cuyo bus pasa menos seguido que la ventana (V05, 20:30). Sin silla no hace
    falta acortarla. Con silla, 10 min es el mejor equilibrio medido, pero aun no cumple los 3 s.
-10. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
+10. **Con buses de fuentes oficiales OTP cubre 18/26 y 16/26 en silla** (perfil `local-oficial`,
+    `costos`, 2026-12-22; sin consultar Google, asi que no hay consenso):
+
+    | Perfil | Ventana | Sin silla | Con silla | p95 con silla | Maximo con silla |
+    |---|---|---|---|---|---|
+    | `local-integrados` | la elige OTP | 16/26 | 12/26 | 7,8 s | 8,1 s |
+    | [`local-oficial`](../resultados/viajes-oficial-costos.md) | la elige OTP | 18/26 | 16/26 | 35,9 s | 41,5 s |
+    | [`local-oficial`](../resultados/viajes-oficial-costos-ventana10.md) | 10 min | 15/26 | 14/26 | 1,6 s | 1,8 s |
+    | `local-colectivos` | la elige OTP | 21/26 | 17/26 | mas de 60 s | mas de 60 s |
+    | `local-colectivos` | 10 min | 18/26 | 17/26 | 3,4 s | 8,4 s |
+
+    Frente a `local-colectivos` pierde, sin silla, V11 y V25 (dependen de la `130i`, de la web del
+    operador) y V23. V09, V10, V12, V13 y V26 no los cubre ninguno. En silla, V20 cuenta como
+    cubierto pero tarda 140 min. ColombiaTransit parece mas rapido de lo real: hace la ida de la
+    041D en 28 min y con la vuelta observada en telemetria son 44. Las paradas del Metro y de sus
+    integradas vienen marcadas accesibles por defecto, lo que favorece los resultados en silla.
+11. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
    si se puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
 
 ## Rutas de bus por conseguir
