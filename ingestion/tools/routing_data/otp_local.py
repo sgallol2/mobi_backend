@@ -71,7 +71,7 @@ def cargar_perfil(nombre: str) -> dict:
     return perfil
 
 
-def comprobar(path: str, esperado: str | None, nombre: str) -> dict:
+def comprobar_archivo(path: str, esperado: str | None, nombre: str) -> dict:
     archivo = desde_repo(path)
     if not archivo.is_file():
         raise ErrorDatos(f"Falta {nombre}: {path}. Copialo de los archivos compartidos (ver routing_data/README.md)")
@@ -81,8 +81,16 @@ def comprobar(path: str, esperado: str | None, nombre: str) -> dict:
     return {"path": path, "sha256": real}
 
 
-def entradas(perfil: dict, versiones: dict) -> dict:
-    """Archivos del grafo, comprobados contra versions.json, con su nombre dentro del contenedor."""
+def entradas(perfil: dict, versiones: dict, solo_fijadas: bool = False) -> dict:
+    """Archivos del grafo, comprobados contra versions.json, con su nombre dentro del contenedor.
+    solo_fijadas: usa los SHA-256 de versions.json sin necesitar los archivos (grafo_compartido.py)."""
+    def comprobar(path: str, esperado: str | None, nombre: str) -> dict:
+        if not solo_fijadas:
+            return comprobar_archivo(path, esperado, nombre)
+        if not esperado:
+            raise ErrorDatos(f"{nombre} no tiene SHA-256 en versions.json")
+        return {"path": path, "sha256": esperado}
+
     res = {"osm": [], "dem": [], "gtfs": []}
     if perfil.get("osm", True):
         e = comprobar(versiones["osm"]["path"], versiones["osm"].get("sha256"), "OSM")
@@ -163,17 +171,21 @@ def contenedor(perfil: dict) -> str:
 
 # ---------------------------------------------------------------- comandos
 
-def construir(perfil: dict, memoria: str, forzar: bool) -> Path:
-    versiones = cargar_versiones()
-    ent = entradas(perfil, versiones)
-    cfg = build_config(perfil, ent)
+def crear_manifiesto(perfil: dict, versiones: dict, ent: dict) -> tuple[dict, str]:
+    """Lo que determina el grafo (imagen, configuracion y entradas) y su huella."""
     manifiesto = {
         "imagen": imagen(versiones),
-        "build_config": cfg,
+        "build_config": build_config(perfil, ent),
         "entradas": {t: [{k: v for k, v in e.items()} for e in ent[t]]
                      for t in ent},
     }
-    huella = hashlib.sha256(json.dumps(manifiesto, sort_keys=True).encode()).hexdigest()
+    return manifiesto, hashlib.sha256(json.dumps(manifiesto, sort_keys=True).encode()).hexdigest()
+
+
+def construir(perfil: dict, memoria: str, forzar: bool) -> Path:
+    versiones = cargar_versiones()
+    ent = entradas(perfil, versiones)
+    manifiesto, huella = crear_manifiesto(perfil, versiones, ent)
 
     dir_grafo = TRABAJO_DIR / perfil["nombre"]
     grafo = dir_grafo / "graph.obj"
@@ -191,7 +203,7 @@ def construir(perfil: dict, memoria: str, forzar: bool) -> Path:
         p = dir_grafo / viejo
         if p.is_file():
             p.unlink()
-    escribir_json(dir_grafo / "build-config.json", cfg)
+    escribir_json(dir_grafo / "build-config.json", manifiesto["build_config"])
     escribir_json(dir_grafo / "otp-config.json", leer_json(perfil["otp_config"]))
 
     print(f"Construyendo grafo {perfil['nombre']} con {imagen(versiones)}:")

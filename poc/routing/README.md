@@ -8,7 +8,9 @@ y de Google. Lo que sobrevive a la prueba vive desde el inicio en su lugar defin
 |---|---|
 | Versiones fijadas de OTP, OSM, DEM y GTFS | [`infra/otp/versions.json`](../../infra/otp/versions.json) |
 | Configuracion de OTP (`build-config`, `router-config`, `otp-config`) | [`infra/otp/config/`](../../infra/otp/config/) |
-| Despliegue de OTP en EC2. **Hoy construye el grafo solo con OSM, sin GTFS ni DEM**: hay que alinearlo con el perfil `local` antes de T5 o de que journeys dependa de el | [`infra/otp/`](../../infra/otp/) |
+| Motor de rutas de la aplicacion: despliegue en EC2, grafo compartido y guia para el backend | [`infra/otp/`](../../infra/otp/README.md) |
+| OTP en local para el backend | Servicio `otp` de `docker-compose.yml` (perfil `routing`) |
+| Construir el grafo en AWS y descargarlo | [`ingestion/tools/routing_data/grafo_compartido.py`](../../ingestion/tools/routing_data/) |
 | Descarga, recorte y verificacion de OSM, DEM y GTFS; registro de GTFS descargados a mano | [`ingestion/tools/routing_data/`](../../ingestion/tools/routing_data/) |
 | OTP en local (Docker) con las entradas fijadas; perfiles de grafo | `ingestion/tools/routing_data/otp_local.py`, [`infra/otp/perfiles/`](../../infra/otp/perfiles/) |
 | GTFS de las alimentadoras (041, 022, 023, 024, 042) desde sus KML | [`ingestion/tools/gtfs_alimentadoras/`](../../ingestion/tools/gtfs_alimentadoras/) |
@@ -27,7 +29,7 @@ Las consultas `.graphql` que funcionen se mueven al adaptador de OTP al integrar
 | `viajes/` | Viajes reales de la zona piloto para T14 (`origen, destino, hora, fuente`) |
 | `documentos/` | Grupo 4: actividad de OTP y MOTIS, precios y terminos de Google |
 | `queries/` | Consultas GraphQL de OTP (`t1-plan.graphql`, `t2-plan.graphql`; despues T7, T14) |
-| `scripts/` | Generacion de fixtures (`generar_gtfs_t2.py`), evaluacion de las pruebas (`evaluar_t1.py`, `evaluar_t2.py`, `evaluar_viajes.py`, `probar_clave_google.py`) y analisis de datos del mapa (`analizar_datos_mapa.py`, con su imagen en `datos_mapa/`); despues T14 contra OTP y contra Google |
+| `scripts/` | Generacion de fixtures (`generar_gtfs_t2.py`), evaluacion de las pruebas (`evaluar_t1.py`, `evaluar_t2.py`, `evaluar_viajes.py`, `medir_concurrencia.py`, `probar_clave_google.py`) y analisis de datos del mapa (`analizar_datos_mapa.py`, con su imagen en `datos_mapa/`); despues T14 contra OTP y contra Google |
 | `resultados/` | Resumen por prueba (versionado). De los viajes solo quedan la linea base, la referencia con ColombiaTransit y las dos corridas vigentes con fuentes oficiales. Lo crudo va en `resultados/crudo/` (no versionado) |
 
 **Google:** no se guardan respuestas de Routes API (politica de cache). Solo la solicitud y la
@@ -48,7 +50,7 @@ despliegue. Solo se ejecuta una prueba si su resultado cambia una decision.
 | T2 | El filtro de accesibilidad se aplica a los tramos de transporte publico | Si no filtra: reglas propias o descartar OTP | Ejecutada |
 | T3 | Arranque de OTP con el grafo guardado en S3 | Si es lento: empaquetar el grafo en la imagen | Grupo 3 |
 | T4 | MOTIS: frecuencias y flujo config-import-server | Si falla: MOTIS deja de ser alternativa | Grupo 4 |
-| T5 | Memoria, arranque y costo de OTP en ECS sobre EC2 | Si pasa de USD 110-140 al mes: evaluar MOTIS | Grupo 3 |
+| T5 | Memoria, arranque y costo de OTP en EC2 (el documento decia ECS; la arquitectura v5 lo reemplazo por Docker en EC2) | Si pasa de USD 110-140 al mes: reducir la instancia o el grafo (MOTIS quedo descartado) | Grupo 3 |
 | T6 | Los `TripUpdates` se asocian por `trip_id` y `stop_id` al GTFS | Si no: ajustar Monitoreo o usar solo `VehiclePosition` | Fuera |
 | T7 | Calidad de las pendientes con el DEM de Medellin | Si es pobre: buscar otro DEM | Grupo 1 |
 | T8 | Ascensores y pathways: datos y estado en tiempo real | Si no hay estado: comunicarlo como desconocido | Fuera |
@@ -74,8 +76,37 @@ En el orden sugerido (el 4 se adelanto al 3 porque no cuesta nada):
 |---|---|---|---|---|
 | 1. Calidad de datos del mapa | T7, T9, T10 (datos) | Pendientes con el DEM; cobertura de etiquetas de accesibilidad visual; aceras y cruces en OSM | `scripts/analizar_datos_mapa.py` sobre el OSM y el DEM fijados, en una franja de 400 m alrededor de las alimentadoras | Ejecutado 2026-12-18 ([resultado](resultados/datos-mapa.md), [hallazgos](fixtures/datos-mapa/README.md#resultado-2026-12-18)). T7 pobre segun el criterio pero con referencia debil (`incline` de OSM). Comparado con FABDEM: igual frente a OSM (se queda Copernicus), pero los dos DEM discrepan en 13 % de las calles respecto a 8,3 %: falta la muestra de campo en esos tramos. T9 baja (tactil 11 %, sonoro 13 %, bordillo 2 %): relevamiento propio. T10 aceras baja (29 %), cruces 59 % |
 | 2. Viajes reales | T14, T11 (cobertura) | Cobertura real de OTP y de Google en la zona piloto; p95 del tiempo de planificacion (meta del §3 de [motor-rutas-gtfs.md](../../docs/motor-rutas-gtfs.md): menos de 3 s); `via` y exclusion de paradas por solicitud | Un conjunto de viajes en `viajes/`, consultado en OTP local y en Google | Ejecutado 2026-12-22, falta la revision humana ([hallazgos y tabla por perfil](viajes/README.md)). Google cubre 26/26. OTP sin silla: 15/26 con Metro y alimentadoras ([resultado](resultados/viajes.md)), 18/26 con buses de fuentes oficiales ([resultado](resultados/viajes-oficial-costos.md)) y 21/26 con el GTFS comunitario de ColombiaTransit ([resultado](resultados/viajes-colectivos.md)). En silla: 0/26 con el filtro estricto; con `costos` y fuentes oficiales, 16/26 pero p95 de 39 s, o 14/26 y p95 de 1,7 s con ventana de 10 min ([resultado](resultados/viajes-oficial-costos-ventana10.md)) |
-| 3. OTP en AWS | T3, T5 | Arranque con el grafo guardado en S3; memoria, arranque y costo en ECS sobre EC2 | Un solo despliegue de `infra/otp`, despues de decidir el `router-config` y de alinear la EC2 con el perfil `local` (GTFS y DEM) | Pendiente. Referencia local: el grafo `local` se construye en ~4 min con 4 GB de heap, pesa 64 MB y carga en 11-15 s |
+| 3. OTP en AWS | T3, T5 | Arranque con el grafo guardado en S3; memoria, arranque y costo en EC2 | Despliegue definitivo de [`infra/otp`](../../infra/otp/README.md), medido por el tunel (ver abajo) | Preparado y probado en local 2026-12-22; falta desplegar y medir en AWS |
 | 4. Revision de documentos | T13, T11 (SKU, terminos y confirmaciones), T4 | Estabilidad de la API y actividad de OTP y MOTIS; precios y terminos de Google; frecuencias y flujo config-import-server de MOTIS | Lectura de repositorios, precios y terminos, sin codigo. T4 solo se monta si se elige MOTIS (la unica razon era la pendiente por usuario de T1) | Ejecutado 2026-12-22 ([hallazgos](documentos/README.md)). OTP y MOTIS activos. MOTIS no usa la pendiente al caminar ni en silla: no se monta. Google asequible, pero sin voz sintetizada, sin mapa OSM al lado y sin cache de tiempos. Falta confirmar el SKU en la factura y dos preguntas a Google |
+
+### Grupo 3: como medir T3 y T5
+
+**Referencia local (2026-12-22)**, con el contenedor limitado a 2 CPU y 3,5 GB (parecido a una `t3.medium`;
+las CPU de AWS son mas lentas) y heap de 2 GB:
+
+- Listo en 21 s con el grafo ya descargado y en 25 s tras un reinicio. Memoria: 1,0 GB en reposo, 2,1 GB
+  bajo carga.
+- 26 viajes, ventana de 10 min: 15/26 sin silla y 14/26 con silla, igual que antes; p95 0,7 s y 1,9 s.
+- Consultas en silla a la vez: p95 de 1,7 s con 1; 2,8 s con 2; 4,5 s con 4; 9,0 s con 8. **La meta de 3 s
+  se cumple hasta unas 2 a la vez**; la memoria no es el limite, la CPU si.
+
+En AWS, tras `./infra/otp/desplegar.sh` y con `./infra/otp/desplegar.sh tunel` abierto en otra terminal:
+
+```cmd
+py poc\routing\scripts\evaluar_viajes.py --url http://localhost:18090 --etiqueta aws-t3-medium --perfil piloto --variante piloto --ventana 10 --sin-google
+py poc\routing\scripts\medir_concurrencia.py --url http://localhost:18090
+```
+
+| Prueba | Que se registra | De donde sale |
+|---|---|---|
+| T3 | Segundos hasta tener Docker, imagenes, grafo y OTP listo | `./infra/otp/desplegar.sh registro` (lineas `METRICA`) |
+| T3 | Tiempo de construir el grafo | `construccion.log` en S3 (linea `FIN`) |
+| T5 | p95 con 1, 2, 4 y 8 consultas a la vez | Los dos comandos (incluyen la demora del tunel) |
+| T5 | Memoria | `./infra/otp/desplegar.sh registro`, durante la carga |
+| T5 | Costo | Consola de facturacion o calculadora de AWS, segun las horas encendida |
+
+La `t3` usa creditos de CPU: si p95 empeora al repetir la carga, comparar con una `c6i.large`
+(`-var instance_type=c6i.large`).
 
 ### Fuera de la PoC del motor
 

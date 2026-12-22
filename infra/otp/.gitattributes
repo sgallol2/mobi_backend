@@ -1,2 +1,3 @@
-# El user_data se ejecuta en Linux: con CRLF cambia el script renderizado y reemplaza la instancia
+# El user_data y los scripts corren en Linux o Git Bash: con CRLF fallan o reemplazan la instancia
 *.tftpl text eol=lf
+*.sh text eol=lf

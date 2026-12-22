@@ -1,6 +1,7 @@
 # Entorno local (ver README, "Entorno local con Docker").
 #   docker compose up -d                                         Postgres + Kafka (backend en el host)
 #   docker compose --profile app --profile ingestion up -d       flujo completo: replay -> receptor -> raw -> normalizador -> backend
+#   --profile routing                                          OTP con el grafo compartido en http://localhost:8090
 #   --profile tools                                              Kafka UI en http://localhost:8080
 #   BACKEND_ROLE=api + --profile worker                          api y worker separados, como en AWS
 # Sin `name:` a proposito: se conserva el proyecto (y el volumen pgdata) que ya existia.
@@ -124,6 +125,8 @@ services:
       MONITORING_FROM_BEGINNING: "true"
       NETWORK_GTFS_DIR: /app/gtfs/alimentadoras-2026.12.1
       CONTRACTS_PROTO_DIR: libs/contracts/proto
+      # Motor de rutas (perfil routing).
+      OTP_BASE_URL: http://otp:8080
     ports:
       - "${BACKEND_PORT:-3000}:3000"
     volumes:
@@ -235,6 +238,37 @@ services:
       kafka-init:
         condition: service_completed_successfully
     restart: unless-stopped
+
+  # --- perfil routing: motor de rutas ---------------------------------------------------------------
+  # El mismo OTP, grafo y configuracion que la EC2 (infra/otp). Antes, una vez:
+  #   py ingestion/tools/routing_data/grafo_compartido.py descargar
+
+  otp:
+    image: opentripplanner/opentripplanner:2.8.1 # la de infra/otp/versions.json
+    profiles: [routing]
+    # Se monta la carpeta y no el archivo: si faltara, Docker crearia un directorio con su nombre.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ ! -f /grafo/graph.obj ]; then
+          echo "Falta el grafo: py ingestion/tools/routing_data/grafo_compartido.py descargar" >&2
+          exit 1
+        fi
+        ln -sf /grafo/graph.obj /var/opentripplanner/graph.obj
+        exec /docker-entrypoint.sh --load --serve
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx2g
+    ports:
+      - "${OTP_PORT:-8090}:8080"
+    volumes:
+      - ./ingestion/data/trabajo/otp/piloto:/grafo:ro
+      - ./infra/otp/config/router-config.piloto.json:/var/opentripplanner/router-config.json:ro
+      - ./infra/otp/config/otp-config.json:/var/opentripplanner/otp-config.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/otp/actuators/health > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   # --- perfil tools -------------------------------------------------------------------------------
 

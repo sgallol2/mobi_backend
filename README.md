@@ -146,7 +146,7 @@ src/modules/monitoring/     Monitoreo del Transporte: consumidor Kafka, vehicle_
 src/modules/incidents/      frontera reservada (sin logica)
 src/shared/                 DomainError + filtro HTTP, geometria, cargador de .proto, cliente Kafka
 src/database/migrations/    esquema (synchronize apagado)
-infra/otp/                  OTP (EC2); config/ del motor, perfiles/ de grafo local y versions.json (versiones fijadas de OTP, OSM, DEM y GTFS)
+infra/otp/                  motor de rutas OTP (EC2 y docker-compose); como usarlo desde el backend en su README
 infra/cognito/              user pool y app client
 infra/ingestion/            S3 + EC2 de ingesta (receptor HTTP, replay y normalizador) + Kafka en EC2
 ingestion/tools/gtfs_alimentadoras/  GTFS de las rutas alimentadoras desde sus KML (041, 022, 023, 024, 042)

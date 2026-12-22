@@ -44,6 +44,7 @@ Los scripts de descarga se niegan a cambiar una version ya fijada sin `--reempla
 | `descargar_dem.py` | Descarga la tesela de `versions.json` del bucket publico de Copernicus por HTTPS (sin cuenta de AWS) y registra URL, ruta, SHA-256 y fecha de la fuente. |
 | `registrar_gtfs.py` | Registra un GTFS descargado a mano (el del Metro no tiene descarga automatica): comprueba archivos obligatorios, lo copia a `raw/gtfs/<id>-<fecha>.zip` y guarda ruta y SHA-256. |
 | `otp_local.py` | Construye y sirve un grafo de OTP en Docker con la imagen y las entradas de `versions.json`, comprobadas por SHA-256. Un perfil dice que entra en el grafo (`infra/otp/perfiles/local.json`: OSM, DEM, Metro y alimentadoras; `poc/routing/fixtures/gtfs-t2/perfil-otp.json`: T2) y las variantes de `router-config`, que se eligen al servir sin reconstruir. El grafo queda en `ingestion/data/trabajo/otp/<perfil>/` y solo se reconstruye si cambian sus entradas. `construir`, `servir` (puerto 8090; 8080 es de docker-compose), `detener`. |
+| `grafo_compartido.py` | Grafo de la aplicacion (perfil `piloto`): `fijar` la version, `construir-aws` en una EC2 temporal, `descargar`, `construir-local` y `verificar` contra `infra/otp/grafo.json`. Lo sirven la EC2 y docker-compose ([guia](../../../infra/otp/README.md)). |
 | `verificar_versiones.py` | Compara cada archivo local con su SHA-256 en `versions.json`: `OK`, `PENDIENTE`, `FALTA` o `DIFERENTE`. Sale con 1 si algo falta o difiere (`--estricto`: tambien si hay pendientes). |
 
 ## Archivos
@@ -58,7 +59,5 @@ Los scripts de descarga se niegan a cambiar una version ya fijada sin `--reempla
 
 ## Efecto en el despliegue
 
-`infra/otp` toma de `versions.json` la URL de OSM. Al fijar OSM, esa URL pasa de
-`colombia-latest` a un archivo con fecha, asi que la EC2 recorta siempre el mismo extracto, pero el
-`user_data` cambia y el siguiente `terraform apply` reemplaza la instancia. Revisar con
-`terraform plan` antes de aplicar.
+La EC2 no lee estas entradas: sirve el grafo fijado en `infra/otp/grafo.json`. Cambiar OSM, DEM o GTFS no
+la afecta hasta `fijar` una version nueva y correr `infra/otp/desplegar.sh`.

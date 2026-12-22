@@ -153,10 +153,10 @@ El motor solo conoce lo que el compilador de exportacion pudo traducir a GTFS y 
 
 Que hace el motor con el modo silla lo fija el `router-config` del servidor, no la solicitud (prueba T1). OTP ofrece dos comportamientos y un mismo parametro decide lo desconocido y lo no accesible ([pruebas T1 y T2](../poc/routing/README.md)):
 
-- **Estricto** (por defecto en OTP y hoy en la EC2): excluye lo no accesible **y lo desconocido**. Con los datos actuales (viajes del Metro sin `wheelchair_accessible`, paradas de alimentadoras desconocidas) una persona en silla no recibe transporte publico.
+- **Estricto** (por defecto en OTP): excluye lo no accesible **y lo desconocido**. Con los datos actuales (viajes del Metro sin `wheelchair_accessible`, paradas de alimentadoras desconocidas) una persona en silla no recibe transporte publico.
 - **Con costos**: penaliza lo desconocido y lo no accesible, pero ofrece lo no accesible si no hay otra opcion.
 
-Para cumplir "penalizar lo desconocido y nunca ofrecer lo no accesible" se usa **costos en el servidor y descarte de lo no accesible en el post-proceso** (pendiente de decision).
+Para cumplir "penalizar lo desconocido y nunca ofrecer lo no accesible" se usa **costos en el servidor y descarte de lo no accesible en el post-proceso** (asi quedo `infra/otp/config/router-config.piloto.json`; el descarte falta en journeys).
 
 **La solicitud (adaptador de OTP en journeys).** Va siempre con coordenadas, no con ids de parada: con una parada no accesible como extremo, el modo estricto no devuelve nada. Del perfil, OTP recibe por solicitud:
 
@@ -192,7 +192,6 @@ La consulta pide tambien la accesibilidad de cada tramo (`trip.wheelchairAccessi
 
 **Por decidir:**
 
-- Perfil del servidor: costos con descarte en el post-proceso, o estricto (exige completar antes la accesibilidad del Metro y las alimentadoras).
 - Pendiente maxima personal: post-proceso con una sola instancia o una instancia por rango de pendiente (0,9 a 1,7 GB cada una). MOTIS 2.11.4 no sirve para esto: solo usa la pendiente en bicicleta ([revision](../poc/routing/documentos/README.md)).
 - Prefijo de ids: OTP devuelve `feed:id` (`metro:LA`); si network usa el mismo formato, journeys no traduce ids.
 

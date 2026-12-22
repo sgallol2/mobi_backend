@@ -59,6 +59,7 @@ OTP_LOCAL = REPO_DIR / "ingestion" / "tools" / "routing_data" / "otp_local.py"
 VERSIONS_JSON = REPO_DIR / "infra" / "otp" / "versions.json"
 PERFIL = "local"
 PUERTO = 8091
+BASE = f"http://localhost:{PUERTO}"
 DIAS = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo")
 FECHA = "2027-01-13"  # miercoles laboral fuera de la temporada navidena; igual para OTP y Google
 ZONA = "-05:00"
@@ -97,7 +98,7 @@ def otp_local(*args: str) -> None:
 
 def post_otp(query: str, variables: dict) -> tuple[dict, float]:
     cuerpo = json.dumps({"query": query, "variables": variables}).encode("utf-8")
-    req = urllib.request.Request(f"http://localhost:{PUERTO}/otp/gtfs/v1", data=cuerpo,
+    req = urllib.request.Request(f"{BASE}/otp/gtfs/v1", data=cuerpo,
                                  headers={"Content-Type": "application/json"})
     inicio = time.perf_counter()
     try:
@@ -238,7 +239,14 @@ def main() -> None:
     p.add_argument("--perfil", default=PERFIL, help="perfil de OTP en infra/otp/perfiles (local, local-integrados, local-colectivos, local-oficial)")
     p.add_argument("--variante", default="base", help="variante de router-config del perfil local (base, costos)")
     p.add_argument("--ventana", type=int, help="ventana de busqueda de OTP en minutos (defecto: la elige OTP)")
+    p.add_argument("--url", help="OTP ya levantado (docker-compose o el tunel a la EC2); no levanta ni detiene ninguno")
+    p.add_argument("--etiqueta", help="con --url: nombre de la corrida en los archivos de salida, p. ej. aws-t3-medium")
     a = p.parse_args()
+    if a.url:
+        if not a.etiqueta:
+            raise SystemExit("--url necesita --etiqueta")
+        global BASE
+        BASE = a.url.rstrip("/")
     sys.stdout.reconfigure(line_buffering=True)
 
     viajes = list(csv.DictReader(VIAJES.open(encoding="utf-8")))
@@ -248,7 +256,8 @@ def main() -> None:
         raise SystemExit("Falta la clave de Google (GOOGLE_ROUTES_API_KEY o .env); usa --sin-google para correr solo OTP")
 
     res, crudo, latencias = {}, {}, {"otp": [], "otp_silla": []}
-    otp_local("servir", a.perfil, "--variante", a.variante, "--puerto", str(PUERTO), "--memoria", "4g")
+    if not a.url:
+        otp_local("servir", a.perfil, "--variante", a.variante, "--puerto", str(PUERTO), "--memoria", "4g")
     try:
         lugar = lambda la, lo: {"coordinate": {"latitude": float(la), "longitude": float(lo)}}
         post_otp(query, {"origen": lugar(6.3, -75.55), "destino": lugar(6.25, -75.57),
@@ -274,7 +283,8 @@ def main() -> None:
             res[v["id"]] = r
             print(f"{v['id']} OTP: {texto(mejor(r['otp']))} | Google: {texto(mejor(r.get('google', [])))}")
     finally:
-        otp_local("detener", a.perfil)
+        if not a.url:
+            otp_local("detener", a.perfil)
 
     # Niveles 1 y 2
     filas = []
@@ -297,6 +307,7 @@ def main() -> None:
     partes = ([a.perfil.removeprefix("local-")] if a.perfil != PERFIL else []) + ([a.variante] if a.variante != "base" else [])
     partes += [f"ventana{a.ventana}"] if a.ventana else []
     partes += [a.fecha] if a.fecha != FECHA else []
+    partes += [a.etiqueta] if a.etiqueta else []
     sufijo = "".join(f"-{x}" for x in partes)
     if not sufijo:
         escribir_revision(revisar)
