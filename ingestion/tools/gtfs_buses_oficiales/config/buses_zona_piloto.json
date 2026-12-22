@@ -1,9 +1,9 @@
 {
-  "_comentario": "Configuracion de construir_gtfs_buses.py. Rutas de la zona piloto que no estan en alimentadoras-* (calibradas con telemetria) ni en integrados-2024-ext (horario oficial del Metro de 2024). Recorridos y paraderos oficiales; la operacion es observada (OBSERVED) en las rutas de 'calibracion' y supuesta (ASSUMED) en las demas hasta tener los actos o los horarios.",
+  "_comentario": "Configuracion de construir_gtfs_buses.py. Rutas de la zona piloto que no estan en alimentadoras-* (calibradas con telemetria) ni en integrados-2024-ext (horario oficial del Metro de 2024). Recorridos y paraderos oficiales; la operacion es observada (OBSERVED) en las rutas de 'calibracion', el maximo legal (OFFICIAL) en las de 'resoluciones' y supuesta (ASSUMED) en las demas.",
 
   "feed": {
     "feed_id": "buses",
-    "version": "buses-oficiales-2026.12.0",
+    "version": "buses-oficiales-2026.12.1",
     "publisher_name": "MOBI - plataforma de movilidad accesible (derivado de datos de la Alcaldia de Medellin y del Metro de Medellin)",
     "publisher_url": "https://www.medellin.gov.co",
     "lang": "es",
@@ -33,6 +33,9 @@
     "archivo": "calibracion/telemetria-secretaria-2026-03.json",
     "rutas": { "90209": "121265", "90206": "111245" }
   },
+
+  "resoluciones": "operacion/resoluciones-2025.json",
+  "_resoluciones": "Horario e intervalo maximo de despacho por tipo de dia (extraer_resoluciones.py). Fuera de la franja meridiana se usa el valle extremo; dentro, el valle meridiano. El pico no se usa: el acto no dice a que horas es.",
 
   "supuestos": {
     "calendario": {

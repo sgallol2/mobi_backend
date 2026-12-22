@@ -1,7 +1,7 @@
 """
 Construye un GTFS de buses con recorridos y paraderos oficiales (capas de la Alcaldia de Medellin y
 del Metro) para las rutas que no estan en otro feed. La operacion es la observada con telemetria en
-las rutas de 'calibracion' y supuesta en las demas.
+las rutas de 'calibracion', el maximo legal en las de 'resoluciones' y supuesta en las demas.
 
 Cada sentido de una ruta es un viaje por frecuencias. Los paraderos se ubican sobre el recorrido
 respetando su orden oficial (NRO_PARADA); la capa del Metro no trae orden y se usa la posicion mas
@@ -10,7 +10,7 @@ entre la mediana de la vuelta; o la supuesta).
 
 Salidas en ingestion/data/gtfs/<version>/:
   gtfs.zip         zip determinista
-  provenance.json  registros data_provenance (OFFICIAL la geometria, OBSERVED o ASSUMED la operacion)
+  provenance.json  registros data_provenance (OFFICIAL la geometria; la operacion, OBSERVED, OFFICIAL o ASSUMED)
   reporte.json     por sentido: paraderos, largo, duracion y advertencias
 
 Y registra el feed en infra/otp/versions.json. Requiere el entorno de gtfs_alimentadoras.
@@ -27,7 +27,7 @@ import re
 import sys
 import unicodedata
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from itertools import permutations
 from pathlib import Path
 
@@ -38,6 +38,7 @@ from shapely.ops import linemerge
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / d) for d in ("routing_data", "gtfs_metro")]
+from festivos_colombia import festivos  # noqa: E402
 from comun import DATA_DIR, ErrorDatos, cargar_versiones, ejecutar, guardar_versiones, ruta_repo, sha256  # noqa: E402
 from derivar_gtfs_metro import csv_bytes, zip_determinista  # noqa: E402
 
@@ -46,6 +47,7 @@ DIAS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 PASO_M = 5             # resolucion para ubicar paraderos sobre el recorrido
 HUECO_MAX_M = 100      # hueco entre partes de un recorrido que se une sin advertir
 PARADERO_MAX_M = 50    # distancia de un paradero al recorrido que se advierte
+SERVICIOS = {"laboral": ("LABORAL", DIAS[:5]), "sabado": ("SABADO", DIAS[5:6]), "domingo_festivo": ("DOMINGO", DIAS[6:])}
 SENTIDOS = {"Origen-Destino": 0, "Destino-Origen": 1}
 
 # Se trabaja en metros: la capa de la Alcaldia ya viene en EPSG:9377 (origen nacional).
@@ -65,6 +67,14 @@ def slug(texto: str) -> str:
 def hhmmss(segundos: float) -> str:
     s = int(round(segundos))
     return f"{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}"
+
+
+def json_compacto(contenido: dict) -> str:
+    """JSON con sangria, salvo las listas de textos, que van en una sola linea."""
+    texto = json.dumps(contenido, ensure_ascii=False, indent=2)
+    cadena = r'"(?:[^"\\]|\\.)*"'
+    return re.sub(rf"\[\s+{cadena}(?:,\s+{cadena})*\s+\]",
+                  lambda m: json.dumps(json.loads(m[0]), ensure_ascii=False), texto) + "\n"
 
 
 def unir(partes: list, avisos: list[str]) -> shapely.LineString:
@@ -177,55 +187,85 @@ def armar(s: dict) -> dict:
     return {**s, "linea": linea, "m": m, "dist": dist, "avisos": avisos}
 
 
+def frecuencias_de_acto(dia: dict, franja: list[str]) -> list[dict]:
+    """Franjas del acto: valle extremo antes y despues de la franja meridiana, valle meridiano dentro."""
+    ini, fin, imax = dia["inicio"], dia["fin"], dia["intervalo_max_min"]
+    tramos = ((ini, min(fin, franja[0]), "valle_extremo"), (max(ini, franja[0]), min(fin, franja[1]), "valle_meridiano"),
+              (max(ini, franja[1]), fin, "valle_extremo"))
+    return [{"start_time": a, "end_time": b, "headway_secs": imax[k] * 60} for a, b, k in tramos if a < b]
+
+
 def operar(sentidos: list[dict], cfg: dict) -> None:
     """Agrega a cada sentido sus frecuencias y el segundo de paso por cada paradero."""
     sup, cal = cfg["supuestos"], cfg["calibracion"]
     observadas = json.loads((DATA_DIR / cal["archivo"]).read_text(encoding="utf-8"))["rutas"]
+    actos = json.loads((DATA_DIR / cfg["resoluciones"]).read_text(encoding="utf-8"))
     for s in sentidos:
+        s["acto"] = actos["rutas"].get(s["route_id"])
         s["obs"] = observadas[cal["rutas"][s["route_id"]]] if s["route_id"] in cal["rutas"] else None
         if s["obs"]:
             largo = sum(o["linea"].length for o in sentidos if o["route_id"] == s["route_id"])
             velocidad_ms = largo / (s["obs"]["vuelta_observada_min_mediana"] * 60)
-            s["frecuencias"] = s["obs"]["frecuencias"]
+            s["clase"], s["servicios"] = "OBSERVED", {"DIARIO": s["obs"]["frecuencias"]}
         else:
             velocidad_ms = sup["velocidad_kmh"]["valor"] / 3.6
-            s["frecuencias"] = sup["frecuencias"]["valor"]
+            if s["acto"]:
+                s["clase"] = "OFFICIAL"
+                s["servicios"] = {SERVICIOS[d][0]: frecuencias_de_acto(v, actos["franja_meridiana"]) for d, v in s["acto"]["dias"].items()}
+            else:
+                s["clase"], s["servicios"] = "ASSUMED", {"DIARIO": sup["frecuencias"]["valor"]}
         t = np.round((s["m"] - s["m"][0]) / velocidad_ms)
         for i in range(1, len(t)):   # dos paraderos en el mismo punto: al menos 1 s
             t[i] = max(t[i], t[i - 1] + 1)
         s["t"], s["kmh"] = t, round(velocidad_ms * 3.6, 1)
 
 
+def viajes_de(s: dict) -> dict[str, str]:
+    """trip_id -> service_id de un sentido (uno por tipo de dia si la operacion sale de un acto)."""
+    base = f"{s['route_id']}_{s['sentido']}"
+    return {base if sid == "DIARIO" else f"{base}_{sid}": sid for sid in s["servicios"]}
+
+
 def tablas(cfg: dict, sentidos: list[dict]) -> dict[str, tuple[list[str], list[dict]]]:
     feed, sup = cfg["feed"], {k: v["valor"] for k, v in cfg["supuestos"].items()}
-    t = {n: [] for n in ("agency", "routes", "trips", "stop_times", "shapes", "frequencies")}
+    t = {n: [] for n in ("agency", "routes", "trips", "stop_times", "shapes", "frequencies", "calendar_dates")}
     stops, agencias, rutas = {}, {}, {}
     for s in sentidos:
         ag = slug(s["empresa"])
         agencias[ag] = s["empresa"]
         rutas.setdefault(s["route_id"], {"route_id": s["route_id"], "agency_id": ag, "route_short_name": s["corto"],
                                          "route_long_name": s["largo"], "route_type": 3})
-        viaje = f"{s['route_id']}_{s['sentido']}"
-        t["trips"].append({"route_id": s["route_id"], "service_id": "DIARIO", "trip_id": viaje,
-                           "trip_headsign": s["destino"] or s["paradas"][-1]["nombre"], "direction_id": s["sentido"],
-                           "shape_id": viaje, "wheelchair_accessible": sup["accesibilidad"]})
+        trazado = f"{s['route_id']}_{s['sentido']}"
+        viajes = viajes_de(s)
+        for viaje, servicio in viajes.items():
+            t["trips"].append({"route_id": s["route_id"], "service_id": servicio, "trip_id": viaje,
+                               "trip_headsign": s["destino"] or s["paradas"][-1]["nombre"], "direction_id": s["sentido"],
+                               "shape_id": trazado, "wheelchair_accessible": sup["accesibilidad"]})
+            t["frequencies"] += [{"trip_id": viaje, **f, "exact_times": 0} for f in s["servicios"][servicio]]
         for i, (p, m, seg) in enumerate(zip(s["paradas"], s["m"], s["t"]), 1):
-            t["stop_times"].append({"trip_id": viaje, "arrival_time": hhmmss(seg), "departure_time": hhmmss(seg),
-                                    "stop_id": p["stop_id"], "stop_sequence": i, "timepoint": 0,
-                                    "shape_dist_traveled": f"{m:.1f}"})
+            t["stop_times"] += [{"trip_id": viaje, "arrival_time": hhmmss(seg), "departure_time": hhmmss(seg),
+                                 "stop_id": p["stop_id"], "stop_sequence": i, "timepoint": 0,
+                                 "shape_dist_traveled": f"{m:.1f}"} for viaje in viajes]
             lon, lat = A_LONLAT.transform(*p["xy"])
             stops[p["stop_id"]] = {"stop_id": p["stop_id"], "stop_name": p["nombre"], "stop_lat": f"{lat:.6f}",
                                    "stop_lon": f"{lon:.6f}", "wheelchair_boarding": sup["accesibilidad"]}
         c = shapely.get_coordinates(s["linea"])
         acum = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]
         for i, (lon, lat, d) in enumerate(zip(*A_LONLAT.transform(c[:, 0], c[:, 1]), acum), 1):
-            t["shapes"].append({"shape_id": viaje, "shape_pt_lat": f"{lat:.6f}", "shape_pt_lon": f"{lon:.6f}",
+            t["shapes"].append({"shape_id": trazado, "shape_pt_lat": f"{lat:.6f}", "shape_pt_lon": f"{lon:.6f}",
                                 "shape_pt_sequence": i, "shape_dist_traveled": f"{d:.1f}"})
-        t["frequencies"] += [{"trip_id": viaje, **f, "exact_times": 0} for f in s["frecuencias"]]
+    t["stop_times"].sort(key=lambda f: (f["trip_id"], f["stop_sequence"]))
     t["routes"], t["stops"] = list(rutas.values()), [stops[k] for k in sorted(stops)]
     t["agency"] = [{"agency_id": k, "agency_name": v, "agency_url": feed["publisher_url"],
                     "agency_timezone": "America/Bogota", "agency_lang": "es"} for k, v in sorted(agencias.items())]
-    t["calendar"] = [{"service_id": "DIARIO", **{d: 1 for d in DIAS}, "start_date": feed["start_date"], "end_date": feed["end_date"]}]
+    t["calendar"] = [{"service_id": sid, **{d: int(d in dias) for d in DIAS}, "start_date": feed["start_date"], "end_date": feed["end_date"]}
+                     for sid, dias in [("DIARIO", DIAS), *SERVICIOS.values()]]
+    # Festivos: opera el horario de domingo.
+    ini, fin = (date(int(f[:4]), int(f[4:6]), int(f[6:])) for f in (feed["start_date"], feed["end_date"]))
+    for dia in sorted(d for a in range(ini.year, fin.year + 1) for d in festivos(a) if ini <= d <= fin and d.weekday() != 6):
+        normal = "SABADO" if dia.weekday() == 5 else "LABORAL"
+        t["calendar_dates"] += [{"service_id": normal, "date": f"{dia:%Y%m%d}", "exception_type": 2},
+                                {"service_id": "DOMINGO", "date": f"{dia:%Y%m%d}", "exception_type": 1}]
     t["feed_info"] = [{"feed_publisher_name": feed["publisher_name"], "feed_publisher_url": feed["publisher_url"],
                        "feed_lang": feed["lang"], "feed_start_date": feed["start_date"], "feed_end_date": feed["end_date"],
                        "feed_version": feed["version"]}]
@@ -273,14 +313,24 @@ def main() -> None:
     registros.append({"provenance_id": pid, "source_id": "supuestos_configuracion", "source_ref": f"config/{a.config.name}",
                       "data_class": "ASSUMED", "method": "EXPERT_ESTIMATE", "confidence": "LOW",
                       "notes": "; ".join(f"{k}: {v['motivo']}" for k, v in sup.items())})
-    aplica[pid] = [f"trip:{s['route_id']}_{s['sentido']}" for s in sentidos if not s["obs"]]
+    aplica[pid] = [f"trip:{v}" for s in sentidos if s["clase"] != "OBSERVED" for v in viajes_de(s)]
+    actos = json.loads((DATA_DIR / cfg["resoluciones"]).read_text(encoding="utf-8"))
+    for acto in actos["actos"]:
+        propios = [s for s in sentidos if s["clase"] == "OFFICIAL" and s["acto"]["acto"] == acto["acto"]]
+        pid = str(uuid.uuid5(PROV_NS, f"{acto['acto']}|{feed['version']}"))
+        dudosas = sorted({s["corto"] for s in propios if s["acto"]["equivalencia"] == "provisional"})
+        registros.append({"provenance_id": pid, "source_id": "secretaria_movilidad_medellin_actos", "source_ref": f"{acto['acto']}: {acto['url']}",
+                          "data_class": "OFFICIAL", "method": "OFFICIAL_SCHEDULE", "confidence": "MEDIUM",
+                          "notes": "Horario e intervalo maximo legal de despacho, no operacion observada; el tiempo de recorrido es supuesto"
+                                   + (f". Equivalencia provisional de codigos: {', '.join(dudosas)}" if dudosas else "")})
+        aplica[pid] = [f"trip:{v}" for s in propios for v in viajes_de(s)]
     cal = cfg["calibracion"]
     pid = str(uuid.uuid5(PROV_NS, f"calibracion|{feed['version']}"))
     registros.append({"provenance_id": pid, "source_id": "telemetria_secretaria_aranjuez",
                       "source_ref": f"{cal['archivo']} (sha256 {sha256(DATA_DIR / cal['archivo'])})", "data_class": "OBSERVED",
                       "method": "CALIBRATED_FROM_AVL", "confidence": "MEDIUM",
                       "notes": "Horario, frecuencias y vuelta mediana de dias laborales de marzo de 2026; se usan todos los dias"})
-    aplica[pid] = [f"trip:{s['route_id']}_{s['sentido']}" for s in sentidos if s["obs"]]
+    aplica[pid] = [f"trip:{v}" for s in sentidos if s["clase"] == "OBSERVED" for v in viajes_de(s)]
     proveniencia = {"feed_version": {"feed_id": feed["feed_id"], "version": feed["version"], "checksum_sha256": checksum,
                                      "generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds")},
                     "data_provenance": registros, "aplica_a": aplica, "supuestos": sup}
@@ -288,11 +338,12 @@ def main() -> None:
                "sentidos": len(sentidos), "paradas": len(datos["stops.txt"][1]),
                "por_sentido": {f"{s['route_id']}_{s['sentido']}": {
                    "ruta": f"{s['corto']} {s['largo']}", "paraderos": len(s["paradas"]), "largo_km": round(s["linea"].length / 1000, 1),
-                   "operacion": "OBSERVED" if s["obs"] else "ASSUMED", "velocidad_kmh": s["kmh"],
+                   "operacion": s["clase"],
+                   **({"acto": f"{s['acto']['acto']}, {s['acto']['codigo']} ({s['acto']['equivalencia']})"} if s["acto"] else {}), "velocidad_kmh": s["kmh"],
                    "duracion_min": round(float(s["t"][-1]) / 60, 1), "paradero_a_recorrido_max_m": round(float(s["dist"].max()), 1),
                    "advertencias": s["avisos"]} for s in sentidos}}
     for nombre, contenido in (("provenance.json", proveniencia), ("reporte.json", reporte)):
-        (salida / nombre).write_text(json.dumps(contenido, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        (salida / nombre).write_text(json_compacto(contenido), encoding="utf-8", newline="\n")
     print(f"{zip_path}: sha256 {checksum}\n{reporte['rutas']} rutas, {len(sentidos)} sentidos, {reporte['paradas']} paradas")
     for k, v in reporte["por_sentido"].items():
         print(f"  {k} {v['ruta']}: {v['paraderos']} par, {v['largo_km']} km, {v['duracion_min']} min, max {v['paradero_a_recorrido_max_m']} m", *v["advertencias"], sep="\n      - " if v["advertencias"] else "")
@@ -306,7 +357,7 @@ def main() -> None:
         return
     if actual and not a.reemplazar:
         raise ErrorDatos(f"{feed['version']} ya esta registrado con otro SHA-256. Usa --reemplazar.")
-    entrada = {"id": feed["version"], "source": "ingestion/tools/gtfs_buses_oficiales (capas MR de la Alcaldia de Medellin, CC BY-SA, y de alimentadoras del Metro; operacion observada en 2 rutas y supuesta en 29)",
+    entrada = {"id": feed["version"], "source": "ingestion/tools/gtfs_buses_oficiales (capas MR de la Alcaldia de Medellin, CC BY-SA, y de alimentadoras del Metro; operacion observada en 2 rutas, maximo legal de actos de 2025 en 14 y supuesta en 15)",
                "path": ruta_repo(zip_path), "sha256": checksum}
     if actual:
         actual.clear()

@@ -1,6 +1,6 @@
 {
-  "version": "buses-oficiales-2026.12.0",
-  "checksum_sha256": "78ec1bb6b2529196b933db199ead81f8f3f4a8fce999eb381c37813326d50399",
+  "version": "buses-oficiales-2026.12.1",
+  "checksum_sha256": "a41edb49256c9d8089bfd51a2c5642dd1599afde01900edffd863c9be68a31cd",
   "rutas": 31,
   "sentidos": 62,
   "paradas": 936,
@@ -23,15 +23,14 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 100.5,
       "paradero_a_recorrido_max_m": 10.2,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90013_0": {
       "ruta": "309 Ruta de la Salud izquierda",
       "paraderos": 51,
       "largo_km": 18.4,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076150 de 2025, 309-1 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 92.1,
       "paradero_a_recorrido_max_m": 11.7,
@@ -41,19 +40,19 @@
       "ruta": "309 Ruta de la Salud izquierda",
       "paraderos": 23,
       "largo_km": 10.1,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076150 de 2025, 309-1 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 48.3,
       "paradero_a_recorrido_max_m": 11.6,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90072_0": {
       "ruta": "250M Moravia",
       "paraderos": 19,
       "largo_km": 10.3,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 250-4i (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 51.7,
       "paradero_a_recorrido_max_m": 10.1,
@@ -63,13 +62,12 @@
       "ruta": "250M Moravia",
       "paraderos": 18,
       "largo_km": 11.3,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 250-4i (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 53.1,
       "paradero_a_recorrido_max_m": 10.0,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90093_0": {
       "ruta": "255A Las Flores-Moravia-Centro",
@@ -79,9 +77,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 111.7,
       "paradero_a_recorrido_max_m": 62.3,
-      "advertencias": [
-        "paradero AM-53409 a 62 m del recorrido"
-      ]
+      "advertencias": ["paradero AM-53409 a 62 m del recorrido"]
     },
     "90093_1": {
       "ruta": "255A Las Flores-Moravia-Centro",
@@ -91,15 +87,14 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 104.6,
       "paradero_a_recorrido_max_m": 11.3,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90094_0": {
       "ruta": "260CL Clínica",
       "paraderos": 22,
       "largo_km": 9.8,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-2 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 49.2,
       "paradero_a_recorrido_max_m": 10.3,
@@ -109,19 +104,19 @@
       "ruta": "260CL Clínica",
       "paraderos": 21,
       "largo_km": 10.3,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-2 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 48.6,
       "paradero_a_recorrido_max_m": 10.2,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90095_0": {
       "ruta": "260C Córdoba",
       "paraderos": 24,
       "largo_km": 9.1,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-1 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 45.5,
       "paradero_a_recorrido_max_m": 13.6,
@@ -131,19 +126,19 @@
       "ruta": "260C Córdoba",
       "paraderos": 23,
       "largo_km": 9.5,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-1 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 44.9,
       "paradero_a_recorrido_max_m": 10.3,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90096_0": {
       "ruta": "260i Seminario integrada",
       "paraderos": 18,
       "largo_km": 6.9,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-i (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 34.5,
       "paradero_a_recorrido_max_m": 10.2,
@@ -153,19 +148,19 @@
       "ruta": "260i Seminario integrada",
       "paraderos": 18,
       "largo_km": 6.8,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-i (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 31.3,
       "paradero_a_recorrido_max_m": 119.8,
-      "advertencias": [
-        "paradero AM-52956 a 120 m del recorrido"
-      ]
+      "advertencias": ["paradero AM-52956 a 120 m del recorrido"]
     },
     "90097_0": {
       "ruta": "260BR Brisas",
       "paraderos": 20,
       "largo_km": 8.1,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-2 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 40.5,
       "paradero_a_recorrido_max_m": 11.5,
@@ -175,19 +170,19 @@
       "ruta": "260BR Brisas",
       "paraderos": 19,
       "largo_km": 8.5,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-2 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 38.7,
       "paradero_a_recorrido_max_m": 10.3,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90098_0": {
       "ruta": "260T Torres",
       "paraderos": 22,
       "largo_km": 8.1,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-1 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 40.3,
       "paradero_a_recorrido_max_m": 11.5,
@@ -197,19 +192,19 @@
       "ruta": "260T Torres",
       "paraderos": 21,
       "largo_km": 8.6,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550088689 de 2025, 260-1 (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 39.4,
       "paradero_a_recorrido_max_m": 10.3,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90105_0": {
       "ruta": "254i Pilarica integrada",
       "paraderos": 13,
       "largo_km": 5.2,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 254-1i (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 26.1,
       "paradero_a_recorrido_max_m": 10.0,
@@ -219,7 +214,8 @@
       "ruta": "254i Pilarica integrada",
       "paraderos": 13,
       "largo_km": 6.9,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 254-1i (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 32.3,
       "paradero_a_recorrido_max_m": 10.2,
@@ -229,7 +225,8 @@
       "ruta": "254iB_TV 73 Pilarica",
       "paraderos": 15,
       "largo_km": 6.4,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 254-2i (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 32.0,
       "paradero_a_recorrido_max_m": 10.1,
@@ -239,7 +236,8 @@
       "ruta": "254iB_TV 73 Pilarica",
       "paraderos": 13,
       "largo_km": 6.6,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 254-2i (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 31.4,
       "paradero_a_recorrido_max_m": 10.1,
@@ -249,7 +247,8 @@
       "ruta": "263 12 de Octubre - Calle 90",
       "paraderos": 28,
       "largo_km": 11.1,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 263 (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 55.5,
       "paradero_a_recorrido_max_m": 10.2,
@@ -259,19 +258,19 @@
       "ruta": "263 12 de Octubre - Calle 90",
       "paraderos": 20,
       "largo_km": 11.7,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 263 (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 53.9,
       "paradero_a_recorrido_max_m": 10.3,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90113_0": {
       "ruta": "263i 12 de Octubre - Estación Tricentenario",
       "paraderos": 21,
       "largo_km": 5.6,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 263-1i (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 28.1,
       "paradero_a_recorrido_max_m": 10.3,
@@ -281,20 +280,19 @@
       "ruta": "263i 12 de Octubre - Estación Tricentenario",
       "paraderos": 19,
       "largo_km": 4.2,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 263-1i (provisional)",
       "velocidad_kmh": 12.0,
       "duracion_min": 20.3,
       "paradero_a_recorrido_max_m": 119.0,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio",
-        "paradero AM-53377 a 119 m del recorrido"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio", "paradero AM-53377 a 119 m del recorrido"]
     },
     "90116_0": {
       "ruta": "270i Gratamira-Estación Acevedo",
       "paraderos": 10,
       "largo_km": 3.9,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 270-i (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 19.6,
       "paradero_a_recorrido_max_m": 7.4,
@@ -304,19 +302,19 @@
       "ruta": "270i Gratamira-Estación Acevedo",
       "paraderos": 9,
       "largo_km": 3.4,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 270-i (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 13.6,
       "paradero_a_recorrido_max_m": 10.1,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90122_0": {
       "ruta": "283i Florencia-estación Acevedo",
       "paraderos": 17,
       "largo_km": 6.4,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 283-i (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 31.8,
       "paradero_a_recorrido_max_m": 10.1,
@@ -326,13 +324,12 @@
       "ruta": "283i Florencia-estación Acevedo",
       "paraderos": 16,
       "largo_km": 5.5,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550076162 de 2025, 283-i (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 23.7,
       "paradero_a_recorrido_max_m": 10.0,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90202_0": {
       "ruta": "6 La Francia",
@@ -412,9 +409,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 51.7,
       "paradero_a_recorrido_max_m": 10.2,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90214_0": {
       "ruta": "031 P-F Popular Ferrocarril",
@@ -434,9 +429,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 51.9,
       "paradero_a_recorrido_max_m": 10.2,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90217_0": {
       "ruta": "37 - 39 Hueco",
@@ -456,9 +449,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 44.2,
       "paradero_a_recorrido_max_m": 10.3,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90218_0": {
       "ruta": "37 - 39 Ferrocarril Minorista",
@@ -478,9 +469,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 52.9,
       "paradero_a_recorrido_max_m": 10.1,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90220_0": {
       "ruta": "51-52 CV-C Campo Valdés Centro",
@@ -500,9 +489,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 34.0,
       "paradero_a_recorrido_max_m": 10.1,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90222_0": {
       "ruta": "51-52 CV-F Campo Valdés Ferrocarril",
@@ -522,9 +509,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 34.0,
       "paradero_a_recorrido_max_m": 10.2,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio"]
     },
     "90223_0": {
       "ruta": "51-52 CV-O Campo Valdés Oriental",
@@ -544,10 +529,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 28.6,
       "paradero_a_recorrido_max_m": 256.7,
-      "advertencias": [
-        "recorrido digitalizado al reves: se invirtio",
-        "paradero AM-53762 a 257 m del recorrido"
-      ]
+      "advertencias": ["recorrido digitalizado al reves: se invirtio", "paradero AM-53762 a 257 m del recorrido"]
     },
     "90235_0": {
       "ruta": "56 La Esperanza",
@@ -577,9 +559,7 @@
       "velocidad_kmh": 12.0,
       "duracion_min": 86.7,
       "paradero_a_recorrido_max_m": 376.1,
-      "advertencias": [
-        "paradero AM-53376 a 376 m del recorrido"
-      ]
+      "advertencias": ["paradero AM-53376 a 376 m del recorrido"]
     },
     "90236_1": {
       "ruta": "57 Bello Oriente",
@@ -635,7 +615,8 @@
       "ruta": "225i-1 20 de Julio",
       "paraderos": 8,
       "largo_km": 1.9,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550079848 de 2025, 225-i (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 9.6,
       "paradero_a_recorrido_max_m": 7.4,
@@ -645,7 +626,8 @@
       "ruta": "225i-1 20 de Julio",
       "paraderos": 7,
       "largo_km": 1.9,
-      "operacion": "ASSUMED",
+      "operacion": "OFFICIAL",
+      "acto": "Res. 202550079848 de 2025, 225-i (codigo)",
       "velocidad_kmh": 12.0,
       "duracion_min": 7.7,
       "paradero_a_recorrido_max_m": 10.2,

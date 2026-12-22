@@ -12,7 +12,7 @@ proyecto no tiene un territorio de cobertura definido.
 
 | Dato | Rutas | Donde conseguirlo | Estado |
 |---|---|---|---|
-| Horario y frecuencia de buses colectivos | 26 | Telemetria de las demas empresas (Secretaria de Movilidad); si no, las resoluciones de abajo, que dan intervalos maximos legales | Sin pedir |
+| Horario y frecuencia reales de buses colectivos | 26 (14 ya tienen el maximo legal) | Telemetria de las demas empresas (Secretaria de Movilidad); si no, las resoluciones de abajo, que dan intervalos maximos legales | Sin pedir |
 | Horario vigente de alimentadoras C6 | 18 | Metro de Medellin o SAO6 (operador; su web no los publica). El GTFS 2024 del Metro trae el de 17; falta la C6-016A | Sin pedir |
 | Horario de 255A y una 37-39, sin acto conocido | 2 | Secretaria de Movilidad | Sin pedir |
 | Paradas de la integrada a Envigado, permiso para su recorrido y horario por ruta | 1 | Sotrames publica el mapa y las frecuencias de su ruta El Salado - Envigado (sotrames.com.co/rutas), sin paradas. Por confirmar que sirva para V10 | Sin pedir |
@@ -27,26 +27,27 @@ proyecto no tiene un territorio de cobertura definido.
 La 041D y la 24 (Playon de los Comuneros) no estan en la tabla: tienen recorrido oficial y horario
 observado.
 
-### Resoluciones por buscar en la Gaceta Oficial
+### Resoluciones
 
-Las cita el feed de ColombiaTransit; no se han leido los actos.
+El feed de ColombiaTransit sirvio de indice. Las cuatro de 2025 ya se leyeron en el normograma oficial
+([ASTREA](../tools/gtfs_buses_oficiales/config/resoluciones.json)): cubren 14 rutas y estan en
+[`operacion/resoluciones-2025.json`](operacion/resoluciones-2025.json). Faltan:
 
 | Acto | Rutas |
 |---|---|
-| Res. 202550088689 de 2025 | 250M, 260BR, 260C, 260CL, 260T, 260i |
-| Res. 202550076162 de 2025 | 254i, 254iB, 263, 263i, 270i, 283i |
 | Res. 202650052364 de 2026 (Gaceta 5871) | 056, 057, 060, 069 |
-| Res. 202550079848 de 2025 | 225i |
 | Res. 202650052363 de 2026 (Gaceta 5859) | 006 |
-| Res. 202550076150 de 2025 | 309 |
 | Res. 1043 de 2015 | 031 P-C, 031 P-F, 51-52 CV-O |
 | Gaceta 4325 | 37-39 Ferrocarril Minorista, 51-52 CV-C, 51-52 CV-F |
 | Res. 539 de 2015 (Gaceta 4317) | 300 |
 | Res. 2601 de 2015 (Gaceta 4344) | 130i |
 
+Las de 2015 abren en ASTREA, pero parecen traer las tablas como imagen. Las de 2026 no se encontraron
+alli; hay que buscarlas en las gacetas. No se extraen por ahora: el supuesto alcanza para la PoC.
+
 ## Supuestos aplicados
 
-Para las rutas sin horario de ninguna fuente. Estan en el feed `buses-oficiales-2026.12.0`
+Para las 15 rutas sin horario de ninguna fuente (la velocidad, en 29). Estan en el feed `buses-oficiales-2026.12.1`
 ([herramienta](../tools/gtfs_buses_oficiales/README.md)), marcados `ASSUMED`; se reemplazan cuando llegue el dato. No se toma ningun horario de ColombiaTransit.
 
 | Dato | Supuesto | De donde sale |
@@ -69,6 +70,7 @@ Para no repetir la busqueda. "Descartada" es que no aporta a las 52 rutas.
 
 | Fuente | Resultado |
 |---|---|
+| Normograma ASTREA de la Alcaldia, resoluciones de 2025 | **En uso**: horario y maximo legal de 14 rutas |
 | Alcaldia de Medellin, capas MR de rutas y paraderos | **En uso** |
 | Metro, capas de alimentadoras C3 y C6 | **En uso** |
 | Metro, GTFS 2025 y 2024 | **En uso**; el 2024 trae horario de alimentadoras C3 y C6 |

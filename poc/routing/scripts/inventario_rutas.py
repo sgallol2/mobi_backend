@@ -80,6 +80,9 @@ def main() -> None:
     metro_2024 = {r["route_short_name"].replace("-", "") for r in
                   leer(zipfile.ZipFile(DATOS / "gtfs/integrados-2024-ext-2026.12.0/gtfs.zip"), "routes.txt")}
 
+    # Actos ya extraidos por tools/gtfs_buses_oficiales
+    actos = json.loads((DATOS / "operacion/resoluciones-2025.json").read_text(encoding="utf-8"))["rutas"]
+
     alcaldia = {}
     for capa in ("rutas", "paraderos"):
         fs = json.loads((DATOS / f"raw/red/alcaldia-{capa}-mr-2026-12-22.geojson").read_text(encoding="utf-8"))["features"]
@@ -105,7 +108,8 @@ def main() -> None:
             esta = alcaldia["rutas"][n] and alcaldia["paraderos"][n]
             f |= {"recorrido": f"TENEMOS: capa MR de la Alcaldia ({alcaldia['rutas'][n]} sentidos)" if esta else "FALTA",
                   "paradas": f"TENEMOS: capa MR de la Alcaldia ({alcaldia['paraderos'][n]})" if esta else "FALTA",
-                  "horario_frecuencia": f"BUSCAR: {acto(desc)}" if acto(desc) else "FALTA: sin acto citado", "quien": "Gaceta Oficial (navegador)" if acto(desc) else "Solicitud a la Secretaria"}
+                  "horario_frecuencia": (f"TENEMOS: maximo legal, {actos[n]['acto']}" if n in actos else f"BUSCAR: {acto(desc)}" if acto(desc) else "FALTA: sin acto citado"),
+                  "quien": "" if n in actos else "Gaceta Oficial o ASTREA" if acto(desc) else "Solicitud a la Secretaria"}
         if rid in CALIBRADAS:
             f["horario_frecuencia"] = f"TENEMOS: telemetria de marzo de 2026 (ID_GFLOTA {CALIBRADAS[rid]})"
             f["quien"] = ""

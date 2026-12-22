@@ -1,0 +1,25 @@
+{
+  "_comentario": "Actos de la Secretaria de Movilidad de Medellin con el horario y el intervalo maximo de despacho de cada ruta (normograma ASTREA). 'rutas' relaciona el id_ruta de la capa MR con el codigo de usuario del acto. 'equivalencia': codigo (mismo codigo y nombre) o provisional (el acto renumero o fusiono la ruta y no publica la correspondencia).",
+  "url": "https://www.medellin.gov.co/normograma/docs/astrea/docs/r_smmed_{numero}_{anio}.htm",
+  "franja_meridiana": ["04:30:00", "20:30:00"],
+  "actos": [
+    { "acto": "Res. 202550088689 de 2025", "numero": "88689", "anio": 2025, "empresa": "Conducciones Palenque Robledal", "rutas": {
+        "90072": { "codigo": "250-4i", "equivalencia": "provisional", "nota": "250M Moravia -> Moravia Integrada" },
+        "90094": { "codigo": "260-2", "equivalencia": "provisional", "nota": "260CL: el acto fusiona Clinica y Brisas" },
+        "90095": { "codigo": "260-1", "equivalencia": "provisional", "nota": "260C: el acto fusiona Cordoba y Torres" },
+        "90096": { "codigo": "260-i", "equivalencia": "codigo", "nota": "260i Seminario integrada" },
+        "90097": { "codigo": "260-2", "equivalencia": "provisional", "nota": "260BR: el acto fusiona Clinica y Brisas" },
+        "90098": { "codigo": "260-1", "equivalencia": "provisional", "nota": "260T: el acto fusiona Cordoba y Torres" } } },
+    { "acto": "Res. 202550076162 de 2025", "numero": "76162", "anio": 2025, "empresa": "Transportes Medellin Castilla", "rutas": {
+        "90105": { "codigo": "254-1i", "equivalencia": "provisional", "nota": "254i Pilarica; el acto llama igual a 254-1i y 254-2i (Estacion Hospital Integrada) y solo difieren en el largo" },
+        "90106": { "codigo": "254-2i", "equivalencia": "provisional", "nota": "254iB; es la mas larga de las dos, igual que 254-2i en el acto" },
+        "90111": { "codigo": "263", "equivalencia": "codigo", "nota": "263 12 de Octubre" },
+        "90113": { "codigo": "263-1i", "equivalencia": "provisional", "nota": "263i Estacion Tricentenario: mismo nombre, codigo nuevo" },
+        "90116": { "codigo": "270-i", "equivalencia": "codigo", "nota": "270i Gratamira" },
+        "90122": { "codigo": "283-i", "equivalencia": "codigo", "nota": "283i Estacion Acevedo; el acto le da un recorrido mas corto que el de la capa" } } },
+    { "acto": "Res. 202550076150 de 2025", "numero": "76150", "anio": 2025, "empresa": "Coinvetrans", "rutas": {
+        "90013": { "codigo": "309-1", "equivalencia": "provisional", "nota": "309 Ruta de la Salud izquierda -> Antihorario" } } },
+    { "acto": "Res. 202550079848 de 2025", "numero": "79848", "anio": 2025, "empresa": "Metrosan", "rutas": {
+        "90307": { "codigo": "225-i", "equivalencia": "codigo", "nota": "225i-1 20 de Julio; el acto fija un solo intervalo para los dos sentidos" } } }
+  ]
+}
