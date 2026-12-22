@@ -66,81 +66,49 @@ accesibilidad desconocida y escribe `resultados/viajes-costos.md` (no toca la pl
 `--ventana 10` limita a 10 minutos el rango de salidas que explora OTP.
 Una consulta a OTP que tarda mas de 60 s cuenta como sin respuesta (`TIEMPO_AGOTADO`). Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
 
-## Resultado (2026-12-21, antes de la revision humana)
+## Resultado (2026-12-22, antes de la revision humana)
 
-[Detalle](../resultados/viajes.md). Cobertura (nivel 1): **OTP 15/26, OTP con silla 0/26, Google
-26/26**; consenso entre motores en 6/26 (los 4 de Metrocable, uno local y uno fuera de GTFS). OTP
-responde con p95 de 0,50 s (solo el motor).
+Viajes cubiertos (nivel 1) de 26, segun los datos que entran a OTP. Google cubre 26/26.
 
-1. **A OTP le faltan los buses urbanos.** Donde falla, camina mas de 1,5 km para llegar al destino
-   o desde el Metro: Google resuelve esos tramos con buses que no estan en nuestros GTFS
-   (integrados del Metro y urbanos). El hueco no
-   es la red troncal, que OTP resuelve bien (Metrocable 4/4 con consenso).
-2. **Google ya tiene las alimentadoras** y Metroplus, ademas de los
-   integrados. No sirve para decidir accesibilidad, pero si como respaldo de cobertura.
-3. **Con silla de ruedas OTP no cubre ningun viaje**, como anticipo T1: el filtro estricto excluye
-   el Metro (sin `wheelchair_accessible`) y las alimentadoras (accesibilidad desconocida).
-4. **Con la variante `costos` (lo desconocido se penaliza en vez de excluirse) OTP con silla cubre
-   12/26** ([detalle](../resultados/viajes-costos.md)): 5/6 locales, 3/4 de Metrocable, pero 1/7
-   de Metro A y 0/2 de caminata + Metro. Donde falla es por la misma ultima milla que sin silla,
-   agravada porque la caminata en silla evita pendientes mayores a 8,3 % y se alarga (2,5 a 4,8 km
-   hasta o desde la estacion). Prefiere alimentadora + Metroplus a caminar a la linea A. En 4 viajes
-   largos responde `WALKING_BETTER_THAN_TRANSIT` con caminatas de 12 a 16 km: los costos de 600 s
-   y 3600 s se copiaron de T1 y no estan calibrados.
-5. **La consulta con silla y costos es lenta:** p95 de 4,7 s y maximo 6,8 s solo en el motor (sin
-   silla, 0,6 s). Pasa la meta de 3 s del §3; hay que medirla de nuevo en AWS (grupo 3) y revisar si
-   bajan los costos o limitar la busqueda.
-6. **Las rutas integradas del GTFS 2024 ayudan poco** (perfil `local-integrados`,
-   [detalle](../resultados/viajes-integrados.md)): OTP pasa de 15/26 a 16/26 (gana V04 Popular ->
-   Centro con `C6011` + A) y el consenso queda en 6/26. Mejora la ultima milla en el nororiente
-   (`C6011`, `C6018`, `C6015A`), pero los viajes que faltan necesitan buses del sur y del
-   occidente que tampoco estan en el feed 2024. En
-   silla con costos sigue en 12/26 y el p95 sube a 7,8 s por el grafo mas grande
-   ([detalle](../resultados/viajes-integrados-costos.md)). Las paradas de esas rutas vienen
-   marcadas accesibles por defecto, lo que puede favorecerlas en silla sin respaldo.
-7. **Con los buses colectivos (GTFS comunitario de ColombiaTransit) OTP cubre 21/26** (perfil
-   `local-colectivos`, [detalle](../resultados/viajes-colectivos.md)) y el consenso con Google
-   sube a 13/26. Gana los viajes con destino en El Poblado, San Javier, Robledo y Castilla (`130i`,
-   `225i-1`, `260i`, `195`). Los 5 que faltan necesitan datos que ese feed no trae: las integradas
-   del sur (V09, V10, V26), un bus de Bello (V13) y la 023 hacia el norte (V12,
-   posible limite de nuestro viaje modelo). El grafo mas grande sube el p95 sin silla a 2,2-2,8 s.
-8. **En silla con costos y colectivos OTP cubre 17/26, pero 6 consultas pasan de 60 s**
-   ([detalle](../resultados/viajes-colectivos-costos.md)); la mediana es 4,5 s. No es por
-   correr en local: cada consulta usa un solo nucleo al 100 % y la memoria no crece (la EC2 definida,
-   `t3.large`, tiene 2 vCPU; no se midio en AWS). Tampoco son los costos de lo desconocido: con 0,
-   60 o 600 s V16 y V18 siguen siendo lentos. OTP acumula demasiadas alternativas que ninguna otra
-   supera (Raptor) y las compara entre si; influyen la ventana de busqueda y las penalizaciones de
-   escaleras y calles no accesibles, que no conviene quitar.
-9. **Acortar la ventana de busqueda (`--ventana`, rango de horas de salida que explora OTP) baja el
-   tiempo pero pierde viajes.** Perfil `local-colectivos`, `costos`:
+| Perfil | Datos | Variante | Ventana | Sin silla | Con silla | p95 con silla | Detalle |
+|---|---|---|---|---|---|---|---|
+| `local` | Metro y alimentadoras | base | OTP | 15 | 0 | — | [viajes.md](../resultados/viajes.md) (con Google) |
+| `local` | Igual | costos | OTP | 15 | 12 | 4,7 s | historial |
+| `local-integrados` | + integradas del Metro 2024 | costos | OTP | 16 | 12 | 7,8 s | historial |
+| **`local-oficial`** | + 31 rutas de bus de fuentes oficiales | costos | OTP | **18** | **16** | 39,2 s | [viajes-oficial-costos.md](../resultados/viajes-oficial-costos.md) |
+| **`local-oficial`** | Igual | costos | 10 min | 15 | 14 | **1,7 s** | [viajes-oficial-costos-ventana10.md](../resultados/viajes-oficial-costos-ventana10.md) |
+| `local-colectivos` | Metro, alimentadoras y GTFS de ColombiaTransit | base | OTP | 21 | 0 | — | [viajes-colectivos.md](../resultados/viajes-colectivos.md) (con Google) |
+| `local-colectivos` | Igual | costos | OTP | 21 | 17 | mas de 60 s | historial |
+| `local-colectivos` | Igual | costos | 10 min | 18 | 17 | 3,4 s | historial |
 
-   | Ventana | Cubre sin silla | Cubre con silla | p95 con silla | Maximo con silla |
-   |---|---|---|---|---|
-   | [5 min](../resultados/viajes-colectivos-costos-ventana5.md) | 17/26 | 14/26 | 1,7 s | 3,9 s |
-   | [10 min](../resultados/viajes-colectivos-costos-ventana10.md) | 18/26 | 17/26 | 3,4 s | 8,4 s |
-   | [15 min](../resultados/viajes-colectivos-costos-ventana15.md) | 19/26 | 18/26 | 6,9 s | 17,1 s |
-   | [La elige OTP](../resultados/viajes-colectivos-costos.md) | 21/26 | 17/26 | mas de 60 s | mas de 60 s |
+"OTP": la ventana de busqueda la elige OTP. "Historial": informe retirado de `resultados/` por estar
+superado; se recupera con `git show d8b8562:poc/routing/resultados/<archivo>`.
 
-   Se pierden viajes cuyo bus pasa menos seguido que la ventana (V05, 20:30). Sin silla no hace
-   falta acortarla. Con silla, 10 min es el mejor equilibrio medido, pero aun no cumple los 3 s.
-10. **Con buses de fuentes oficiales OTP cubre 18/26 y 16/26 en silla** (perfil `local-oficial`,
-    `costos`, 2026-12-22; sin consultar Google, asi que no hay consenso):
-
-    | Perfil | Ventana | Sin silla | Con silla | p95 con silla | Maximo con silla |
-    |---|---|---|---|---|---|
-    | `local-integrados` | la elige OTP | 16/26 | 12/26 | 7,8 s | 8,1 s |
-    | [`local-oficial`](../resultados/viajes-oficial-costos.md) | la elige OTP | 18/26 | 16/26 | 35,9 s | 41,5 s |
-    | [`local-oficial`](../resultados/viajes-oficial-costos-ventana10.md) | 10 min | 15/26 | 14/26 | 1,6 s | 1,8 s |
-    | `local-colectivos` | la elige OTP | 21/26 | 17/26 | mas de 60 s | mas de 60 s |
-    | `local-colectivos` | 10 min | 18/26 | 17/26 | 3,4 s | 8,4 s |
-
-    Frente a `local-colectivos` pierde, sin silla, V11 y V25 (dependen de la `130i`, de la web del
-    operador) y V23. V09, V10, V12, V13 y V26 no los cubre ninguno. En silla, V20 cuenta como
-    cubierto pero tarda 140 min. ColombiaTransit parece mas rapido de lo real: hace la ida de la
-    041D en 28 min y con la vuelta observada en telemetria son 44. Las paradas del Metro y de sus
-    integradas vienen marcadas accesibles por defecto, lo que favorece los resultados en silla.
-11. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y,
-   si se puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
+1. **A OTP le faltan datos de buses, no capacidad.** Resuelve bien la red troncal (Metrocable 4/4 con
+   consenso) y cada feed de buses sube la cobertura. El consenso con Google pasa de 6/26 (`local`) a
+   13/26 (`local-colectivos`); con `local-oficial` no se midio.
+2. **Con silla, el filtro estricto no deja ningun viaje:** el Metro no trae `wheelchair_accessible` y
+   en los buses la accesibilidad es desconocida. Con `costos` lo desconocido se penaliza en vez de
+   excluirse. "Cubierto" en silla no significa accesible confirmado: las paradas del Metro y de sus
+   integradas vienen marcadas accesibles por defecto, y V20 cuenta aunque tarda 140 min.
+3. **Con fuentes oficiales se pierden 3 viajes sin silla frente a ColombiaTransit:** V11 y V25
+   dependen de la `130i`, que solo publica su operador; en V23 las rutas son las mismas y la causa
+   probable es la velocidad (ellos suponen 18 km/h; la telemetria da unos 12).
+4. **Los horarios legales no cambian la cobertura.** Reemplazar el supuesto por el maximo legal en 14
+   rutas dejo los mismos viajes cubiertos y acorto V16, V23 (en silla) y V24 en 2 o 3 min.
+5. **Ningun feed cubre V09, V10, V12, V13 y V26 sin silla.** Faltan las integradas del sur,
+   un bus de Bello y la 023 hacia el norte (posible limite de nuestro viaje modelo).
+6. **La consulta en silla con costos es lenta y no es por correr en local:** usa un solo nucleo al
+   100 % y la memoria no crece (no se midio en AWS). Tampoco es el costo de lo desconocido: con 0, 60
+   o 600 s sigue igual. OTP acumula demasiadas alternativas que ninguna otra supera (Raptor).
+7. **Acortar la ventana (`--ventana`) baja el tiempo pero pierde viajes** cuyo bus pasa menos seguido
+   (V05, 20:30). Con `local-colectivos` en silla: 5 min 14/26 y p95 1,7 s; 10 min 17/26 y 3,4 s;
+   15 min 18/26 y 6,9 s. Recomendacion: 10 min en silla y la de OTP sin silla. Con `local-oficial`
+   cumple la meta de 3 s (solo el motor).
+8. **Google ya tiene las alimentadoras, las integradas y Metroplus.** No sirve para decidir
+   accesibilidad, pero si como respaldo de cobertura.
+9. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y, si se
+   puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
 
 ## Rutas de bus por conseguir
 
