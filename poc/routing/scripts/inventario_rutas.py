@@ -6,7 +6,7 @@ acto oficial cita para cada una); ningun recorrido ni frecuencia se toma de el.
 Seleccion: rutas con al menos 3 paradas a menos de 400 m de las cinco alimentadoras, al norte de la
 latitud 6,265 (barrios, sin el Centro), mas las rutas que conectan con destinos de los 26 viajes.
 
-Entradas: ingestion/data/gtfs/{alimentadoras,colectivos-ct}-*/gtfs.zip, ingestion/data/raw/metro/ y
+Entradas: ingestion/data/gtfs/{alimentadoras,colectivos-ct,integrados-2024-ext}-*/gtfs.zip, ingestion/data/raw/metro/ y
           ingestion/data/raw/red/alcaldia-*-mr-*.geojson.
 Salida:   poc/routing/viajes/rutas-por-conseguir.csv
 Uso (desde mobi_backend): py poc\\routing\\scripts\\inventario_rutas.py
@@ -29,7 +29,7 @@ SALIDA = REPO / "poc" / "routing" / "viajes" / "rutas-por-conseguir.csv"
 FRANJA_M, LAT_BARRIOS, PARADAS_MIN = 400, 6.265, 3
 CONEXION = {"130i", "225i-1", "260i"}
 # Conexiones que piden los destinos de los viajes y que ninguna de nuestras fuentes trae
-SIN_INDICE = [("Integrada a Envigado", "V10: Parque de Envigado", "AMVA / Envigado"), ("Integrada del sur", "V09 y V26: Clinica Las Americas del Sur", "AMVA / Envigado"),
+SIN_INDICE = [("Integrada a Envigado", "V10: Parque de Envigado", "Sotrames (publica mapa y frecuencias de El Salado), AMVA o Envigado"), ("Integrada del sur", "V09 y V26: Clinica Las Americas del Sur", "AMVA / Envigado"),
               ("Bus de Bello", "V13: Politecnico sede Bello", "Bello")]
 # Rutas del indice con operacion observada en nuestra calibracion (id_indice -> ID_GFLOTA, por nombre)
 CALIBRADAS = {"aranjuez_90209": "121265", "aranjuez_90206": "111245"}
@@ -76,6 +76,10 @@ def main() -> None:
         fs = json.loads((DATOS / f"raw/metro/alimentadoras-{capa}-2026-12-22.geojson").read_text(encoding="utf-8"))["features"]
         metro[capa] = Counter(f["properties"]["ruta"] for f in fs)
 
+    # Horario oficial de 2024: el GTFS escribe C6011 donde la capa del Metro escribe C6-011
+    metro_2024 = {r["route_short_name"].replace("-", "") for r in
+                  leer(zipfile.ZipFile(DATOS / "gtfs/integrados-2024-ext-2026.12.0/gtfs.zip"), "routes.txt")}
+
     alcaldia = {}
     for capa in ("rutas", "paraderos"):
         fs = json.loads((DATOS / f"raw/red/alcaldia-{capa}-mr-2026-12-22.geojson").read_text(encoding="utf-8"))["features"]
@@ -91,7 +95,8 @@ def main() -> None:
              "motivo": "zona piloto" if en_zona else "conexion con destinos", "id_indice": rid}
         if metro["rutas"][rid]:
             f |= {"recorrido": f"TENEMOS: capa del Metro ({metro['rutas'][rid]} itinerarios)", "paradas": f"TENEMOS: capa del Metro ({metro['paradas'][rid]})",
-                  "horario_frecuencia": "FALTA (la Res. MO-249/2017 solo fija maximos generales)", "quien": "Solicitud al Metro"}
+                  "horario_frecuencia": "TENEMOS: GTFS 2024 del Metro (por actualizar)" if rid.replace("-", "") in metro_2024 else "FALTA",
+                  "quien": "Solicitud al Metro"}
         elif "_web_" in rid or "sitio web del operador" in desc:
             f |= {"recorrido": "PARCIAL: web de Autopobla", "paradas": "PARCIAL: web de Autopobla",
                   "horario_frecuencia": f"BUSCAR: {acto(desc) or 'sin acto citado'}", "quien": "Permiso de Autopobla; acto en la Gaceta"}
