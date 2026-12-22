@@ -10,6 +10,9 @@ raw/osm/
 raw/dem/
 raw/gtfs/
 
+# Capas y tarifas publicas del Metro (ArcGIS): la capa no declara licencia
+raw/metro/
+
 # GTFS derivados de feeds sin licencia de redistribucion: solo se versionan provenance.json y reporte.json
 gtfs/metro-*/gtfs.zip
 gtfs/integrados-*/gtfs.zip
