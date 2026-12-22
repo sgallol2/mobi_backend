@@ -75,6 +75,7 @@ credenciales vigentes del Learner Lab. En Git Bash, macOS o Linux, desde `mobi_b
 
 ```bash
 ./infra/otp/desplegar.sh          # todo; pide confirmacion antes de aplicar
+./infra/otp/desplegar.sh grafo    # solo construye el grafo en AWS y lo guarda en S3
 ./infra/otp/desplegar.sh plan     # solo muestra que cambiaria
 ./infra/otp/desplegar.sh registro # tiempos de arranque y memoria de la EC2
 ./infra/otp/desplegar.sh tunel    # OTP de AWS en http://localhost:18090
@@ -92,6 +93,23 @@ Terraform. Se puede repetir: lo que ya existe se salta.
 - **El primer `apply` reemplaza la instancia anterior** (publica, solo con OSM) y elimina su IP elastica: la
   URL publica deja de existir.
 - La EC2 de OTP genera costo mientras este encendida.
+
+En PowerShell: `& "C:\Program Files\Git\bin\bash.exe" infra/otp/desplegar.sh grafo`.
+
+## Construir el grafo
+
+El grafo es el mapa ya procesado que OTP carga al arrancar: calles, relieve y horarios. Se construye una
+vez por version, no en cada arranque.
+
+| Donde | Comando | Que necesita |
+|---|---|---|
+| AWS (lo normal) | `./infra/otp/desplegar.sh grafo` | Credenciales; los GTFS, solo la primera vez en la cuenta |
+| Local, sin AWS | `py ingestion\tools\routing_data\grafo_compartido.py construir-local` | Docker con 4 GB libres y todas las entradas (OSM, DEM y GTFS) en su ruta; unos 4 min |
+
+En AWS, el comando sube los GTFS que falten y lanza la EC2 temporal, que ejecuta `construir_grafo.sh`:
+trae OSM y relieve (de S3 o de su fuente publica), comprueba el SHA-256 de cada entrada, construye con la
+imagen fijada de OTP, guarda `graph.obj` en `graphs/<version>/` y se elimina. Si el comando se corta, se
+repite: retoma la construccion en curso.
 
 ## Cambiar el grafo
 
