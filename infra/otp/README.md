@@ -23,8 +23,10 @@ flowchart LR
 |---|---|---|
 | Equipo local | `docker compose --profile routing up -d --wait otp` | `http://localhost:8090` |
 | `docker compose --profile app` | El mismo, con `--profile routing` | `http://otp:8080` (ya definido) |
-| Equipo local contra AWS | `./infra/otp/desplegar.sh tunel` | `http://localhost:18090` |
+| Equipo local contra AWS | `./infra/otp/desplegar.sh tunel` | `http://127.0.0.1:18090` |
 | EC2 en la misma VPC | Su security group en `ingress_sg_ids` | `terraform output -raw otp_base_url` |
+
+En Windows, por el tunel usar `127.0.0.1`: con `localhost` cada conexion puede sumar 2 s.
 
 La primera vez en cada equipo hay que traer el grafo (88 MB; no hacen falta los OSM, DEM ni GTFS):
 
@@ -66,7 +68,9 @@ Lo que hay que tener en cuenta:
    desconocido, pero puede ofrecerlo si no hay otra opcion.
 4. **Los horarios son en parte supuestos** (15 rutas): ver
    [datos-faltantes.md](../../ingestion/data/datos-faltantes.md). No presentarlos como confirmados.
-5. Los ids vienen con prefijo de feed: `metro:`, `alimentadoras:`, `integrados:`, `buses:`.
+5. **En la `t3.medium` actual una consulta en silla puede tardar unos 3 s y dos a la vez, mas de 5 s**
+   ([mediciones](../../poc/routing/README.md)): mostrar progreso y no lanzar varias en paralelo por usuario.
+6. Los ids vienen con prefijo de feed: `metro:`, `alimentadoras:`, `integrados:`, `buses:`.
 
 ## Desplegar en AWS
 
@@ -78,7 +82,7 @@ credenciales vigentes del Learner Lab. En Git Bash, macOS o Linux, desde `mobi_b
 ./infra/otp/desplegar.sh grafo    # solo construye el grafo en AWS y lo guarda en S3
 ./infra/otp/desplegar.sh plan     # solo muestra que cambiaria
 ./infra/otp/desplegar.sh registro # tiempos de arranque y memoria de la EC2
-./infra/otp/desplegar.sh tunel    # OTP de AWS en http://localhost:18090
+./infra/otp/desplegar.sh tunel    # OTP de AWS en http://127.0.0.1:18090
 ./infra/otp/desplegar.sh destruir # elimina la EC2; el grafo sigue en S3
 ```
 

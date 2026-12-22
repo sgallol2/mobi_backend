@@ -246,7 +246,7 @@ def main() -> None:
         if not a.etiqueta:
             raise SystemExit("--url necesita --etiqueta")
         global BASE
-        BASE = a.url.rstrip("/")
+        BASE = a.url.rstrip("/").replace("//localhost", "//127.0.0.1")  # en Windows, localhost prueba IPv6 y suma 2 s con el tunel
     sys.stdout.reconfigure(line_buffering=True)
 
     viajes = list(csv.DictReader(VIAJES.open(encoding="utf-8")))

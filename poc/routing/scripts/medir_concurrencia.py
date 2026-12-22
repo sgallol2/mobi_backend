@@ -3,7 +3,7 @@ T5: tiempo de respuesta de OTP con varias consultas en silla a la vez y memoria 
 viajes de viajes/viajes-zona-piloto.csv contra un OTP ya levantado (docker-compose o el tunel a la EC2).
 
   py poc\\routing\\scripts\\medir_concurrencia.py --url http://localhost:8090
-  py poc\\routing\\scripts\\medir_concurrencia.py --url http://localhost:18090 --simultaneas 1 2 4 8
+  py poc\\routing\\scripts\\medir_concurrencia.py --url http://127.0.0.1:18090 --simultaneas 1 2 4 8
 """
 
 import argparse
@@ -23,6 +23,7 @@ def main() -> None:
     p.add_argument("--simultaneas", type=int, nargs="+", default=[1, 2, 4, 8])
     p.add_argument("--ventana", type=int, default=10, help="minutos")
     a = p.parse_args()
+    a.url = a.url.rstrip("/").replace("//localhost", "//127.0.0.1")  # en Windows, localhost prueba IPv6 y suma 2 s con el tunel
     query = QUERY.read_text(encoding="utf-8")
     lugar = lambda la, lo: {"coordinate": {"latitude": float(la), "longitude": float(lo)}}
     viajes = list(csv.DictReader(VIAJES.open(encoding="utf-8")))
@@ -31,7 +32,7 @@ def main() -> None:
         variables = {"origen": lugar(v["origen_lat"], v["origen_lon"]), "destino": lugar(v["destino_lat"], v["destino_lon"]),
                      "salida": f"{FECHA}T{v['hora']}:00{ZONA}", "itinerarios": ITINERARIOS, "ventana": f"PT{a.ventana}M",
                      "preferencias": {"accessibility": {"wheelchair": {"enabled": True}}}}
-        req = urllib.request.Request(a.url.rstrip("/") + "/otp/gtfs/v1", headers={"Content-Type": "application/json"},
+        req = urllib.request.Request(a.url + "/otp/gtfs/v1", headers={"Content-Type": "application/json"},
                                      data=json.dumps({"query": query, "variables": variables}).encode())
         inicio = time.perf_counter()
         try:

@@ -8,7 +8,8 @@ variable "name" {
   default = "mobi-otp"
 }
 
-# Por confirmar con T5 (poc/routing). El Learner Lab solo permite hasta el tamano large.
+# T5 (poc/routing/README.md): alcanza para desarrollar; para el piloto, medir una c7i.large. El Learner
+# Lab no permite xlarge.
 variable "instance_type" {
   type    = string
   default = "t3.medium"

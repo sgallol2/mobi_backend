@@ -5,7 +5,8 @@
 #   ./infra/otp/desplegar.sh            todo: buckets, grafo, plan y apply (pide confirmacion)
 #   ./infra/otp/desplegar.sh grafo      solo buckets y grafo
 #   ./infra/otp/desplegar.sh plan       muestra que cambiaria, sin aplicar
-#   ./infra/otp/desplegar.sh tunel      abre OTP de AWS en http://localhost:18090 (Ctrl+C para cerrar)
+#                                       (todo y plan aceptan opciones: todo -var instance_type=c7i.large)
+#   ./infra/otp/desplegar.sh tunel      abre OTP de AWS en http://127.0.0.1:18090 (Ctrl+C para cerrar)
 #   ./infra/otp/desplegar.sh registro   muestra el arranque de la EC2 y sus tiempos
 #   ./infra/otp/desplegar.sh destruir   elimina la EC2 (pide confirmacion); el grafo sigue en S3
 set -euo pipefail
@@ -38,18 +39,26 @@ iniciar() {
   crear_bucket "$ESTADO"
   tf init -input=false -reconfigure -backend-config="bucket=$ESTADO" >/dev/null
 }
-instancia() { iniciar; tf output -raw instance_id; }
+# Por etiqueta y no con Terraform: asi tunel y registro pueden correr a la vez en dos terminales.
+instancia() {
+  local id
+  id=$(aws ec2 describe-instances --filters Name=tag:Name,Values=mobi-otp Name=instance-state-name,Values=running \
+    --query 'Reservations[].Instances[].InstanceId' --output text)
+  id=${id//$'\r'/}
+  [ -n "$id" ] || error "no hay una EC2 de OTP encendida en esta cuenta"
+  echo "$id"
+}
 
 echo "Cuenta de AWS: $CUENTA"
 case "${1:-todo}" in
   todo)
     grafo
     iniciar
-    tf apply
+    tf apply "${@:2}"
     echo "La EC2 tarda unos minutos en quedar lista; revisala con: ./infra/otp/desplegar.sh registro"
     ;;
   grafo) grafo ;;
-  plan) iniciar; tf plan ;;
+  plan) iniciar; tf plan "${@:2}" ;;
   tunel)
     ID=$(instancia)
     aws ssm start-session --target "$ID" --document-name AWS-StartPortForwardingSession \

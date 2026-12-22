@@ -30,7 +30,7 @@ Las consultas `.graphql` que funcionen se mueven al adaptador de OTP al integrar
 | `documentos/` | Grupo 4: actividad de OTP y MOTIS, precios y terminos de Google |
 | `queries/` | Consultas GraphQL de OTP (`t1-plan.graphql`, `t2-plan.graphql`; despues T7, T14) |
 | `scripts/` | Generacion de fixtures (`generar_gtfs_t2.py`), evaluacion de las pruebas (`evaluar_t1.py`, `evaluar_t2.py`, `evaluar_viajes.py`, `medir_concurrencia.py`, `probar_clave_google.py`) y analisis de datos del mapa (`analizar_datos_mapa.py`, con su imagen en `datos_mapa/`); despues T14 contra OTP y contra Google |
-| `resultados/` | Resumen por prueba (versionado). De los viajes solo quedan la linea base, la referencia con ColombiaTransit y las dos corridas vigentes con fuentes oficiales. Lo crudo va en `resultados/crudo/` (no versionado) |
+| `resultados/` | Resumen por prueba (versionado). De los viajes solo quedan la linea base, la referencia con ColombiaTransit, las dos corridas vigentes con fuentes oficiales y la de AWS. Lo crudo va en `resultados/crudo/` (no versionado) |
 
 **Google:** no se guardan respuestas de Routes API (politica de cache). Solo la solicitud y la
 evaluacion propia (si cubre el viaje y si hay consenso).
@@ -76,37 +76,55 @@ En el orden sugerido (el 4 se adelanto al 3 porque no cuesta nada):
 |---|---|---|---|---|
 | 1. Calidad de datos del mapa | T7, T9, T10 (datos) | Pendientes con el DEM; cobertura de etiquetas de accesibilidad visual; aceras y cruces en OSM | `scripts/analizar_datos_mapa.py` sobre el OSM y el DEM fijados, en una franja de 400 m alrededor de las alimentadoras | Ejecutado 2026-12-18 ([resultado](resultados/datos-mapa.md), [hallazgos](fixtures/datos-mapa/README.md#resultado-2026-12-18)). T7 pobre segun el criterio pero con referencia debil (`incline` de OSM). Comparado con FABDEM: igual frente a OSM (se queda Copernicus), pero los dos DEM discrepan en 13 % de las calles respecto a 8,3 %: falta la muestra de campo en esos tramos. T9 baja (tactil 11 %, sonoro 13 %, bordillo 2 %): relevamiento propio. T10 aceras baja (29 %), cruces 59 % |
 | 2. Viajes reales | T14, T11 (cobertura) | Cobertura real de OTP y de Google en la zona piloto; p95 del tiempo de planificacion (meta del §3 de [motor-rutas-gtfs.md](../../docs/motor-rutas-gtfs.md): menos de 3 s); `via` y exclusion de paradas por solicitud | Un conjunto de viajes en `viajes/`, consultado en OTP local y en Google | Ejecutado 2026-12-22, falta la revision humana ([hallazgos y tabla por perfil](viajes/README.md)). Google cubre 26/26. OTP sin silla: 15/26 con Metro y alimentadoras ([resultado](resultados/viajes.md)), 18/26 con buses de fuentes oficiales ([resultado](resultados/viajes-oficial-costos.md)) y 21/26 con el GTFS comunitario de ColombiaTransit ([resultado](resultados/viajes-colectivos.md)). En silla: 0/26 con el filtro estricto; con `costos` y fuentes oficiales, 16/26 pero p95 de 39 s, o 14/26 y p95 de 1,7 s con ventana de 10 min ([resultado](resultados/viajes-oficial-costos-ventana10.md)) |
-| 3. OTP en AWS | T3, T5 | Arranque con el grafo guardado en S3; memoria, arranque y costo en EC2 | Despliegue definitivo de [`infra/otp`](../../infra/otp/README.md), medido por el tunel (ver abajo) | Preparado y probado en local 2026-12-22; falta desplegar y medir en AWS |
+| 3. OTP en AWS | T3, T5 | Arranque con el grafo guardado en S3; memoria, arranque y costo en EC2 | Despliegue definitivo de [`infra/otp`](../../infra/otp/README.md), medido por el tunel (ver abajo) | Ejecutado 2026-12-22 en una `t3.medium` (resultados abajo). T3 cumple: listo en 95 s. T5: memoria y costo cumplen; el tiempo queda en el limite con una consulta en silla y no cumple con dos a la vez. Falta elegir la instancia |
 | 4. Revision de documentos | T13, T11 (SKU, terminos y confirmaciones), T4 | Estabilidad de la API y actividad de OTP y MOTIS; precios y terminos de Google; frecuencias y flujo config-import-server de MOTIS | Lectura de repositorios, precios y terminos, sin codigo. T4 solo se monta si se elige MOTIS (la unica razon era la pendiente por usuario de T1) | Ejecutado 2026-12-22 ([hallazgos](documentos/README.md)). OTP y MOTIS activos. MOTIS no usa la pendiente al caminar ni en silla: no se monta. Google asequible, pero sin voz sintetizada, sin mapa OSM al lado y sin cache de tiempos. Falta confirmar el SKU en la factura y dos preguntas a Google |
 
-### Grupo 3: como medir T3 y T5
+### Grupo 3: resultado de T3 y T5 (2026-12-22)
 
-**Referencia local (2026-12-22)**, con el contenedor limitado a 2 CPU y 3,5 GB (parecido a una `t3.medium`;
-las CPU de AWS son mas lentas) y heap de 2 GB:
+OTP 2.8.1 con el grafo `piloto-3b3e43f38c4f`, heap de 2 GB, `us-east-1`.
 
-- Listo en 21 s con el grafo ya descargado y en 25 s tras un reinicio. Memoria: 1,0 GB en reposo, 2,1 GB
-  bajo carga.
-- 26 viajes, ventana de 10 min: 15/26 sin silla y 14/26 con silla, igual que antes; p95 0,7 s y 1,9 s.
-- Consultas en silla a la vez: p95 de 1,7 s con 1; 2,8 s con 2; 4,5 s con 4; 9,0 s con 8. **La meta de 3 s
-  se cumple hasta unas 2 a la vez**; la memoria no es el limite, la CPU si.
+**T3, arranque: cumple.** El grafo se queda en S3; no hace falta empaquetarlo en la imagen.
 
-En AWS, tras `./infra/otp/desplegar.sh` y con `./infra/otp/desplegar.sh tunel` abierto en otra terminal:
+| Etapa | Segundos |
+|---|---|
+| Encender e iniciar el script | 16 |
+| Instalar Docker | 33 |
+| Descargar imagenes | 18 |
+| Descargar el grafo de S3 (88 MB) | 5 |
+| Cargar el grafo y responder | 23 |
+| **Total desde el arranque** | **95** |
+
+Construir el grafo en la EC2 temporal (`t3.large`) tardo 11,4 min, de los cuales OTP uso 7,5.
+
+**T5, tiempo con 26 viajes en silla y ventana de 10 min**, medido dentro de la EC2 (sin tunel):
+
+| Consultas a la vez | p95 en `t3.medium` | p95 en local (2 CPU) |
+|---|---|---|
+| 1 | 2,9 a 3,4 s (3 corridas) | 1,7 s |
+| 2 | 5,2 a 5,8 s (3 corridas) | 2,8 s |
+| 4 | 10,2 s | 4,5 s |
+| 8 | 12,5 s | 9,0 s |
+
+- Cobertura identica a la local, viaje por viaje: 15/26 y 14/26 ([resultado](resultados/viajes-piloto-piloto-ventana10-aws-t3-medium.md)).
+  Sin silla, p95 de 0,45 s con el tunel incluido.
+- **Memoria: sobra.** 1,0 GB en reposo y 1,5 GB bajo carga, de 3,7. **El limite es la CPU** (llega al 200 %).
+- La `t3` casi agoto sus creditos de CPU en unos minutos de carga; con uso sostenido AWS cobra el excedente.
+- Costo estimado encendida todo el mes, con precios de lista **por confirmar**: `t3.medium` unos USD 35 con
+  disco e IP; `c6i.large` o `c7i.large` (2 CPU sin creditos) unos USD 70. Ambos bajo el limite de USD 110-140,
+  que cubre toda la plataforma.
+
+**Decision pendiente:** la instancia. La `t3.medium` sirve para desarrollar. Para el piloto conviene medir una
+`c7i.large`, que el laboratorio permite (las `xlarge` no, asi que la `r6i.xlarge` de la arquitectura no se
+puede usar alli). Otras salidas: ventana de 5 min en silla, o una segunda instancia.
+
+**Repetir la medicion**, con `./infra/otp/desplegar.sh tunel` abierto en otra terminal:
 
 ```cmd
-py poc\routing\scripts\evaluar_viajes.py --url http://localhost:18090 --etiqueta aws-t3-medium --perfil piloto --variante piloto --ventana 10 --sin-google
-py poc\routing\scripts\medir_concurrencia.py --url http://localhost:18090
+py poc\routing\scripts\evaluar_viajes.py --url http://127.0.0.1:18090 --etiqueta aws-<instancia> --perfil piloto --variante piloto --ventana 10 --sin-google
+py poc\routing\scripts\medir_concurrencia.py --url http://127.0.0.1:18090
 ```
 
-| Prueba | Que se registra | De donde sale |
-|---|---|---|
-| T3 | Segundos hasta tener Docker, imagenes, grafo y OTP listo | `./infra/otp/desplegar.sh registro` (lineas `METRICA`) |
-| T3 | Tiempo de construir el grafo | `construccion.log` en S3 (linea `FIN`) |
-| T5 | p95 con 1, 2, 4 y 8 consultas a la vez | Los dos comandos (incluyen la demora del tunel) |
-| T5 | Memoria | `./infra/otp/desplegar.sh registro`, durante la carga |
-| T5 | Costo | Consola de facturacion o calculadora de AWS, segun las horas encendida |
-
-La `t3` usa creditos de CPU: si p95 empeora al repetir la carga, comparar con una `c6i.large`
-(`-var instance_type=c6i.large`).
+`./infra/otp/desplegar.sh registro` da los tiempos de arranque y la memoria.
 
 ### Fuera de la PoC del motor
 
