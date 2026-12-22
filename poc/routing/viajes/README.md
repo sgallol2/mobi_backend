@@ -57,13 +57,14 @@ py poc\routing\scripts\evaluar_viajes.py
 ```
 
 Levanta OTP local (perfil `local`, puerto 8091), consulta OTP sin y con silla y Google, y escribe
-`resultados/viajes.md` y `resultados/revision-viajes.csv` (la planilla del nivel 3). Con
+`resultados/viajes.md` y `resultados/revision-viajes.csv` (la planilla del nivel 3; es local, git la
+ignora y se borra al terminar la revision, porque tiene itinerarios de Google). Con
 `--sin-google` corre solo OTP. Con `--variante costos` usa el router-config que penaliza la
 accesibilidad desconocida y escribe `resultados/viajes-costos.md` (no toca la planilla). Con
 `--perfil local-integrados` suma las rutas integradas del GTFS 2024 (`viajes-integrados.md`) y
 `--perfil local-colectivos` los buses colectivos del GTFS comunitario (`viajes-colectivos.md`).
 `--perfil local-oficial` suma a las integradas 31 rutas de bus de fuentes oficiales, sin ColombiaTransit.
-`--ventana 10` limita a 10 minutos el rango de salidas que explora OTP.
+`--ventana 10` limita a 10 minutos el rango de salidas que explora OTP y `--fecha AAAA-MM-DD` cambia el dia.
 Una consulta a OTP que tarda mas de 60 s cuenta como sin respuesta (`TIEMPO_AGOTADO`). Son 26 consultas a Google por corrida (cupo gratis: 10.000 al mes).
 
 ## Resultado (2026-12-22, antes de la revision humana)
@@ -82,7 +83,7 @@ Viajes cubiertos (nivel 1) de 26, segun los datos que entran a OTP. Google cubre
 | `local-colectivos` | Igual | costos | 10 min | 18 | 17 | 3,4 s | historial |
 
 "OTP": la ventana de busqueda la elige OTP. "Historial": informe retirado de `resultados/` por estar
-superado; se recupera con `git show d8b8562:poc/routing/resultados/<archivo>`.
+superado; se recupera con `git show ed0b894:poc/routing/resultados/<archivo>`.
 
 1. **A OTP le faltan datos de buses, no capacidad.** Resuelve bien la red troncal (Metrocable 4/4 con
    consenso) y cada feed de buses sube la cobertura. El consenso con Google pasa de 6/26 (`local`) a
@@ -107,7 +108,11 @@ superado; se recupera con `git show d8b8562:poc/routing/resultados/<archivo>`.
    cumple la meta de 3 s (solo el motor).
 8. **Google ya tiene las alimentadoras, las integradas y Metroplus.** No sirve para decidir
    accesibilidad, pero si como respaldo de cobertura.
-9. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y, si se
+9. **El calendario de domingo funciona** (2027-01-17, `local-oficial`, costos, 10 min): 13/26 sin silla y
+   13/26 con silla, p95 1,1 s ([informe](../resultados/viajes-oficial-costos-ventana10-2027-01-17.md)).
+   Con menos frecuencia se pierden V07, V16 y V17 y aparece V03. V07 usaba el cable K, que el domingo abre
+   a las 08:30. Con 30 min vuelve V17 (14/26 y 14/26), pero el p95 en silla sube a 6,2 s.
+10. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y, si se
    puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
 
 ## Rutas de bus por conseguir
@@ -122,4 +127,4 @@ solo se usa como indice. Donde conseguir lo que falta y con que supuestos se cub
 
 El script lee la clave de la variable de entorno `GOOGLE_ROUTES_API_KEY` o de `mobi_backend/.env` (ignorado por git); nunca se escribe en el
 repositorio. Por la politica de Google no se guardan respuestas de Routes API: solo la solicitud y
-la evaluacion propia (cubre o no, lineas vistas, duracion aproximada).
+la evaluacion propia (si cubre el viaje y si hay consenso).

@@ -193,7 +193,7 @@ La consulta pide tambien la accesibilidad de cada tramo (`trip.wheelchairAccessi
 **Por decidir:**
 
 - Perfil del servidor: costos con descarte en el post-proceso, o estricto (exige completar antes la accesibilidad del Metro y las alimentadoras).
-- Pendiente maxima personal: post-proceso con una sola instancia, una instancia por rango de pendiente (0,9 a 1,7 GB cada una) o MOTIS.
+- Pendiente maxima personal: post-proceso con una sola instancia o una instancia por rango de pendiente (0,9 a 1,7 GB cada una). MOTIS 2.11.4 no sirve para esto: solo usa la pendiente en bicicleta ([revision](../poc/routing/documentos/README.md)).
 - Prefijo de ids: OTP devuelve `feed:id` (`metro:LA`); si network usa el mismo formato, journeys no traduce ids.
 
 **Por validar en la prueba de concepto:**

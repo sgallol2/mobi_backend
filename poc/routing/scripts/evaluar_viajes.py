@@ -6,15 +6,16 @@ Por cada viaje consulta:
   - OTP local (perfil 'local': OSM, DEM, Metro y alimentadoras), sin y con silla de ruedas, y
     mide el tiempo de respuesta;
   - Google Routes API (computeRoutes, TRANSIT, con alternativas). La clave sale de
-    GOOGLE_ROUTES_API_KEY o de mobi_backend/.env. Las respuestas de Google NO se guardan: solo el
-    resumen propio (lineas, duracion, caminata).
+    GOOGLE_ROUTES_API_KEY o de mobi_backend/.env. De Google solo se versiona si cubre el
+    viaje: sus terminos no permiten guardar lineas ni duraciones.
 
 Luego aplica los niveles 1 y 2 del criterio (plausibilidad y consenso) y deja la planilla del nivel
 3 (revision humana) con los viajes sin consenso y 5 con consenso elegidos al azar (semilla fija).
 
 Salidas:
   resultados/viajes.md                 resumen por viaje y cobertura por motor (versionado)
-  resultados/revision-viajes.csv       planilla de revision humana (versionada; se llena a mano)
+  resultados/revision-viajes.csv       planilla de revision humana (local, ignorada por git; tiene
+                                       contenido de Google: borrarla al terminar la revision)
   resultados/crudo/viajes-otp.json     respuestas de OTP (no versionado)
   resultados/viajes-<perfil>-<variante>.md  con otro perfil o variante
 
@@ -28,7 +29,7 @@ Uso (desde mobi_backend; Docker iniciado; la primera vez construye el grafo, ~4 
 --ventana limita el rango de horas de salida que explora OTP (searchWindow, en minutos); sin ella lo
 elige OTP.
 
-Con otro perfil, una variante distinta de base o una ventana las salidas llevan su nombre (viajes-costos.md,
+Con otro perfil, una variante distinta de base, una ventana u otra --fecha las salidas llevan su nombre (viajes-costos.md,
 viajes-integrados.md, crudo/viajes-otp-costos.json...) y no se reescribe la planilla de revision.
 """
 
@@ -46,7 +47,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parents[3]
@@ -58,6 +59,7 @@ OTP_LOCAL = REPO_DIR / "ingestion" / "tools" / "routing_data" / "otp_local.py"
 VERSIONS_JSON = REPO_DIR / "infra" / "otp" / "versions.json"
 PERFIL = "local"
 PUERTO = 8091
+DIAS = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo")
 FECHA = "2027-01-13"  # miercoles laboral fuera de la temporada navidena; igual para OTP y Google
 ZONA = "-05:00"
 ITINERARIOS = 5
@@ -294,6 +296,7 @@ def main() -> None:
     RESULTADOS.mkdir(parents=True, exist_ok=True)
     partes = ([a.perfil.removeprefix("local-")] if a.perfil != PERFIL else []) + ([a.variante] if a.variante != "base" else [])
     partes += [f"ventana{a.ventana}"] if a.ventana else []
+    partes += [a.fecha] if a.fecha != FECHA else []
     sufijo = "".join(f"-{x}" for x in partes)
     if not sufijo:
         escribir_revision(revisar)
@@ -331,7 +334,7 @@ def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str
         "Generado por `scripts/evaluar_viajes.py`; no editar a mano. Viajes y criterio en",
         "[viajes/README.md](../viajes/README.md). De Google solo se guarda si cubre el viaje, no su respuesta.",
         "",
-        f"- Corrida: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC; viajes del {a.fecha} (miercoles)",
+        f"- Corrida: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC; viajes del {a.fecha} ({DIAS[date.fromisoformat(a.fecha).weekday()]})",
         f"- OTP `{versiones['otp']['tag']}`, perfil `{a.perfil}`, router-config `{a.variante}`, ventana de busqueda {f'{a.ventana} min' if a.ventana else 'elegida por OTP'}: OSM {versiones['osm']['date']}, DEM, GTFS "
         + ", ".join(f"`{g['version']}` (`{gtfs[g['version']]['sha256'][:12]}`)" for g in perfil["gtfs"]),
         f"- Google Routes API `computeRoutes`, TRANSIT, con alternativas" if con_google else "- Google: no consultado (`--sin-google`)",
@@ -356,14 +359,14 @@ def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str
         agotadas = sum(TIEMPO_AGOTADO in f["errores_" + m] for f in filas)
         l.append(f"| {'con silla' if m == 'otp_silla' else 'sin silla'} | {len(xs)} | {percentil(xs, .5):.2f} s | "
                  f"**{percentil(xs, .95):.2f} s** | {max(xs):.2f} s | {agotadas} |")
-    l += ["", "## Por viaje", "", "Mejor itinerario plausible de cada motor (— si ninguno lo es).", "",
+    l += ["", "## Por viaje", "", "Mejor itinerario plausible de OTP (— si ninguno lo es); de Google, solo si cubre el viaje.", "",
           "| Viaje | Categoria | Hora | OTP | OTP con silla | Google | Consenso |", "|---|---|---|---|---|---|---|"]
     for f in filas:
         v = f["v"]
         nota_o = "" if f["otp"] else (f" ({', '.join(f['otp_errores'])})" if f["otp_errores"] else "")
-        g = texto(f["google"]) if con_google else "—"
+        g = ("cubre" if f["google"] else "no cubre") if con_google else "—"
         if con_google and f["google_error"]:
-            g = f"error: {f['google_error']}"
+            g = "error"
         nota_s = f" ({TIEMPO_AGOTADO})" if not f["silla"] and TIEMPO_AGOTADO in f["errores_otp_silla"] else ""
         l.append(f"| {v['id']} {v['origen']} → {v['destino']} | {v['categoria']} | {v['hora']} | {texto(f['otp'])}{nota_o} | "
                  f"{texto(f['silla'])}{nota_s} | {g} | {'si' if f['consenso'] else 'no'} |")
