@@ -190,7 +190,7 @@ La consulta pide tambien la accesibilidad de cada tramo (`trip.wheelchairAccessi
 | Vehiculo concreto no accesible (`vehicle_accessibility` o alerta) | Durante el viaje, cuando monitoring conoce el vehiculo del trip: aviso al usuario | Bajo |
 | Viaje activo afectado por una alerta nueva | journeys recibe `ALERT_ACTIVATED` por puerto desde el publicador de monitoring y recalcula ([eventos-kafka.md](eventos-kafka.md)) | Una consulta por viaje afectado |
 
-**Por decidir:**
+**Por decidir** (propuesta en la [conclusion de la PoC](../poc/routing/CONCLUSION.md): una sola instancia y pendiente en el post-proceso):
 
 - Pendiente maxima personal: post-proceso con una sola instancia o una instancia por rango de pendiente (0,9 a 1,7 GB cada una). MOTIS 2.11.4 no sirve para esto: solo usa la pendiente en bicicleta ([revision](../poc/routing/documentos/README.md)).
 - Prefijo de ids: OTP devuelve `feed:id` (`metro:LA`); si network usa el mismo formato, journeys no traduce ids.

@@ -1,5 +1,7 @@
 # Prueba de concepto: motor de rutas, mapa y trafico
 
+**Terminada el 2026-12-23. Resultado y decisiones propuestas: [CONCLUSION.md](CONCLUSION.md).** Lo de abajo es el registro de las pruebas.
+
 Pruebas T1 a T14 del documento *Resumen alternativas de mapa, rutas y trafico (A, B y C)*,
 seccion 6. Esta carpeta es **desechable**: solo guarda lo propio de las pruebas del motor de rutas
 y de Google. Lo que sobrevive a la prueba vive desde el inicio en su lugar definitivo:
