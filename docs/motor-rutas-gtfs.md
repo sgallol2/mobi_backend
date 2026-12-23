@@ -176,7 +176,7 @@ La consulta pide tambien la accesibilidad de cada tramo (`trip.wheelchairAccessi
 2. Reunir los IDs de paradas, rutas, trips y equipos de todas las alternativas y hacer una sola consulta por modulo: network (`stop_accessibility`, `equipment`, proveniencia, con cache en memoria porque solo cambia al activar una version), monitoring (alertas activas sobre esos IDs y predicciones) y users (perfil de accesibilidad, una vez).
 3. Descartar las alternativas que violan una restriccion obligatoria: tramo no accesible (`trip.wheelchairAccessible` o parada `NOT_POSSIBLE`) si el perfil exige acceso sin escalones, equipo o parada con alerta activa, pendiente de algun tramo a pie por encima de `max_slope_pct` (calculada con la elevacion del tramo) o caminata por encima de `max_walk_m`. Incluye el itinerario solo a pie que el motor siempre agrega.
 4. Reordenar las restantes por criterios de preferencia (confianza de los datos, ocupacion, incertidumbre de llegada) y calcular `accessibility_score`, `accessibility_confidence` y `rank`.
-5. Si no queda ninguna: volver a consultar al motor excluyendo lo problematico (rutas o trips; la exclusion de paradas por solicitud esta por verificar); si aun asi no hay resultados, mostrar las mas cercanas con advertencias explicitas. Nunca se presenta como accesible algo que no lo es.
+5. Si no queda ninguna: volver a consultar al motor excluyendo las rutas que usaban la parada (OTP no excluye paradas), y si hace falta con una ventana de 60 min; si aun asi no hay resultados, mostrar las mas cercanas con advertencias explicitas. Nunca se presenta como accesible algo que no lo es.
 
 **Regla: no se combinan tramos de itinerarios distintos.** Cada itinerario es una cadena coherente en lugar y tiempo; pegar tramos de alternativas distintas puede dejar transbordos imposibles (el siguiente vehiculo ya salio), tramos a pie sin calcular o cambios no accesibles dentro de una estacion. Cuando la primera parte de un itinerario sirve y la segunda no, se pide al motor una ruta nueva desde el punto de empalme, a la hora de llegada a ese punto y con las exclusiones necesarias, y se une a la primera parte. Es el mismo mecanismo del recalculo de un viaje activo (`ROUTE_RECALCULATED`): se conservan los tramos ya hechos y se planifica desde la posicion actual.
 
@@ -198,7 +198,10 @@ La consulta pide tambien la accesibilidad de cada tramo (`trip.wheelchairAccessi
 **Por validar en la prueba de concepto:**
 
 - Tiempo del motor segun el numero de alternativas pedidas, tiempo del post-proceso y frecuencia de la segunda consulta. Meta propuesta: p95 del tiempo total de planificacion por debajo de 3 s.
-- Excluir paradas por solicitud y planificar con punto intermedio: `planConnection` acepta `via` pero solo excluye rutas y agencias; la API Transmodel excluye paradas pero no aplica la silla al transporte. Falta probarlo.
+- ~~Excluir paradas por solicitud y planificar con punto intermedio.~~ Probado el 2026-12-23 ([resultado](../poc/routing/resultados/via-exclusion.md)):
+  - **Puntos intermedios: funcionan**, tambien en silla: subir o bajar en una parada, solo pasar por ella, varios en orden y una coordenada con tiempo de parada. OTP pone esa espera en la parada donde se sigue el viaje, no en el punto: la app debe explicarlo. Con dos puntos en silla la consulta tarda unos 6 s, frente a 1,6 s sin ellos.
+  - **Excluir paradas: no se puede** en ninguna de las dos API (en Transmodel el campo existe, pero esta sin implementar y se ignora). Si se pueden excluir rutas y agencias, y viajes concretos solo en Transmodel.
+  - **El descarte con segunda consulta (pasos 3 y 5) alcanza en 9 de cada 10 cierres simulados.** Limite: al cerrar una estacion se excluye la linea completa, aunque sirviera subir en la estacion vecina. Sin probar: marcar la parada como omitida con GTFS-RT, que la cerraria para todos los usuarios; no serviria para un ascensor danado, que solo afecta a algunos.
 - ~~Que parametros de accesibilidad acepta OTP por solicitud y cuales son globales del servidor.~~ Respondido por T1 (tabla de arriba).
 
 ## 4. Fases posteriores
