@@ -113,6 +113,42 @@ backend), entregarle la clave por un canal seguro, agregar su fuente al registro
 (`aws_s3_object.fuentes` en `main.tf`, `receptor = "HTTP_PUSH"`) y la entrada con el hash en
 `extra_api_keys`. Mientras no haya ALB con TLS, el 8081 solo debe abrirse a CIDR concretos de prueba.
 
+### Prueba de carga del receptor en la EC2
+
+Mide el receptor en la `t3.small` real (resultados locales y en AWS en `docs/pruebas-ingesta.md`; decision en `docs/eventos-kafka.md`, seccion 5.8).
+Usa un receptor aparte (`carga-receptor`, puerto 8082) que escribe en el topic `carga.raw`, para
+no mezclar los mensajes de prueba con la telemetria: el normalizador y lake-sink no lo leen. El
+generador (`ingestion/scripts/carga_receptor.py`) va en la imagen.
+
+```bash
+# 1. En la EC2 de Kafka: topic de prueba
+sudo docker exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server 127.0.0.1:19092 \
+  --create --topic carga.raw --partitions 3 --replication-factor 1
+
+# 2. En la EC2 de ingesta: fuente y clave de prueba (solo existen en este receptor)
+KAFKA=$(sudo docker inspect ingestion-normalizer --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^KAFKA_BOOTSTRAP=//p')
+CLAVE=$(openssl rand -hex 32); HASH=$(printf %s "$CLAVE" | sha256sum | cut -d' ' -f1)
+mkdir -p /tmp/carga && cd /tmp/carga
+echo '{"fuentes":[{"source_id":"prueba_carga","receptor":"HTTP_PUSH","simulada":true,"formato":"mobi_json_v1","limite_por_minuto":100000000,"activa":true}]}' > fuentes.json
+echo "{\"claves\":[{\"source_id\":\"prueba_carga\",\"sha256\":\"$HASH\",\"nombre\":\"prueba de carga\",\"activa\":true}]}" > credenciales.json
+echo '{"fuentes_uri":"fuentes.json","credenciales_uri":"credenciales.json","kafka":{"topic":"carga.raw"},"max_bytes":1048576,"receiver_id":"http-carga"}' > receptor.json
+sudo docker run -d --name carga-receptor --network mobi-ingestion -e KAFKA_BOOTSTRAP=$KAFKA \
+  -v /tmp/carga:/carga:ro mobi-ingestion recibir --config /carga/receptor.json --puerto 8082
+
+# 3. Casos (conexiones, segundos, posiciones por solicitud); una linea JSON por caso
+for N in 1 25 500; do for C in 1 10 50; do
+  sudo docker run --rm --network mobi-ingestion --entrypoint python mobi-ingestion \
+    ingestion/scripts/carga_receptor.py carga-receptor 8082 "$CLAVE" $C 20 $N
+done; done | tee resultados.txt
+# En otra sesion, mientras corre: sudo docker stats carga-receptor
+
+# 4. Limpiar (en la EC2 de Kafka: kafka-topics.sh ... --delete --topic carga.raw)
+sudo docker rm -f carga-receptor && rm -rf /tmp/carga
+```
+
+El generador corre en la misma instancia y le quita CPU al receptor; la `t3.small` gasta creditos
+de CPU mientras dura la prueba (unos 3 minutos con los 9 casos).
+
 ### Monitoreo local consumiendo del Kafka en AWS
 
 ```cmd
@@ -166,6 +202,10 @@ aws s3 rb s3://mobi-ingestion-<cuenta> --force
 - **lake-sink en la EC2 de ingesta**, no en la de Kafka: un fallo suyo solo atrasa el lago y no
   compite por memoria con el broker. Escribe en este mismo bucket; las tablas de Glue y Athena
   todavia no se crean.
+- **AMI fija despues de crear**: las EC2 usan la Ubuntu 24.04 mas reciente al crearse, con
+  `ignore_changes = [ami]`. Sin eso, cada AMI nueva de Canonical reemplazaba el broker en el
+  siguiente `apply` (paso el 18 de diciembre de 2026) y se perdian los mensajes retenidos y los
+  offsets. Para actualizar el sistema a proposito: `terraform apply -replace=aws_instance.kafka`.
 - **Fuera de alcance**: el despliegue del backend NestJS (Monitoreo).
 - **Desplegado y probado en el AWS Academy Learner Lab (diciembre de 2026)**: replay, receptor,
   normalizador y lake-sink funcionando de punta a punta, con archivos en `raw/telemetry/`,

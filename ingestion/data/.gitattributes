@@ -1,0 +1,4 @@
+# Los GTFS generados se escriben con LF y su gtfs.zip (sha256 registrado en
+# infra/otp/versions.json) se arma con esos bytes: con CRLF el checkout no coincidiria con el zip
+# y lo que se derive de los .txt (p. ej. el fixture T2) cambiaria segun el sistema operativo.
+gtfs/**/*.txt text eol=lf

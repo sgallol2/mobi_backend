@@ -1,2 +1,4 @@
 # Salidas crudas de las pruebas (no versionadas); los resumenes van en esta carpeta
 crudo/
+# Planilla de revision humana: contiene itinerarios de Google, no se publica
+revision-viajes.csv

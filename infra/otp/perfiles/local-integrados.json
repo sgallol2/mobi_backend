@@ -1,0 +1,17 @@
+{
+  "_comentario": "Como el perfil local, mas las 45 rutas integradas del Metro del GTFS 2024 con calendario extendido (integrados-2024-ext). Para medir en el grupo 2 cuanto cubren esas rutas la ultima milla antes de decidir si entran al perfil local. Variantes: base (accesibilidad por defecto de OTP) y costos (lo desconocido se penaliza).",
+  "nombre": "local-integrados",
+  "osm": true,
+  "dem": true,
+  "gtfs": [
+    { "feed_id": "metro", "version": "metro-2025-ext-2026.12.0" },
+    { "feed_id": "alimentadoras", "version": "alimentadoras-2026.12.1" },
+    { "feed_id": "integrados", "version": "integrados-2024-ext-2026.12.0" }
+  ],
+  "build_config": "infra/otp/config/build-config.json",
+  "otp_config": "infra/otp/config/otp-config.json",
+  "router_config": {
+    "base": "infra/otp/config/router-config.json",
+    "costos": "infra/otp/config/router-config.costos.json"
+  }
+}

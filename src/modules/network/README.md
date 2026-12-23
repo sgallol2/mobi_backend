@@ -24,5 +24,12 @@ Las coordenadas van en `[lon, lat]` (GeoJSON); el dominio usa `[lat, lon]`.
 **Configuracion**: `NETWORK_GTFS_DIR` (se acepta `MONITORING_GTFS_DIR` por compatibilidad). Sin ella
 no hay catalogo y Monitoreo deja las posiciones `UNMATCHED`.
 
-**Pendiente**: cargar el GTFS desde S3 (`raw/gtfs/` del bucket de ingesta) o la base, cambio de
-version en caliente y endpoints (`GET /network/version`, `/network/stops`, `/network/gtfs.zip`).
+**Origen del GTFS**: hoy archivos, no la base. `GtfsDirectorySource` lee los `.txt` de
+`NETWORK_GTFS_DIR` al arrancar y el catalogo vive en memoria; cambiar de version exige reiniciar.
+El diseno objetivo es la base (esquema `network`) como fuente de verdad, cargada por casos de uso
+(registrar, validar, cargar, comparar, activar), y un adaptador `GtfsPostgresSource` del mismo
+puerto que mantiene el catalogo en memoria y lo recarga al activar una version. Ver
+[motor-rutas-gtfs.md, seccion 1.1](../../../docs/motor-rutas-gtfs.md#11-carga-del-gtfs-en-el-backend).
+
+**Pendiente**: la carga en la base y el adaptador de arriba, y endpoints (`GET /network/version`,
+`/network/stops`, `/network/gtfs.zip`).

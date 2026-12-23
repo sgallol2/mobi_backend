@@ -18,8 +18,9 @@ reglas propias en el post-proceso de journeys o descartar.
 
 ## Construccion del fixture
 
-Usa la geometria real de la ruta 041 (39 paradas y trazado sobre calles del OSM fijado) y solo
-cambia la accesibilidad:
+Toma la ruta de `diseno.json` (`ruta: 041`) del feed base (`base`: el GTFS de alimentadoras),
+deja solo esa ruta y usa su geometria real (39 paradas y trazado sobre calles del OSM fijado);
+solo cambia la accesibilidad:
 
 | Elemento | Valor |
 |---|---|
@@ -53,6 +54,57 @@ Validador oficial de MobilityData: 0 errores; dos advertencias heredadas de la 0
 | C7 | P4 → P8, 07:00, con silla | bus, no aborda en P4 | bus |
 | C8 | P3 → P7 (no accesible), 07:00, con silla | bus, no baja en P7 | bus |
 | C9 | P19 (desconocida) → P26, 07:00, con silla | bus, no aborda en P19 | bus |
+
+## Correrla en OTP
+
+Un solo grafo (OSM fijado + este GTFS, feed `t2`) y dos arranques, uno por variante de
+`router-config` (ver [`otp_local.py`](../../../../ingestion/tools/routing_data/README.md)):
+
+```cmd
+py ingestion\tools\routing_data\otp_local.py servir poc\routing\fixtures\gtfs-t2\perfil-otp.json --variante estricto
+py ingestion\tools\routing_data\otp_local.py servir poc\routing\fixtures\gtfs-t2\perfil-otp.json --variante costos
+```
+
+En OTP los ids llevan el prefijo del feed: paradas `t2:54321`, viajes `t2:T2_ACC_0700`. Si el
+perfil `local` esta corriendo, agregar `--puerto 8091`.
+
+Para evaluar los 9 casos en las dos variantes (levanta y detiene OTP por su cuenta, en el puerto
+8091):
+
+```cmd
+py poc\routing\scripts\evaluar_t2.py
+```
+
+Escribe [`resultados/t2.md`](../../resultados/t2.md) y las respuestas crudas en
+`resultados/crudo/`. Cada caso se consulta con origen y destino en la **coordenada** de la parada
+(como consulta un usuario; decide la prueba) y como la **parada** misma (`stopLocation`), para
+registrar como trata OTP una parada no accesible usada como extremo del viaje.
+
+## Resultado (2026-12-18, OTP 2.8.1)
+
+**OTP filtra: 17 de 17 evaluaciones cumplen** con origen y destino por coordenada, en los dos
+perfiles ([detalle](../../resultados/t2.md)).
+
+- **Estricto**: con silla no usa viajes `NOACC` (C4) ni `UNK` (C5) y evita las paradas no
+  accesibles o desconocidas: aborda en la parada 5 en vez de la 4 (C7, 5 min a pie), baja en la 6
+  en vez de la 7 (C8, 11 min a pie) y aborda en la 21 en vez de la 20 (C9). Si no hay viaje
+  accesible, solo ofrece ir a pie.
+- **Costos**: con silla usa el viaje `UNK` cuando es el unico (C5), como se esperaba, pero
+  **tambien el `NOACC`** (C4): el costo (3600 s) no lo excluye si no hay alternativa. Las paradas
+  no accesibles si las evita cuando caminar a la vecina cuesta menos (C7 a C9).
+- C2 (control con silla) cumple: la red peatonal del OSM no corta el acceso a las paradas.
+
+Hallazgos para el adaptador de OTP en journeys:
+
+1. **Con una parada no accesible como extremo (`stopLocation`), el perfil estricto no devuelve
+   nada**, ni siquiera ir a pie (`NO_TRANSIT_CONNECTION`; C7 a C9 por parada). La consulta debe
+   enviar coordenadas, no ids de parada.
+2. **El perfil `costos` puede ofrecer a una persona en silla un bus no accesible** (C4). Si se
+   usa, el post-proceso debe descartar o marcar esos tramos con `trip.wheelchairAccessible`
+   (ver [motor-rutas-gtfs.md, seccion 3](../../../../docs/motor-rutas-gtfs.md)).
+3. **El hallazgo de diseno se confirma**: en estricto lo desconocido (`0`) queda excluido (C5,
+   C9). Con la 041 real, toda en `0`, una persona en silla nunca recibiria la 041 en estricto; en
+   costos si, penalizada.
 
 ## Cuidados al correrla
 

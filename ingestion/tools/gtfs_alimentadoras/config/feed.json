@@ -1,0 +1,63 @@
+{
+  "_comentario": "Feed de alimentadoras para construir_gtfs.py: una configuracion por ruta en rutas/ con el mismo formato. Trazados y paraderos de fuentes oficiales; la operacion de las rutas con telemetria, de la calibracion (OBSERVED); lo demas va en 'supuestos' (aqui los comunes, en cada ruta los propios) con data_class ASSUMED y debe reemplazarse cuando exista una fuente oficial.",
+
+  "feed": {
+    "feed_id": "alimentadoras",
+    "version": "alimentadoras-2026.12.1",
+    "publisher_name": "MOBI - plataforma de movilidad accesible (prueba de concepto)",
+    "publisher_url": "https://www.medellin.gov.co",
+    "lang": "es",
+    "start_date": "20260101",
+    "end_date": "20271231"
+  },
+
+  "agency": {
+    "agency_id": "TASC",
+    "agency_name": "Transportes Aranjuez Santa Cruz S.A.",
+    "agency_timezone": "America/Bogota",
+    "agency_lang": "es"
+  },
+
+  "campos_paradero": {
+    "stop_id": "ID_PARADER",
+    "orden": "NRO_PARADA",
+    "direccion": "DIRECCION",
+    "orientacion": "ORIENTACIO",
+    "route_id": "ID_RUTA",
+    "id_flota": "ID_GFLOTA"
+  },
+
+  "calibracion": "calibracion/telemetria-secretaria-2026-03.json",
+  "_calibracion": "Operacion observada con telemetria (calibrar_con_telemetria.py, reglas en calibracion.json). Para las rutas que aparecen en ella reemplaza los supuestos frecuencias, velocidad_comercial_kmh y tiempo_detenido_s. Ruta relativa a ingestion/data.",
+
+  "rutas": ["rutas/041.json", "rutas/022.json", "rutas/023.json", "rutas/024.json", "rutas/042.json"],
+
+  "supuestos": {
+    "agency_url": {
+      "valor": "https://www.medellin.gov.co",
+      "motivo": "GTFS exige agency_url y la fuente oficial no la trae"
+    },
+    "calendario": {
+      "valor": {"service_id": "DIARIO", "dias": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]},
+      "motivo": "Sin calendario oficial; se supone operacion todos los dias. En las rutas calibradas, los sabados, domingos y festivos usan el horario y las frecuencias de los dias laborales (la telemetria tiene 1 sabado y 2 domingos o festivos)"
+    },
+    "frecuencias": {
+      "valor": [
+        {"start_time": "05:00:00", "end_time": "23:00:00", "headway_secs": 600}
+      ],
+      "motivo": "Sin horario ni intervalo oficial; 10 min de 05:00 a 23:00 como valor de trabajo para las rutas sin calibracion"
+    },
+    "velocidad_comercial_kmh": {
+      "valor": 15,
+      "motivo": "Sin tiempos oficiales entre paraderos; se estiman con la distancia sobre el trazado"
+    },
+    "tiempo_detenido_s": {
+      "valor": 20,
+      "motivo": "Tiempo supuesto de parada en cada paradero"
+    },
+    "paraderos_sin_id": {
+      "valor": "prefijo 'KML-' + nombre normalizado",
+      "motivo": "Algunos puntos del KML no traen ID_PARADER ni NRO_PARADA; se conservan con un id generado y su orden sobre el trazado"
+    }
+  }
+}

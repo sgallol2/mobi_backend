@@ -3,7 +3,7 @@
   "otp": {
     "image": "docker.io/opentripplanner/opentripplanner",
     "tag": "2.8.1",
-    "_nota": "Version desplegada hoy. Cambiarla reemplaza la instancia EC2 (user_data_replace_on_change)."
+    "_nota": "Cambiarla exige fijar una version nueva del grafo (grafo_compartido.py) y actualizar docker-compose.yml."
   },
   "osm": {
     "source": "https://download.geofabrik.de/south-america/colombia/colombia-261201.osm.pbf",
@@ -25,9 +25,10 @@
   },
   "gtfs": [
     {
-      "id": "041-kml-2026.12.0",
-      "path": "ingestion/data/gtfs/041-kml-2026.12.0/gtfs.zip",
-      "sha256": "1792fef5e4d6a701e5cf8760cef1ec3868813e525d8a372dd85a1a1840f29d43"
+      "id": "alimentadoras-2026.12.1",
+      "source": "ingestion/tools/gtfs_alimentadoras (KML de las rutas 041, 022, 023, 024 y 042; operacion calibrada con telemetria-secretaria-2026-03)",
+      "path": "ingestion/data/gtfs/alimentadoras-2026.12.1/gtfs.zip",
+      "sha256": "d34848b33bce7a72e9d65184206eb19bff74669a4e268d848aa8b0bf3d3346ab"
     },
     {
       "id": "metro-medellin-2025",
@@ -48,6 +49,42 @@
       "derived_from": "metro-medellin-2025",
       "path": "ingestion/data/gtfs/metro-2025-ext-2026.12.0/gtfs.zip",
       "sha256": "95f4e1b666e08d59af688977b4c55a03deee46e106b79ce27062634300f6ecc0"
+    },
+    {
+      "id": "integrados-2024-ext-2026.12.0",
+      "derived_from": "metro-medellin-2024",
+      "path": "ingestion/data/gtfs/integrados-2024-ext-2026.12.0/gtfs.zip",
+      "sha256": "67f7392da0c1963d3ace271e9d5898d1bedc23d29388274f6d6a939e9d021ae7"
+    },
+    {
+      "id": "colectivos-colombiatransit",
+      "source": "ColombiaTransit/gtfs-medellin-colectivos (GitHub, release latest, feed_version 2026-12-21; comunitario, sin licencia)",
+      "date": "2026-12-21",
+      "path": "ingestion/data/raw/gtfs/colectivos-colombiatransit-2026-12-21.zip",
+      "sha256": "3f8c13a506ae5af7c0ca2356a94069894e5bffa806ac8f68a94d7a1ddbdc8293"
+    },
+    {
+      "id": "colectivos-ct-2026.12.0",
+      "derived_from": "colectivos-colombiatransit",
+      "path": "ingestion/data/gtfs/colectivos-ct-2026.12.0/gtfs.zip",
+      "sha256": "08a6499f6cea98d03ab7e7a38f222a351c3d6b10f4279a03e455eb454b1b2ec7"
+    },
+    {
+      "id": "buses-oficiales-2026.12.1",
+      "source": "ingestion/tools/gtfs_buses_oficiales (capas MR de la Alcaldia de Medellin, CC BY-SA, y de alimentadoras del Metro; operacion observada en 2 rutas, maximo legal de actos de 2025 en 14 y supuesta en 15)",
+      "path": "ingestion/data/gtfs/buses-oficiales-2026.12.1/gtfs.zip",
+      "sha256": "a41edb49256c9d8089bfd51a2c5642dd1599afde01900edffd863c9be68a31cd"
+    }
+  ],
+  "dem_candidatos": [
+    {
+      "id": "fabdem-v1-2",
+      "product": "FABDEM V1-2 (Copernicus GLO-30 sin edificios ni arboles, geoide EGM2008, metros)",
+      "license": "CC BY-NC-SA 4.0",
+      "source": "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/N00W080-N10W070_FABDEM_V1-2.zip (miembro N06W076_FABDEM_V1-2.tif)",
+      "source_last_modified": "2022-12-12",
+      "path": "ingestion/data/raw/dem/N06W076_FABDEM_V1-2.tif",
+      "sha256": "1ded19406d2170b90255f8558d19b2b4f21cd5144c49e4a9132c25d4e50aa009"
     }
   ]
 }

@@ -1,0 +1,28 @@
+{
+  "_comentario": "Ruta 042. Paraderos propios: los del KML con ID_GFLOTA = 111285. Los demas puntos del KML son paraderos compartidos con otras rutas (o sin datos) y se conservan en su orden sobre el trazado. Cualquier supuesto de feed.json se puede sobrescribir en 'supuestos'.",
+
+  "fuente_oficial": {
+    "kml": "raw/red/RUTA_042.kml",
+    "source_id": "kml_ruta_042",
+    "descripcion": "Exportacion KML del shapefile de paraderos y trazado de la ruta 042 (Google My Maps)"
+  },
+
+  "route": {
+    "route_short_name": "042",
+    "id_gflota": "111285",
+    "route_type": 3,
+    "service_category": "ALIMENTADORA",
+    "es_circular": true
+  },
+
+  "supuestos": {
+    "route_long_name": {
+      "valor": "Aranjuez Intermedia",
+      "motivo": "El KML solo trae 'RUTA 042'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111285)"
+    },
+    "trip_headsign": {
+      "valor": "Aranjuez Intermedia - Circular",
+      "motivo": "Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+    }
+  }
+}

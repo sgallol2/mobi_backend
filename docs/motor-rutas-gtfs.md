@@ -46,6 +46,46 @@ Origen de los datos que no vienen en el zip:
 | `frequency_id`, `transfer_id`, `stop.geom`, `provenance_id` en tablas GTFS | Generados por el importador | Automatica (paso 3) | Automatica |
 | `trip.fleet_type_id` | Copia de la version anterior por `trip_id` o regla por ruta | Paso 3 | Paso 3, editable en el panel |
 
+### 1.1 Carga del GTFS en el backend
+
+**Estado actual (prueba de concepto).** El modulo network no usa la base de datos: el adaptador `GtfsDirectorySource` lee los `.txt` descomprimidos de la carpeta `NETWORK_GTFS_DIR` (hoy `ingestion/data/gtfs/alimentadoras-2026.12.1`) una sola vez al arrancar y arma el `NetworkCatalog` en memoria. De ahi salen `GET /network/routes`, los mapas GeoJSON y el emparejamiento de monitoring. Cambiar de version exige cambiar la variable y reiniciar. El esquema `network` de [esquemas-datos.md](esquemas-datos.md) aun no esta en las migraciones.
+
+**Diseno objetivo: la base como fuente de verdad y el catalogo en memoria como cache.**
+
+- Las tablas del esquema `network` guardan la version activa (diagramas 1A y 1B). Son la unica forma de referenciar el nucleo GTFS desde `stop_accessibility`, `equipment`, `pathway` y `data_provenance`, de combinar varios feeds (Metro y alimentadoras) y de que el compilador de exportacion (seccion 2) lea todo junto.
+- La lectura no va a la base: monitoring empareja cada posicion y los endpoints de red se consultan mucho, pero el GTFS solo cambia al activar una version. Un adaptador `GtfsPostgresSource` implementa el mismo puerto (`GTFS_FEED_SOURCE`, `current()`), carga el catalogo desde las tablas al arrancar y lo reemplaza al activar una version nueva, sin reiniciar.
+- El dominio, los casos de uso, monitoring y los endpoints no cambian. `GtfsDirectorySource` se conserva para pruebas y para correr sin base.
+
+**Implementacion de cada paso.** Cada paso del diagrama es un caso de uso de network (capa `application`), con adaptadores para S3, el validador y PostgreSQL. En el piloto se invocan con un comando del backend (p. ej. `npm run network:gtfs -- <paso> ...`); despues, desde el panel administrativo.
+
+| Paso | Caso de uso | Detalle |
+|---|---|---|
+| 1. Registrar | `RegisterFeedVersion` | Sube el `gtfs.zip` a S3 Raw y crea `feed_version` inactiva con `checksum_sha256` (el mismo fijado en `infra/otp/versions.json`). Rechaza un checksum ya registrado |
+| 2. Validar | `ValidateFeedVersion` | Validador de MobilityData (imagen Docker `ghcr.io/mobilitydata/gtfs-validator`); guarda `validation_status` y el reporte en S3 (`validation_report_uri`). `FAILED` descarta la version |
+| 3. Cargar | `StageFeedVersion` | Ver "Carga en tablas temporales" |
+| 4. Comparar | `DiffFeedVersion` | Rutas, paradas y viajes nuevos o eliminados frente a la version activa; filas de extension cuyo ID desaparece; posibles cambios de ID (misma posicion o nombre con otro ID). Reporte en S3 |
+| 5. Revisar | — | Una persona aprueba o rechaza el reporte del paso 4 |
+| 6. Activar | `ActivateFeedVersion` | En una transaccion: reemplaza las tablas GTFS con las temporales y pasa `is_active` a la nueva version. No toca la extension. Al confirmar, recarga el catalogo en memoria |
+| 7-8. Exportar y desplegar | `ExportRoutingData` | Compilador y grafo (seccion 2), registrados en `routing_export` |
+
+**Carga en tablas temporales (paso 3).**
+
+- Un esquema `network_staging` con las mismas tablas GTFS y la columna `feed_version_id`. Se vacia antes de cada carga.
+- Cada `.txt` del zip se lee en flujo y se inserta en bloque con `COPY` (`stop_times` es la tabla grande). Los archivos opcionales que no vengan quedan vacios, salvo `pathways` y `levels` (regla del proceso).
+- IDs prefijados por feed (`route_id`, `stop_id`, `trip_id`, `shape_id`, `service_id`), segun el diagrama 1A.
+- Generados en la carga: `frequency_id` y `transfer_id` (UUID), `stop.geom` (columna generada desde `stop_lat` y `stop_lon`) y `shape.geom` (`LineString` con los puntos de `shapes.txt` ordenados por `shape_pt_sequence`, mas `length_m`).
+- `data_provenance`: si el feed trae `provenance.json` (lo escriben `ingestion/tools/gtfs_alimentadoras` y `gtfs_metro`), se insertan sus registros, que ya tienen `provenance_id` estables (UUID v5), y su lista `aplica_a` llena `provenance_id` en `stop`, `shape`, `trip` y `frequency`. Un feed oficial sin ese archivo (p. ej. el del Metro tal como se descarga) recibe un solo registro `OFFICIAL` / `OFFICIAL_SCHEDULE` para todas sus filas.
+- `trip.fleet_type_id`: se copia de la version activa por `trip_id` o se aplica la regla por ruta.
+- Verificaciones antes de pasar al paso 4: referencias entre tablas resueltas y conteos iguales a los del zip.
+
+**Decisiones pendientes antes de implementarlo.**
+
+- **PostGIS.** Las columnas `geometry` lo requieren. El `docker-compose.yml` usa `postgres:16`, que no lo trae: cambiar a `postgis/postgis:16-3.x` y crear la extension en una migracion. RDS lo soporta como extension.
+- **Prefijo de IDs por feed.** Evita choques entre Metro y alimentadoras, pero cambia los IDs que hoy usan la ingesta (`RutaGtfs`), monitoring, los fixtures de contratos y las pruebas (`90210` pasaria a algo como `ALIM:90210`). Decidirlo antes de la primera carga: despues los IDs deben quedar estables entre versiones.
+- **Integridad con la extension.** Si `stop_accessibility`, `equipment` o `pathway` tienen clave foranea real hacia `stop`, el reemplazo del paso 6 falla cuando una parada desaparece. Opciones: referencias logicas validadas en el paso 4, o claves diferibles con los huerfanos resueltos antes de activar.
+- **Recarga entre procesos.** Con `APP_ROLE` `api` y `worker` en procesos separados, la activacion debe llegar a los dos (p. ej. `LISTEN/NOTIFY` de PostgreSQL o un evento por el outbox).
+- **Cuando hacerlo.** La prueba de concepto del motor no lo necesita: OTP lee los zips fijados en `versions.json`. Es necesario cuando empiece la exportacion con accesibilidad (seccion 2) o la carga del Metro en network.
+
 ## 2. Flujo: de las tablas de network y transport al calculo de rutas
 
 ```mermaid
@@ -109,13 +149,32 @@ flowchart TB
 
 El motor solo conoce lo que el compilador de exportacion pudo traducir a GTFS y OSM. El resto de los datos de accesibilidad se aplica en journeys, en dos momentos.
 
-**Antes del motor (exclusiones fijas, sin costo extra en tiempo).** El compilador traduce `stop_accessibility` a `wheelchair_boarding`, la accesibilidad del tipo de vehiculo a `wheelchair_accessible` y `street_attribute_override` a etiquetas OSM. Con el modo silla de ruedas activo, el motor evita o penaliza lo marcado como no accesible y penaliza lo desconocido. El modo silla de ruedas solo se activa si el perfil exige acceso sin escalones (`step_free_required`); para otros perfiles (p. ej. baston) seria demasiado estricto y las restricciones se aplican en el post-proceso.
+**Antes del motor (exclusiones fijas, sin costo extra en tiempo).** El compilador traduce `stop_accessibility` a `wheelchair_boarding`, la accesibilidad del tipo de vehiculo a `wheelchair_accessible` y `street_attribute_override` a etiquetas OSM. El modo silla de ruedas solo se activa si el perfil exige acceso sin escalones (`step_free_required`); para otros perfiles (p. ej. baston) seria demasiado estricto y las restricciones se aplican en el post-proceso.
+
+Que hace el motor con el modo silla lo fija el `router-config` del servidor, no la solicitud (prueba T1). OTP ofrece dos comportamientos y un mismo parametro decide lo desconocido y lo no accesible ([pruebas T1 y T2](../poc/routing/README.md)):
+
+- **Estricto** (por defecto en OTP): excluye lo no accesible **y lo desconocido**. Con los datos actuales (viajes del Metro sin `wheelchair_accessible`, paradas de alimentadoras desconocidas) una persona en silla no recibe transporte publico.
+- **Con costos**: penaliza lo desconocido y lo no accesible, pero ofrece lo no accesible si no hay otra opcion.
+
+Para cumplir "penalizar lo desconocido y nunca ofrecer lo no accesible" se usa **costos en el servidor y descarte de lo no accesible en el post-proceso** (asi quedo `infra/otp/config/router-config.piloto.json`; el descarte falta en journeys).
+
+**La solicitud (adaptador de OTP en journeys).** Va siempre con coordenadas, no con ids de parada: con una parada no accesible como extremo, el modo estricto no devuelve nada. Del perfil, OTP recibe por solicitud:
+
+| Campo de `accessibility_profile` | En la solicitud de OTP |
+|---|---|
+| `step_free_required` | `wheelchair.enabled` (solo si o no) |
+| `mobility_aid` | `walk.speed` y `walk.reluctance` (tabla de valores por ayuda, por definir) |
+| `max_transfers` | `transit.transfer.maximumTransfers` |
+| `transfer_time_factor` | `transit.transfer.slack` (duracion base por el factor) |
+| `max_slope_pct`, `max_walk_m` | No se pueden enviar: post-proceso |
+
+La consulta pide tambien la accesibilidad de cada tramo (`trip.wheelchairAccessible`, `wheelchairBoarding`) y la elevacion de los tramos a pie, que el post-proceso necesita. Perfiles distintos en paralelo no se mezclan, asi que una instancia atiende a todos los usuarios en lo que va por solicitud.
 
 **Despues del motor (post-proceso en journeys):**
 
 1. Pedir mas alternativas de las que se mostraran (p. ej. 8 a 10 para mostrar 3 a 5).
 2. Reunir los IDs de paradas, rutas, trips y equipos de todas las alternativas y hacer una sola consulta por modulo: network (`stop_accessibility`, `equipment`, proveniencia, con cache en memoria porque solo cambia al activar una version), monitoring (alertas activas sobre esos IDs y predicciones) y users (perfil de accesibilidad, una vez).
-3. Descartar las alternativas que violan una restriccion obligatoria: equipo o parada con alerta activa, parada sin acceso sin escalones si el perfil lo exige, pendiente, caminata o transbordos por encima de los limites del usuario.
+3. Descartar las alternativas que violan una restriccion obligatoria: tramo no accesible (`trip.wheelchairAccessible` o parada `NOT_POSSIBLE`) si el perfil exige acceso sin escalones, equipo o parada con alerta activa, pendiente de algun tramo a pie por encima de `max_slope_pct` (calculada con la elevacion del tramo) o caminata por encima de `max_walk_m`. Incluye el itinerario solo a pie que el motor siempre agrega.
 4. Reordenar las restantes por criterios de preferencia (confianza de los datos, ocupacion, incertidumbre de llegada) y calcular `accessibility_score`, `accessibility_confidence` y `rank`.
 5. Si no queda ninguna: volver a consultar al motor excluyendo lo problematico (rutas o trips; la exclusion de paradas por solicitud esta por verificar); si aun asi no hay resultados, mostrar las mas cercanas con advertencias explicitas. Nunca se presenta como accesible algo que no lo es.
 
@@ -123,18 +182,24 @@ El motor solo conoce lo que el compilador de exportacion pudo traducir a GTFS y 
 
 | Caso | Quien lo resuelve | Costo en tiempo |
 |---|---|---|
-| Parada o trip que se sabe no accesible | El motor (`wheelchair_boarding = 2`, `wheelchair_accessible = 2`) | Ninguno extra |
-| Accesibilidad desconocida | El motor penaliza; el post-proceso baja la confianza y avisa | Bajo |
+| Parada o trip que se sabe no accesible | El motor la penaliza; el post-proceso la descarta (con costos el motor puede ofrecerla) | Bajo |
+| Accesibilidad desconocida | El motor penaliza (con costos; en estricto la excluye); el post-proceso baja la confianza y avisa | Bajo |
 | Parada o equipo con alerta activa | El post-proceso descarta; si no queda nada, segunda consulta con exclusiones | Bajo o una consulta extra |
-| Limites personales que el motor no recibe | El post-proceso filtra | Bajo |
+| Transbordos maximos y tiempo de transbordo | El motor, por solicitud | Ninguno extra |
+| Pendiente y caminata maximas personales | El post-proceso filtra | Bajo |
 | Vehiculo concreto no accesible (`vehicle_accessibility` o alerta) | Durante el viaje, cuando monitoring conoce el vehiculo del trip: aviso al usuario | Bajo |
 | Viaje activo afectado por una alerta nueva | journeys recibe `ALERT_ACTIVATED` por puerto desde el publicador de monitoring y recalcula ([eventos-kafka.md](eventos-kafka.md)) | Una consulta por viaje afectado |
+
+**Por decidir:**
+
+- Pendiente maxima personal: post-proceso con una sola instancia o una instancia por rango de pendiente (0,9 a 1,7 GB cada una). MOTIS 2.11.4 no sirve para esto: solo usa la pendiente en bicicleta ([revision](../poc/routing/documentos/README.md)).
+- Prefijo de ids: OTP devuelve `feed:id` (`metro:LA`); si network usa el mismo formato, journeys no traduce ids.
 
 **Por validar en la prueba de concepto:**
 
 - Tiempo del motor segun el numero de alternativas pedidas, tiempo del post-proceso y frecuencia de la segunda consulta. Meta propuesta: p95 del tiempo total de planificacion por debajo de 3 s.
-- Si la version de OTP elegida permite excluir paradas por solicitud y planificar con punto intermedio (via).
-- Que parametros de accesibilidad acepta OTP por solicitud y cuales son globales del servidor.
+- Excluir paradas por solicitud y planificar con punto intermedio: `planConnection` acepta `via` pero solo excluye rutas y agencias; la API Transmodel excluye paradas pero no aplica la silla al transporte. Falta probarlo.
+- ~~Que parametros de accesibilidad acepta OTP por solicitud y cuales son globales del servidor.~~ Respondido por T1 (tabla de arriba).
 
 ## 4. Fases posteriores
 

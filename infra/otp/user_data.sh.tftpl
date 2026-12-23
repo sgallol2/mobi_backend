@@ -1,38 +1,47 @@
 #!/bin/bash
+# EC2 de OTP: descarga de S3 el grafo fijado en grafo.json, comprueba su SHA-256 y lo sirve.
+# No construye nada: el grafo lo publica la EC2 temporal de construir_grafo.sh.
 exec > /var/log/otp-setup.log 2>&1
 set -euxo pipefail
+medir() { echo "METRICA $1 $(cut -d' ' -f1 /proc/uptime)"; } # segundos desde el arranque (T3)
 
+medir inicio_script
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y docker.io osmium-tool curl
+apt-get install -y docker.io curl
 systemctl enable --now docker
+medir docker_instalado
 
 mkdir -p /opt/otp && cd /opt/otp
-curl -fL -o /tmp/colombia.osm.pbf ${osm_source}
-osmium extract -b ${bbox} --strategy=${osm_strategy} /tmp/colombia.osm.pbf -o /opt/otp/valle-aburra.osm.pbf --overwrite
-rm -f /tmp/colombia.osm.pbf
-
-cat > build-config.json <<'JSON'
-${build_config}
-JSON
-
 cat > otp-config.json <<'JSON'
 ${otp_config}
 JSON
-
 cat > router-config.json <<'JSON'
 ${router_config}
 JSON
 
-docker pull ${otp_image}:${otp_version}
+# AWS CLI en contenedor; toma las credenciales del rol de la instancia.
+docker pull -q amazon/aws-cli
+docker pull -q ${otp_image}
+medir imagenes_descargadas
 
-# 1) construir y guardar el grafo
-docker run --rm -e JAVA_TOOL_OPTIONS="-Xmx5g" -v /opt/otp:/var/opentripplanner \
-  ${otp_image}:${otp_version} --build --save
+for archivo in graph.obj graph.obj.sha256; do
+  docker run --rm -v /opt/otp:/aws -e AWS_DEFAULT_REGION=${region} amazon/aws-cli \
+    s3 cp "$(dirname ${graph_uri})/$archivo" "$archivo" --only-show-errors
+done
+sha256sum -c graph.obj.sha256
+medir grafo_descargado
 
-# 2) servir el grafo
-docker run -d --name otp --restart unless-stopped -p ${public_port}:8080 \
-  -e JAVA_TOOL_OPTIONS="-Xmx5g" -v /opt/otp:/var/opentripplanner \
-  ${otp_image}:${otp_version} --load
+# unless-stopped: vuelve solo cuando el laboratorio apaga y enciende la instancia.
+docker run -d --name otp --restart unless-stopped -p 8080:8080 \
+  -e JAVA_TOOL_OPTIONS="-Xmx${heap}" -v /opt/otp:/var/opentripplanner \
+  --log-driver json-file --log-opt max-size=20m --log-opt max-file=3 \
+  ${otp_image} --load --serve
 
+for i in $(seq 1 150); do
+  curl -fs http://localhost:8080/otp/actuators/health && break
+  [ "$i" -lt 150 ] || { echo "OTP_SETUP_FAILED"; docker logs --tail 50 otp; exit 1; }
+  sleep 2
+done
+medir otp_listo
 echo "OTP_SETUP_DONE"

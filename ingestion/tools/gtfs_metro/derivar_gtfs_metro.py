@@ -10,6 +10,10 @@ cambios salvo:
                       domingo-festivo; se quitan las filas vacias
   feed_info.txt       se agrega (el oficial no lo trae) con la version derivada
 
+Con "filtro": {"agencias": [...]} en la configuracion, el derivado solo conserva esas agencias y lo
+que usan sus rutas (viajes, horarios, paradas, trazados, servicios y transbordos). Sirve para
+tomar de un feed viejo solo lo que el vigente no trae (las rutas integradas del GTFS 2024).
+
 Antes de extender, compara los festivos que trae el feed oficial con los calculados para los
 mismos anos y deja las diferencias en el reporte.
 
@@ -24,6 +28,7 @@ Y registra el feed derivado en versions.json.
 Uso:
   py derivar_gtfs_metro.py config\\metro_2025.json
   py derivar_gtfs_metro.py config\\metro_2025.json --no-registrar
+  py derivar_gtfs_metro.py config\\integrados_2024.json
 """
 
 from __future__ import annotations
@@ -54,7 +59,7 @@ from comun import (  # noqa: E402
 )
 
 GTFS_DIR = DATA_DIR / "gtfs"
-PROV_NS = uuid.UUID("6f1c2a52-6a0e-4c35-9a52-0b6d1f3c0a41")  # el mismo de tools/gtfs_041
+PROV_NS = uuid.UUID("6f1c2a52-6a0e-4c35-9a52-0b6d1f3c0a41")  # el mismo de tools/gtfs_alimentadoras
 FECHA_ZIP = (1980, 1, 1, 0, 0, 0)
 
 
@@ -105,6 +110,58 @@ def leer_fuente(gtfs_id: str) -> tuple[dict, dict[str, bytes]]:
     return entrada, archivos
 
 
+def filtrar_agencias(archivos: dict[str, bytes], agencias: list[str]) -> dict:
+    """Deja solo las agencias pedidas y lo que sus rutas usan. Devuelve un resumen."""
+    campos, agencia = tabla(archivos["agency.txt"])
+    faltan = set(agencias) - {x["agency_id"] for x in agencia}
+    if faltan:
+        raise ErrorDatos(f"agency.txt no tiene {sorted(faltan)}")
+    archivos["agency.txt"] = csv_bytes(campos, [x for x in agencia if x["agency_id"] in agencias])
+
+    campos, rutas = tabla(archivos["routes.txt"])
+    rutas = [r for r in rutas if r["agency_id"] in agencias]
+    ids_rutas = {r["route_id"] for r in rutas}
+    archivos["routes.txt"] = csv_bytes(campos, rutas)
+
+    campos, viajes = tabla(archivos["trips.txt"])
+    viajes = [v for v in viajes if v["route_id"] in ids_rutas]
+    ids_viajes = {v["trip_id"] for v in viajes}
+    servicios = {v["service_id"] for v in viajes}
+    # El feed 2024 trae espacios al final del shape_id en trips.txt pero no en shapes.txt; los
+    # validadores y OTP los recortan, asi que se compara recortado y se dejan las filas como vienen
+    trazados = {v["shape_id"].strip() for v in viajes if v.get("shape_id", "").strip()}
+    archivos["trips.txt"] = csv_bytes(campos, viajes)
+
+    campos, horarios = tabla(archivos["stop_times.txt"])
+    horarios = [h for h in horarios if h["trip_id"] in ids_viajes]
+    ids_paradas = {h["stop_id"] for h in horarios}
+    archivos["stop_times.txt"] = csv_bytes(campos, horarios)
+
+    campos, paradas = tabla(archivos["stops.txt"])
+    padres = {x["parent_station"] for x in paradas if x["stop_id"] in ids_paradas and x.get("parent_station")}
+    paradas = [x for x in paradas if x["stop_id"] in ids_paradas | padres]
+    archivos["stops.txt"] = csv_bytes(campos, paradas)
+    conservadas = {x["stop_id"] for x in paradas}
+
+    for nombre, clave, validos in (("calendar.txt", "service_id", servicios),
+                                   ("calendar_dates.txt", "service_id", servicios),
+                                   ("shapes.txt", "shape_id", trazados)):
+        if nombre in archivos:
+            campos, filas = tabla(archivos[nombre])
+            archivos[nombre] = csv_bytes(campos, [f for f in filas if f[clave].strip() in validos])
+    transbordos = 0
+    if "transfers.txt" in archivos:
+        campos, filas = tabla(archivos["transfers.txt"])
+        filas = [f for f in filas if f["from_stop_id"] in conservadas and f["to_stop_id"] in conservadas]
+        transbordos = len(filas)
+        if filas:
+            archivos["transfers.txt"] = csv_bytes(campos, filas)
+        else:
+            del archivos["transfers.txt"]
+    return {"agencias": agencias, "rutas": len(rutas), "viajes": len(viajes), "horarios": len(horarios),
+            "paradas": len(paradas), "trazados": len(trazados), "transbordos": transbordos}
+
+
 def comparar_festivos(excepciones: list[dict[str, str]], festivo: str) -> dict:
     """Festivos del feed oficial (dias con servicio festivo agregado) frente a los calculados."""
     del_feed = {leer_gtfs(e["date"]) for e in excepciones
@@ -142,6 +199,9 @@ def main() -> None:
     hasta = date.fromisoformat(ext["hasta"])
 
     fuente, archivos = leer_fuente(fuente_cfg["gtfs_id"])
+    filtro = None
+    if cfg.get("filtro"):
+        filtro = filtrar_agencias(archivos, cfg["filtro"]["agencias"])
     for requerido in ("calendar.txt", "calendar_dates.txt", "routes.txt"):
         if requerido not in archivos:
             raise ErrorDatos(f"El feed fuente no trae {requerido}")
@@ -230,6 +290,7 @@ def main() -> None:
         "festivos_agregados": agregados,
         "comparacion_festivos_oficiales": comparacion,
         "rutas": len(rutas),
+        "filtro": filtro,
         "archivos": sorted(archivos),
     }
     for nombre, contenido in (("provenance.json", proveniencia), ("reporte.json", reporte)):

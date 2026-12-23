@@ -1,0 +1,28 @@
+{
+  "_comentario": "Ruta 022. Paraderos propios: los del KML con ID_GFLOTA = 111225. Los demas puntos del KML son paraderos compartidos con otras rutas (o sin datos) y se conservan en su orden sobre el trazado. Cualquier supuesto de feed.json se puede sobrescribir en 'supuestos'.",
+
+  "fuente_oficial": {
+    "kml": "raw/red/RUTA_022.kml",
+    "source_id": "kml_ruta_022",
+    "descripcion": "Exportacion KML del shapefile de paraderos y trazado de la ruta 022 (Google My Maps)"
+  },
+
+  "route": {
+    "route_short_name": "022",
+    "id_gflota": "111225",
+    "route_type": 3,
+    "service_category": "ALIMENTADORA",
+    "es_circular": true
+  },
+
+  "supuestos": {
+    "route_long_name": {
+      "valor": "Santa Cruz - Terminal",
+      "motivo": "El KML solo trae 'RUTA 022'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111225)"
+    },
+    "trip_headsign": {
+      "valor": "Santa Cruz - Terminal - Circular",
+      "motivo": "Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+    }
+  }
+}

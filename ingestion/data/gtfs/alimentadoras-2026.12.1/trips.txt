@@ -1,0 +1,6 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,shape_id,wheelchair_accessible
+90210,DIARIO,90210_CIRCULAR,Aranjuez Guadalupe - Circular,0,90210_KML,0
+90203,DIARIO,90203_CIRCULAR,Santa Cruz - Terminal - Circular,0,90203_KML,0
+90205,DIARIO,90205_CIRCULAR,Popular N° 1 - Circular,0,90205_KML,0
+90207,DIARIO,90207_CIRCULAR,Playón de los Comuneros - Oriental - Circular,0,90207_KML,0
+90211,DIARIO,90211_CIRCULAR,Aranjuez Intermedia - Circular,0,90211_KML,0

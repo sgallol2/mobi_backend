@@ -1,0 +1,18 @@
+{
+  "_comentario": "Como local-integrados (alimentadoras C3 y C6 con horario oficial del Metro de 2024), mas 31 rutas de bus de la zona piloto con recorrido y paraderos oficiales (buses-oficiales: 2 con operacion observada, 14 con el maximo legal y 15 supuesta). No usa el feed comunitario de ColombiaTransit. Variantes: base y costos.",
+  "nombre": "local-oficial",
+  "osm": true,
+  "dem": true,
+  "gtfs": [
+    { "feed_id": "metro", "version": "metro-2025-ext-2026.12.0" },
+    { "feed_id": "alimentadoras", "version": "alimentadoras-2026.12.1" },
+    { "feed_id": "integrados", "version": "integrados-2024-ext-2026.12.0" },
+    { "feed_id": "buses", "version": "buses-oficiales-2026.12.1" }
+  ],
+  "build_config": "infra/otp/config/build-config.json",
+  "otp_config": "infra/otp/config/otp-config.json",
+  "router_config": {
+    "base": "infra/otp/config/router-config.json",
+    "costos": "infra/otp/config/router-config.costos.json"
+  }
+}
