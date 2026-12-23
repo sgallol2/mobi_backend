@@ -29,6 +29,10 @@ Uso (desde mobi_backend; Docker iniciado; la primera vez construye el grafo, ~4 
 --ventana limita el rango de horas de salida que explora OTP (searchWindow, en minutos); sin ella lo
 elige OTP.
 
+--reintento repite con una ventana mas amplia (en minutos) solo los viajes que en la primera consulta no
+tienen ningun itinerario dentro de los limites de caminata y transbordos, como haria el backend. El tiempo
+del viaje es la suma de las dos consultas.
+
 Con otro perfil, una variante distinta de base, una ventana u otra --fecha las salidas llevan su nombre (viajes-costos.md,
 viajes-integrados.md, crudo/viajes-otp-costos.json...) y no se reescribe la planilla de revision.
 """
@@ -64,6 +68,7 @@ DIAS = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"
 FECHA = "2027-01-13"  # miercoles laboral fuera de la temporada navidena; igual para OTP y Google
 ZONA = "-05:00"
 ITINERARIOS = 5
+ITINERARIOS_REINTENTO = 50  # con 5, OTP recorta la ventana amplia a las primeras salidas y no llega a las poco frecuentes
 TIEMPO_MAX_S = 60  # una consulta que tarda mas cuenta como sin respuesta (20 veces la meta de 3 s)
 TIEMPO_AGOTADO = "TIEMPO_AGOTADO"
 GOOGLE_URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
@@ -239,9 +244,12 @@ def main() -> None:
     p.add_argument("--perfil", default=PERFIL, help="perfil de OTP en infra/otp/perfiles (local, local-integrados, local-colectivos, local-oficial)")
     p.add_argument("--variante", default="base", help="variante de router-config del perfil local (base, costos)")
     p.add_argument("--ventana", type=int, help="ventana de busqueda de OTP en minutos (defecto: la elige OTP)")
+    p.add_argument("--reintento", type=int, help="con --ventana: ventana en minutos del segundo intento si el primero no sirve")
     p.add_argument("--url", help="OTP ya levantado (docker-compose o el tunel a la EC2); no levanta ni detiene ninguno")
     p.add_argument("--etiqueta", help="con --url: nombre de la corrida en los archivos de salida, p. ej. aws-t3-medium")
     a = p.parse_args()
+    if a.reintento and not (a.ventana and a.reintento > a.ventana):
+        raise SystemExit("--reintento necesita --ventana y debe ser mayor")
     if a.url:
         if not a.etiqueta:
             raise SystemExit("--url necesita --etiqueta")
@@ -256,6 +264,7 @@ def main() -> None:
         raise SystemExit("Falta la clave de Google (GOOGLE_ROUTES_API_KEY o .env); usa --sin-google para correr solo OTP")
 
     res, crudo, latencias = {}, {}, {"otp": [], "otp_silla": []}
+    reintentos = {"otp": {}, "otp_silla": {}}  # viaje -> (segundos del segundo intento, resultado)
     if not a.url:
         otp_local("servir", a.perfil, "--variante", a.variante, "--puerto", str(PUERTO), "--memoria", "4g")
     try:
@@ -273,8 +282,17 @@ def main() -> None:
                 datos, seg = post_otp(query, variables)
                 if datos.get("errors"):
                     raise SystemExit(f"{v['id']} {modo}: error de GraphQL {datos['errors']}")
-                latencias[modo].append(seg)
                 plan = datos["data"]["planConnection"]
+                if a.reintento and not any(basicos(it, v) for it in resumir_otp(plan)):
+                    otra, seg2 = post_otp(query, {**variables, "ventana": f"PT{a.reintento}M", "itinerarios": ITINERARIOS_REINTENTO})
+                    if otra.get("errors"):  # OTP corta a los 10 s (router-config.piloto): se queda con el primer intento
+                        resultado = "OTP lo corto por tiempo" if "TIMEOUT" in json.dumps(otra["errors"]) else "error"
+                    else:
+                        plan = otra["data"]["planConnection"]
+                        resultado = "encontro ruta" if any(basicos(it, v) for it in resumir_otp(plan)) else "sin ruta"
+                    reintentos[modo][v["id"]] = (seg2, resultado)
+                    seg += seg2
+                latencias[modo].append(seg)
                 r[modo] = resumir_otp(plan)
                 r[modo + "_errores"] = [e["code"] for e in plan["routingErrors"]]
                 crudo[f"{v['id']}-{modo}"] = {"variables": variables, "segundos": round(seg, 3), "respuesta": plan}
@@ -306,6 +324,7 @@ def main() -> None:
     RESULTADOS.mkdir(parents=True, exist_ok=True)
     partes = ([a.perfil.removeprefix("local-")] if a.perfil != PERFIL else []) + ([a.variante] if a.variante != "base" else [])
     partes += [f"ventana{a.ventana}"] if a.ventana else []
+    partes += [f"reintento{a.reintento}"] if a.reintento else []
     partes += [a.fecha] if a.fecha != FECHA else []
     partes += [a.etiqueta] if a.etiqueta else []
     sufijo = "".join(f"-{x}" for x in partes)
@@ -315,7 +334,7 @@ def main() -> None:
     (RESULTADOS / "crudo").mkdir(parents=True, exist_ok=True)
     (RESULTADOS / "crudo" / f"viajes-otp{sufijo}.json").write_text(json.dumps(crudo, indent=1, ensure_ascii=False) + "\n",
                                                           encoding="utf-8", newline="\n")
-    informe = escribir_informe(a, filas, latencias, revisar, bool(clave), sufijo)
+    informe = escribir_informe(a, filas, latencias, revisar, bool(clave), sufijo, reintentos)
     n = len(filas)
     print(f"\nInforme: {informe.relative_to(REPO_DIR)}")
     print(f"Cobertura: OTP {sum(f['otp_cubre'] for f in filas)}/{n}, OTP silla {sum(f['silla_cubre'] for f in filas)}/{n}"
@@ -334,7 +353,7 @@ def escribir_revision(revisar: list[dict]) -> None:
                         v["hora"], texto(f["otp"]), texto(f["google"]), "", "", ""])
 
 
-def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str) -> Path:
+def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str, reintentos: dict) -> Path:
     versiones = json.loads(VERSIONS_JSON.read_text(encoding="utf-8"))
     perfil = json.loads((REPO_DIR / "infra" / "otp" / "perfiles" / f"{a.perfil}.json").read_text(encoding="utf-8"))
     gtfs = {g["id"]: g for g in versiones["gtfs"]}
@@ -370,6 +389,16 @@ def escribir_informe(a, filas, latencias, revisar, con_google: bool, sufijo: str
         agotadas = sum(TIEMPO_AGOTADO in f["errores_" + m] for f in filas)
         l.append(f"| {'con silla' if m == 'otp_silla' else 'sin silla'} | {len(xs)} | {percentil(xs, .5):.2f} s | "
                  f"**{percentil(xs, .95):.2f} s** | {max(xs):.2f} s | {agotadas} |")
+    if a.reintento:
+        l += ["", f"## Segundo intento con {a.reintento} min", "",
+              "Solo los viajes sin itinerario dentro de los limites. Los tiempos de arriba suman los dos intentos.", "",
+              "| Consulta | Viajes que reintentan | Encontro ruta | Segundo intento, mediana | Maximo |", "|---|---|---|---|---|"]
+        for m, rs in reintentos.items():
+            xs = [t for t, _ in rs.values()] or [0]
+            hallados = [i for i, (_, x) in rs.items() if x == "encontro ruta"]
+            cortados = [i for i, (_, x) in rs.items() if x not in ("encontro ruta", "sin ruta")]
+            l.append(f"| {'con silla' if m == 'otp_silla' else 'sin silla'} | {len(rs)} | {len(hallados)} ({', '.join(hallados) or 'ninguno'})"
+                     + (f"; cortados: {', '.join(cortados)}" if cortados else "") + f" | {percentil(xs, .5):.2f} s | {max(xs):.2f} s |")
     l += ["", "## Por viaje", "", "Mejor itinerario plausible de OTP (— si ninguno lo es); de Google, solo si cubre el viaje.", "",
           "| Viaje | Categoria | Hora | OTP | OTP con silla | Google | Consenso |", "|---|---|---|---|---|---|---|"]
     for f in filas:

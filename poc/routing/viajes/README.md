@@ -112,8 +112,11 @@ superado; se recupera con `git show ed0b894:poc/routing/resultados/<archivo>`.
    13/26 con silla, p95 1,1 s ([informe](../resultados/viajes-oficial-costos-ventana10-2027-01-17.md)).
    Con menos frecuencia se pierden V07, V16 y V17 y aparece V03. V07 usaba el cable K, que el domingo abre
    a las 08:30. Con 30 min vuelve V17 (14/26 y 14/26), pero el p95 en silla sube a 6,2 s.
-10. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y, si se
-   puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
+10. **Revision con datos (no humana) del OTP de la aplicacion** ([informe](../resultados/revision-viajes.md)): encontro dos
+   errores en el GTFS del Metro, ya corregidos (linea A demasiado rapida; tres integradas sin parada final). Con eso y
+   un segundo intento de 60 min cuando no hay ruta, OTP sin silla pasa de 15 a **19/26**: 12 correctas, 7 dudosas y
+   ninguna incorrecta. En silla, 14 a 16/26, pero el segundo intento puede tardar mas de 10 s.
+11. **Pendiente:** que alguien de la zona responda 5 preguntas del informe. Si se puede, 3 a 5 viajes en persona.
 
 ## Rutas de bus por conseguir
 
