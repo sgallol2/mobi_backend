@@ -44,6 +44,25 @@ describe('PhotonGeocoder', () => {
     await expect(geocoder.search('parque', { limit: 5 })).resolves.toHaveLength(1);
   });
 
+  it('la inversa prefiere la direccion al nombre del sitio mas cercano', async () => {
+    answer([
+      feature({ type: 'other', name: 'Plazoleta' }),
+      feature({ type: 'street', name: 'Carrera 50A', locality: 'Brasilia', district: 'Aranjuez', city: 'Medellin' }),
+    ]);
+
+    await expect(geocoder.reverse([6.28, -75.56])).resolves.toEqual({
+      label: 'Carrera 50A', context: 'Brasilia, Aranjuez, Medellin', lat: 6.28, lon: -75.56,
+    });
+  });
+
+  it('la inversa usa la via del sitio, y sin ninguna via cae a su nombre', async () => {
+    answer([feature({ type: 'house', name: 'Banco', street: 'Carrera 49', city: 'Medellin' })]);
+    await expect(geocoder.reverse([6.28, -75.56])).resolves.toMatchObject({ label: 'Carrera 49' });
+
+    answer([feature({ type: 'other', name: 'Plazoleta', city: 'Medellin' })]);
+    await expect(geocoder.reverse([6.28, -75.56])).resolves.toMatchObject({ label: 'Plazoleta' });
+  });
+
   it('inversa sin resultados -> null', async () => {
     answer([]);
     await expect(geocoder.reverse([6.28, -75.56])).resolves.toBeNull();

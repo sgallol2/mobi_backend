@@ -7,11 +7,13 @@ import type { Place } from '../../../domain/value-objects/place.vo';
 /** Valle de Aburra (minLon,minLat,maxLon,maxLat): el mismo bbox de infra/otp/versions.json. */
 export const VALLE_DE_ABURRA_BBOX = '-75.80,5.98,-75.25,6.50';
 const REVERSE_RADIUS_KM = 0.2;
+/** Candidatos de la inversa: el mas cercano suele ser un negocio o parque sin via. */
+const REVERSE_CANDIDATES = 10;
 const TIMEOUT_MS = 3000;
 
 interface PhotonFeature {
   geometry: { coordinates: [lon: number, lat: number] };
-  properties: Partial<Record<'name' | 'street' | 'housenumber' | 'locality' | 'district' | 'city', string>>;
+  properties: Partial<Record<'type' | 'name' | 'street' | 'housenumber' | 'locality' | 'district' | 'city', string>>;
 }
 
 export class PhotonGeocoder implements Geocoder {
@@ -26,7 +28,7 @@ export class PhotonGeocoder implements Geocoder {
       params.set('lat', String(near[0]));
       params.set('lon', String(near[1]));
     }
-    return this.request('api', params);
+    return unique((await this.request('api', params)).flatMap(toPlace));
   }
 
   async reverse([lat, lon]: LatLon): Promise<Place | null> {
@@ -34,12 +36,14 @@ export class PhotonGeocoder implements Geocoder {
       lat: String(lat),
       lon: String(lon),
       radius: String(REVERSE_RADIUS_KM),
-      limit: '1',
+      limit: String(REVERSE_CANDIDATES),
     });
-    return (await this.request('reverse', params))[0] ?? null;
+    const features = await this.request('reverse', params);
+    // Se prefiere la direccion; si no hay ninguna via cerca, el nombre de lo mas cercano.
+    return features.flatMap(toAddress)[0] ?? features.flatMap(toPlace)[0] ?? null;
   }
 
-  private async request(path: 'api' | 'reverse', params: URLSearchParams): Promise<Place[]> {
+  private async request(path: 'api' | 'reverse', params: URLSearchParams): Promise<PhotonFeature[]> {
     if (!this.baseUrl) throw new UnavailableError('La geocodificacion no esta configurada');
     try {
       const response = await fetch(`${this.baseUrl.replace(/\/+$/, '')}/${path}?${params}`, {
@@ -47,20 +51,32 @@ export class PhotonGeocoder implements Geocoder {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const body = (await response.json()) as { features: PhotonFeature[] };
-      // OSM suele tener el mismo sitio como varios elementos: se deja el primero de cada texto.
-      const unique = new Map<string, Place>();
-      for (const place of body.features.flatMap(toPlace)) {
-        const key = `${place.label}|${place.context}`;
-        if (!unique.has(key)) unique.set(key, place);
-      }
-      return [...unique.values()];
+      return ((await response.json()) as { features: PhotonFeature[] }).features;
     } catch (error) {
       // Nunca se registra la URL: el texto y las coordenadas revelan donde esta o va la persona.
       this.log.warn(`Photon /${path} fallo: ${(error as Error).message}`);
       throw new UnavailableError('La geocodificacion no esta disponible');
     }
   }
+}
+
+/** OSM suele tener el mismo sitio como varios elementos: se deja el primero de cada texto. */
+function unique(places: Place[]): Place[] {
+  const byText = new Map<string, Place>();
+  for (const place of places) {
+    const key = `${place.label}|${place.context}`;
+    if (!byText.has(key)) byText.set(key, place);
+  }
+  return [...byText.values()];
+}
+
+/** Via (con numero si OSM lo tiene) y barrio, comuna y municipio; [] si el elemento no tiene via. */
+function toAddress({ geometry, properties: p }: PhotonFeature): Place[] {
+  const label = p.street ? [p.street, p.housenumber].filter(Boolean).join(' ') : p.type === 'street' ? p.name : undefined;
+  if (!label) return [];
+  const context = [...new Set([p.locality, p.district, p.city])].filter((v) => v && v !== label);
+  const [lon, lat] = geometry.coordinates;
+  return [{ label, context: context.join(', '), lat, lon }];
 }
 
 /** Devuelve [] si el elemento no tiene nada que mostrar. */
