@@ -74,6 +74,18 @@
       "source": "ingestion/tools/gtfs_buses_oficiales (capas MR de la Alcaldia de Medellin, CC BY-SA, y de alimentadoras del Metro; operacion observada en 2 rutas, maximo legal de actos de 2025 en 14 y supuesta en 15)",
       "path": "ingestion/data/gtfs/buses-oficiales-2026.12.1/gtfs.zip",
       "sha256": "a41edb49256c9d8089bfd51a2c5642dd1599afde01900edffd863c9be68a31cd"
+    },
+    {
+      "id": "metro-2025-ext-2026.12.1",
+      "derived_from": "metro-medellin-2025",
+      "path": "ingestion/data/gtfs/metro-2025-ext-2026.12.1/gtfs.zip",
+      "sha256": "9a2c862bd358ccfa3558669d541802a0746b83070a27b9246f75c815cc39cbc7"
+    },
+    {
+      "id": "integrados-2024-ext-2026.12.1",
+      "derived_from": "metro-medellin-2024",
+      "path": "ingestion/data/gtfs/integrados-2024-ext-2026.12.1/gtfs.zip",
+      "sha256": "587b5b53f18d9126f15bdd37de8a627b26649edd0569c6f37321b2d5b7168bae"
     }
   ],
   "dem_candidatos": [

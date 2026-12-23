@@ -30,12 +30,13 @@ puede reconstruirlo en lugar de recibirlo.
 | `calendar.txt` | `end_date` de `Laboral`, `Sabado` y `Domingo-Festivo`: 2025-12-31 → 2027-12-31 | ASSUMED |
 | `calendar_dates.txt` | Festivos de 2026 y 2027 (ley Emiliani, `festivos_colombia.py`) con la regla del oficial: sin `Laboral` (o `Sabado` si cae en sabado) y con `Domingo-Festivo`. Se quitan filas vacias | ASSUMED |
 | `feed_info.txt` | Nuevo (el oficial no lo trae): version, vigencia, idioma | — |
+| `stop_times.txt` | Desde 2026.12.1, `correcciones` de la configuracion: linea A a 44 min de punta a punta (metro) y parada final de C6011, C6012 y C6012A (integrados). Motivo y fuentes en `config/`; detalle en `reporte.json` | ASSUMED |
 | Demas archivos | Sin cambios (bytes del oficial) | OFFICIAL |
 
 Supuesto principal: el Metro mantiene en 2026-2027 los horarios de 2025. Reemplazar este feed en
 cuanto el Metro publique uno vigente.
 
-## Resultado actual (`metro-2025-ext-2026.12.0`)
+## Resultado actual (`metro-2025-ext-2026.12.1`)
 
 - 12 rutas del Metro (lineas A y B, tranvia, Metroplus 1, 2 y O, seis metrocables) y 110
   paradas. **No trae alimentadoras** (el GTFS 2024 si, pero con calendario hasta 2024-12-31) ni
@@ -50,13 +51,13 @@ cuanto el Metro publique uno vigente.
   (Cementerio Universal, linea O), `mixed_case_recommended_field` (`agency_name`),
   `missing_feed_contact_email_and_url`, y 2 `unsorted_stop_times` (informativo).
 
-## Rutas integradas del GTFS 2024 (`integrados-2024-ext-2026.12.0`)
+## Rutas integradas del GTFS 2024 (`integrados-2024-ext-2026.12.1`)
 
 El GTFS 2025 ya no trae las rutas integradas del Metro: buses de Masivo de Occidente (`C3xxx`,
 occidente) y del Sistema Alimentador Oriental (`C6xxx`, nororiente). El de 2024 si, con
 calendario hasta 2024-12-31. `config/integrados_2024.json` usa la opcion `filtro` para
 conservar solo esas dos agencias y lo que usan sus rutas, y extiende el calendario igual que
-arriba. Las filas conservadas no se modifican.
+arriba. Las filas conservadas no se modifican, salvo la parada final que se agrega a tres rutas.
 
 - 45 rutas, 30.723 viajes, 1.424 paradas, 86 trazados. Sin transbordos (los del feed son del
   Metro). Las paradas no se comparten con el feed 2025: el cambio a pie entre bus y estacion lo

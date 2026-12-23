@@ -9,10 +9,17 @@
 
   "feed": {
     "feed_id": "metro",
-    "version": "metro-2025-ext-2026.12.0",
+    "version": "metro-2025-ext-2026.12.1",
     "publisher_name": "MOBI - plataforma de movilidad accesible (derivado del GTFS del Metro de Medellin)",
     "publisher_url": "https://www.metrodemedellin.gov.co",
     "lang": "es"
+  },
+
+  "correcciones": {
+    "duracion_linea": {
+      "rutas": { "LA": { "minutos_linea_completa": 44, "umbral_kmh": 45 } },
+      "motivo": "El 96 % de los viajes de la linea A recorren Niquia-La Estrella en 27-28 min (mas de 50 km/h con 19 paradas intermedias) y el resto va a 26-29 km/h. Se llevan los rapidos a 44 min: El Tiempo da unos 88 min ida y vuelta y Moovit 44 min por trayecto. No es un dato oficial: confirmar con el Metro."
+    }
   },
 
   "extension_calendario": {

@@ -1,12 +1,12 @@
 {
-  "_comentario": "Grafo de la aplicacion: el que se construye en AWS y sirven la EC2 y docker-compose (perfil routing). Hoy tiene las mismas entradas que local-oficial. Cambiar una entrada exige fijar una version nueva (ver infra/otp/README.md).",
+  "_comentario": "Grafo de la aplicacion: el que se construye en AWS y sirven la EC2 y docker-compose (perfil routing). Son las de local-oficial con los GTFS del Metro corregidos (2026.12.1). Cambiar una entrada exige fijar una version nueva (ver infra/otp/README.md).",
   "nombre": "piloto",
   "osm": true,
   "dem": true,
   "gtfs": [
-    { "feed_id": "metro", "version": "metro-2025-ext-2026.12.0" },
+    { "feed_id": "metro", "version": "metro-2025-ext-2026.12.1" },
     { "feed_id": "alimentadoras", "version": "alimentadoras-2026.12.1" },
-    { "feed_id": "integrados", "version": "integrados-2024-ext-2026.12.0" },
+    { "feed_id": "integrados", "version": "integrados-2024-ext-2026.12.1" },
     { "feed_id": "buses", "version": "buses-oficiales-2026.12.1" }
   ],
   "build_config": "infra/otp/config/build-config.json",

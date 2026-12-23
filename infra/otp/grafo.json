@@ -1,14 +1,14 @@
 {
   "_descripcion": "Grafo de OTP vigente. Lo escribe grafo_compartido.py fijar; no editar a mano. Cambiarlo reemplaza la EC2.",
-  "version": "piloto-3b3e43f38c4f",
-  "huella": "3b3e43f38c4fb279a0a07f535cc2570abb1274267a2ce79948b11f51cc5f5c12",
+  "version": "piloto-def538d00dce",
+  "huella": "def538d00dce6bd4cf73584fa84aee9bc14e27e85db6e22556a4f49ee592ebab",
   "imagen": "docker.io/opentripplanner/opentripplanner:2.8.1",
   "entradas": {
     "osm": "ingestion/data/raw/osm/valle-aburra-2026-12-01.osm.pbf",
     "dem": "ingestion/data/raw/dem/Copernicus_DSM_COG_10_N06_00_W076_00_DEM.tif",
-    "metro": "ingestion/data/gtfs/metro-2025-ext-2026.12.0/gtfs.zip",
+    "metro": "ingestion/data/gtfs/metro-2025-ext-2026.12.1/gtfs.zip",
     "alimentadoras": "ingestion/data/gtfs/alimentadoras-2026.12.1/gtfs.zip",
-    "integrados": "ingestion/data/gtfs/integrados-2024-ext-2026.12.0/gtfs.zip",
+    "integrados": "ingestion/data/gtfs/integrados-2024-ext-2026.12.1/gtfs.zip",
     "buses": "ingestion/data/gtfs/buses-oficiales-2026.12.1/gtfs.zip"
   }
 }

@@ -60,8 +60,10 @@ Variables para una persona en silla de ruedas:
 
 Lo que hay que tener en cuenta:
 
-1. **En silla, enviar siempre `"ventana": "PT10M"`.** Sin ella muchas consultas pasan de 10 s. Sin silla se
-   puede omitir.
+1. **En silla, enviar siempre `"ventana": "PT10M"`.** Sin ella muchas consultas pasan de 10 s. Sin silla,
+   10 min tambien; si ninguna ruta cumple los limites de caminata y transbordos, repetir con `PT60M` y
+   `"itinerarios": 50` (menos de 1 s mas; con 5 no encuentra las poco frecuentes). En silla, repetir solo si la persona lo
+   pide: puede pasar de 10 s. Mostrar la hora de salida ([medicion](../../poc/routing/resultados/revision-viajes.md)).
 2. **Revisar `errors` aunque el HTTP sea 200.** OTP corta a los 10 s y responde 200 con
    `TIMEOUT! The request is too resource intensive`. En el cliente, un limite de 12 s.
 3. **Descartar lo no accesible en el post-proceso.** El servidor penaliza lo no accesible y lo

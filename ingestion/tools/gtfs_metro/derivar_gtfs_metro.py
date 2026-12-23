@@ -17,6 +17,13 @@ tomar de un feed viejo solo lo que el vigente no trae (las rutas integradas del 
 Antes de extender, compara los festivos que trae el feed oficial con los calculados para los
 mismos anos y deja las diferencias en el reporte.
 
+Con "correcciones" en la configuracion se arreglan errores del feed oficial en stop_times.txt; quedan
+como ASSUMED en provenance.json y detallados en reporte.json:
+  cerrar_circulares  a las rutas circulares que terminan una parada antes les agrega la parada inicial
+                     al final. El tiempo sale del largo que falta del trazado y la velocidad de la ruta
+  duracion_linea     estira los viajes que van mas rapido que el umbral hasta la duracion real de la
+                     linea completa; no cambia la hora de salida ni la frecuencia
+
 Salidas en ingestion/data/gtfs/<version>/ (gtfs.zip no se versiona: el feed fuente no tiene
 licencia de redistribucion):
   gtfs.zip         el feed derivado; zip determinista (mismo SHA-256 al regenerarlo)
@@ -37,6 +44,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import sys
 import uuid
 import zipfile
@@ -162,6 +170,86 @@ def filtrar_agencias(archivos: dict[str, bytes], agencias: list[str]) -> dict:
             "paradas": len(paradas), "trazados": len(trazados), "transbordos": transbordos}
 
 
+def segundos(hora: str) -> int:
+    h, m, s = map(int, hora.split(":"))
+    return h * 3600 + m * 60 + s
+
+
+def hora_gtfs(seg: float) -> str:
+    seg = round(seg)
+    return f"{seg // 3600:02d}:{seg % 3600 // 60:02d}:{seg % 60:02d}"
+
+
+def metros(a: tuple[float, float], b: tuple[float, float]) -> float:
+    return math.hypot((a[0] - b[0]) * 110_600, (a[1] - b[1]) * 111_320 * math.cos(math.radians(a[0])))
+
+
+def corregir_horarios(archivos: dict[str, bytes], correcciones: dict) -> dict:
+    """Aplica cerrar_circulares y duracion_linea sobre stop_times.txt. Devuelve lo que cambio."""
+    campos, horarios = tabla(archivos["stop_times.txt"])
+    paradas = {p["stop_id"]: (float(p["stop_lat"]), float(p["stop_lon"])) for p in tabla(archivos["stops.txt"])[1]}
+    viajes = {v["trip_id"]: v for v in tabla(archivos["trips.txt"])[1]}
+    trazados: dict[str, list] = {}
+    for f in tabla(archivos["shapes.txt"])[1]:
+        trazados.setdefault(f["shape_id"].strip(), []).append((int(f["shape_pt_sequence"]), (float(f["shape_pt_lat"]), float(f["shape_pt_lon"]))))
+    trazados = {k: [p for _, p in sorted(v)] for k, v in trazados.items()}
+    largo = lambda pts: sum(metros(a, b) for a, b in zip(pts, pts[1:]))
+    por_viaje: dict[str, list[dict]] = {}
+    for h in horarios:
+        por_viaje.setdefault(h["trip_id"], []).append(h)
+    for filas in por_viaje.values():
+        filas.sort(key=lambda h: int(h["stop_sequence"]))
+    cambios: dict = {}
+
+    for ruta in correcciones.get("cerrar_circulares", {}).get("rutas", []):
+        n = seg_extra = 0
+        for t, filas in por_viaje.items():
+            if viajes[t]["route_id"] != ruta:
+                continue
+            pts, primera, ultima = trazados[viajes[t]["shape_id"].strip()], filas[0], filas[-1]
+            if primera["stop_id"] == ultima["stop_id"] or metros(pts[-1], paradas[primera["stop_id"]]) > 50:
+                raise ErrorDatos(f"{ruta}: el viaje {t} ya cierra o su trazado no vuelve a la primera parada")
+            corte = min(range(len(pts) // 2, len(pts)), key=lambda i: metros(pts[i], paradas[ultima["stop_id"]]))
+            velocidad = largo(pts[:corte + 1]) / (segundos(ultima["arrival_time"]) - segundos(primera["departure_time"]))
+            seg_extra = largo(pts[corte:]) / velocidad
+            llega = hora_gtfs(segundos(ultima["departure_time"]) + seg_extra)
+            filas.append({**ultima, "stop_id": primera["stop_id"], "stop_sequence": str(int(ultima["stop_sequence"]) + 1),
+                          "arrival_time": llega, "departure_time": llega})
+            n += 1
+        if not n:
+            raise ErrorDatos(f"cerrar_circulares: la ruta {ruta} no tiene viajes")
+        cambios.setdefault("cerrar_circulares", {})[ruta] = {"viajes": n, "parada_agregada": filas_parada(por_viaje, viajes, ruta), "segundos_agregados": round(seg_extra)}
+
+    for ruta, c in correcciones.get("duracion_linea", {}).get("rutas", {}).items():
+        def duracion(filas):
+            return segundos(filas[-1]["arrival_time"]) - segundos(filas[0]["departure_time"])
+        propios = {t: f for t, f in por_viaje.items() if viajes[t]["route_id"] == ruta}
+        maximo = max(len(f) for f in propios.values())
+        factor = {}
+        for f in propios.values():
+            if len(f) == maximo:
+                factor[f[0]["stop_id"]] = c["minutos_linea_completa"] * 60 / duracion(f)
+        sentido = {t: next(k for k, x in propios.items() if len(x) == maximo and viajes[k]["direction_id"] == viajes[t]["direction_id"]) for t in propios}
+        n = 0
+        for t, f in propios.items():
+            km = largo([paradas[h["stop_id"]] for h in f]) / 1000
+            if km / (duracion(f) / 3600) <= c["umbral_kmh"]:
+                continue
+            k, base = factor[propios[sentido[t]][0]["stop_id"]], segundos(f[0]["departure_time"])
+            for h in f[1:]:
+                for campo in ("arrival_time", "departure_time"):
+                    h[campo] = hora_gtfs(base + (segundos(h[campo]) - base) * k)
+            n += 1
+        cambios.setdefault("duracion_linea", {})[ruta] = {"viajes_corregidos": n, "viajes_sin_cambio": len(propios) - n,
+                                                         "factores": {k: round(v, 3) for k, v in factor.items()}, **c}
+    archivos["stop_times.txt"] = csv_bytes(campos, [h for filas in por_viaje.values() for h in filas])
+    return cambios
+
+
+def filas_parada(por_viaje: dict, viajes: dict, ruta: str) -> str:
+    return next(f[-1]["stop_id"] for t, f in por_viaje.items() if viajes[t]["route_id"] == ruta)
+
+
 def comparar_festivos(excepciones: list[dict[str, str]], festivo: str) -> dict:
     """Festivos del feed oficial (dias con servicio festivo agregado) frente a los calculados."""
     del_feed = {leer_gtfs(e["date"]) for e in excepciones
@@ -202,6 +290,7 @@ def main() -> None:
     filtro = None
     if cfg.get("filtro"):
         filtro = filtrar_agencias(archivos, cfg["filtro"]["agencias"])
+    correcciones = corregir_horarios(archivos, cfg["correcciones"]) if cfg.get("correcciones") else None
     for requerido in ("calendar.txt", "calendar_dates.txt", "routes.txt"):
         if requerido not in archivos:
             raise ErrorDatos(f"El feed fuente no trae {requerido}")
@@ -282,6 +371,12 @@ def main() -> None:
                         + [f"calendar_date:{x['fecha'].replace('-', '')}" for x in agregados],
         },
     }
+    for tipo, detalle in (correcciones or {}).items():
+        p_corr = prov_id("correccion", tipo, feed["version"])
+        proveniencia["data_provenance"].append(
+            {"provenance_id": p_corr, "source_id": "supuestos_configuracion", "source_ref": f"config/{a.config.name}",
+             "data_class": "ASSUMED", "method": "EXPERT_ESTIMATE", "confidence": "MEDIUM", "notes": cfg["correcciones"][tipo]["motivo"]})
+        proveniencia["aplica_a"][p_corr] = [f"stop_times:route:{r}" for r in detalle]
     reporte = {
         "fuente": {"gtfs_id": fuente["id"], "path": fuente["path"], "sha256": fuente["sha256"]},
         "calendario_oficial_hasta": fin_fuente.isoformat(),
@@ -291,6 +386,7 @@ def main() -> None:
         "comparacion_festivos_oficiales": comparacion,
         "rutas": len(rutas),
         "filtro": filtro,
+        "correcciones": correcciones,
         "archivos": sorted(archivos),
     }
     for nombre, contenido in (("provenance.json", proveniencia), ("reporte.json", reporte)):

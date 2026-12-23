@@ -55,7 +55,7 @@ Los scripts de descarga se niegan a cambiar una version ya fijada sin `--reempla
 | DEM | `ingestion/data/raw/dem/<tesela>.tif` | Copernicus GLO-30 (DSM, geoide EGM2008, metros), `s3://copernicus-dem-30m` |
 | GTFS alimentadoras (041, 022, 023, 024, 042) | `ingestion/data/gtfs/alimentadoras-2026.12.1/gtfs.zip` (versionado) | `tools/gtfs_alimentadoras` |
 | GTFS Metro | `ingestion/data/raw/gtfs/metro-medellin-AAAA-AAAA-MM-DD.zip` | Datos Abiertos del Metro de Medellin (descarga manual, `registrar_gtfs.py`) |
-| GTFS Metro con calendario extendido | `ingestion/data/gtfs/metro-2025-ext-2026.12.0/gtfs.zip` (solo `provenance.json` y `reporte.json` versionados) | `tools/gtfs_metro` |
+| GTFS Metro con calendario extendido | `ingestion/data/gtfs/metro-2025-ext-2026.12.1/gtfs.zip` (solo `provenance.json` y `reporte.json` versionados) | `tools/gtfs_metro` |
 
 ## Efecto en el despliegue
 
