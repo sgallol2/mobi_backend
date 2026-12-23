@@ -7,6 +7,7 @@ const STATUS: Record<DomainErrorKind, number> = {
   forbidden: 403,
   conflict: 409,
   unprocessable: 422,
+  unavailable: 503,
 };
 
 /** Adaptador HTTP de los errores de dominio. */
