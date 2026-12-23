@@ -1,0 +1,22 @@
+{
+  "_comentario": "Configuracion de derivar_gtfs_colectivos.py. El feed fuente se toma de infra/otp/versions.json por su id y se verifica su SHA-256.",
+
+  "fuente": {
+    "gtfs_id": "colectivos-colombiatransit",
+    "source_id": "colombiatransit_gtfs_medellin_colectivos",
+    "descripcion": "GTFS comunitario de los buses colectivos de Medellin (ColombiaTransit/gtfs-medellin-colectivos, feed unificado). Recorridos y paradas de las capas ArcGIS de la Secretaria de Movilidad y del Metro; frecuencias de resoluciones oficiales (2015-2026), varias provisionales o intervalos maximos legales. No es oficial y no tiene licencia: solo para la PoC."
+  },
+
+  "excluir_rutas_de": {
+    "gtfs_id": "alimentadoras-2026.12.1",
+    "motivo": "Las alimentadoras de la zona piloto ya estan en nuestro feed con horario y frecuencias calibrados con telemetria. El feed comunitario usa los mismos ids de ArcGIS como sufijo (aranjuez_90210): se quitan para no duplicarlas."
+  },
+
+  "feed": {
+    "feed_id": "colectivos",
+    "version": "colectivos-ct-2026.12.0",
+    "publisher_name": "MOBI - plataforma de movilidad accesible (derivado del GTFS comunitario de ColombiaTransit)",
+    "publisher_url": "https://github.com/ColombiaTransit/gtfs-medellin-colectivos",
+    "lang": "es"
+  }
+}

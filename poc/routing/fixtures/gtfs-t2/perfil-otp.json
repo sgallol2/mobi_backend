@@ -1,0 +1,15 @@
+{
+  "_comentario": "Grafo de la prueba T2: OSM fijado y solo el GTFS sintetico, sin DEM (ver README). Un grafo, dos variantes de router-config que se eligen al servir.",
+  "nombre": "t2",
+  "osm": true,
+  "dem": false,
+  "gtfs": [
+    { "feed_id": "t2", "path": "poc/routing/fixtures/gtfs-t2/gtfs.zip" }
+  ],
+  "build_config": "poc/routing/fixtures/gtfs-t2/build-config.json",
+  "otp_config": "infra/otp/config/otp-config.json",
+  "router_config": {
+    "estricto": "poc/routing/fixtures/gtfs-t2/router-config.estricto.json",
+    "costos": "poc/routing/fixtures/gtfs-t2/router-config.costos.json"
+  }
+}

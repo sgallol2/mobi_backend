@@ -30,7 +30,7 @@ class AlmacenLocal:
 
 class AlmacenS3:
     def __init__(self, bucket: str, prefijo: str = "", cliente=None):
-        import boto3  # incluido en el runtime de Lambda
+        import boto3  # solo hace falta con s3://
 
         self.bucket = bucket
         self.prefijo = prefijo.strip("/")

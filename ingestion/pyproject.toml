@@ -10,6 +10,7 @@ dependencies = [
   "boto3",
   "fastapi",
   "uvicorn",
+  "pyarrow",
 ]
 
 [project.optional-dependencies]

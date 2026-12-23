@@ -1,7 +1,7 @@
 {
   "routingDefaults": {
-    "walkSpeed": 1.3,
-    "bikeSpeed": 4.0,
+    "walk": { "speed": 1.3 },
+    "bicycle": { "speed": 4.0 },
     "wheelchairAccessibility": {
       "trip": { "onlyConsiderAccessible": false, "unknownCost": 600, "inaccessibleCost": 3600 },
       "stop": { "onlyConsiderAccessible": false, "unknownCost": 600, "inaccessibleCost": 3600 },

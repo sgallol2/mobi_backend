@@ -1,7 +1,8 @@
 {
   "_descripcion": "Diseno de la prueba T2: el filtro de accesibilidad de OTP se aplica a los tramos de transporte publico. Los resultados esperados se escriben ANTES de correr OTP. generar_gtfs_t2.py construye el GTFS a partir de la geometria real de la ruta 041 (paradas y trazado sobre calles del extracto OSM) y de este archivo.",
 
-  "base": "ingestion/data/gtfs/041-kml-2026.12.0",
+  "base": "ingestion/data/gtfs/alimentadoras-2026.12.1",
+  "ruta": "041",
   "version": "t2-sintetico-2026.12.0",
 
   "paradas": {

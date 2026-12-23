@@ -6,7 +6,7 @@ import { parseCsv } from './csv-parser';
 
 /**
  * Adaptador provisional: lee un GTFS descomprimido de disco (routes, trips, shapes, stops, stop_times, feed_info),
- * el que genera ingestion/tools/gtfs_041. Se carga una vez al arrancar.
+ * el que genera ingestion/tools/gtfs_alimentadoras. Se carga una vez al arrancar.
  */
 export class GtfsDirectorySource implements GtfsFeedSource {
   private readonly catalog: NetworkCatalog | null;

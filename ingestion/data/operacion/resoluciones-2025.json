@@ -1,0 +1,537 @@
+{
+  "id": "resoluciones-2025",
+  "consultado": "2026-12-22",
+  "que_es": "Horario e intervalo maximo legal de despacho; no es operacion observada",
+  "franja_meridiana": [
+    "04:30:00",
+    "20:30:00"
+  ],
+  "actos": [
+    {
+      "acto": "Res. 202550088689 de 2025",
+      "empresa": "Conducciones Palenque Robledal",
+      "url": "https://www.medellin.gov.co/normograma/docs/astrea/docs/r_smmed_88689_2025.htm"
+    },
+    {
+      "acto": "Res. 202550076162 de 2025",
+      "empresa": "Transportes Medellin Castilla",
+      "url": "https://www.medellin.gov.co/normograma/docs/astrea/docs/r_smmed_76162_2025.htm"
+    },
+    {
+      "acto": "Res. 202550076150 de 2025",
+      "empresa": "Coinvetrans",
+      "url": "https://www.medellin.gov.co/normograma/docs/astrea/docs/r_smmed_76150_2025.htm"
+    },
+    {
+      "acto": "Res. 202550079848 de 2025",
+      "empresa": "Metrosan",
+      "url": "https://www.medellin.gov.co/normograma/docs/astrea/docs/r_smmed_79848_2025.htm"
+    }
+  ],
+  "rutas": {
+    "90072": {
+      "codigo": "250-4i",
+      "equivalencia": "provisional",
+      "nota": "250M Moravia -> Moravia Integrada",
+      "acto": "Res. 202550088689 de 2025",
+      "nombre_en_acto": "Moravia Integrada",
+      "dias": {
+        "laboral": {
+          "inicio": "04:00:00",
+          "fin": "23:20:00",
+          "intervalo_max_min": {
+            "pico": 9,
+            "valle_extremo": 25,
+            "valle_meridiano": 10
+          }
+        },
+        "sabado": {
+          "inicio": "04:00:00",
+          "fin": "23:20:00",
+          "intervalo_max_min": {
+            "pico": 11,
+            "valle_extremo": 20,
+            "valle_meridiano": 12
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:25:00",
+          "fin": "22:00:00",
+          "intervalo_max_min": {
+            "pico": 14,
+            "valle_extremo": 30,
+            "valle_meridiano": 16
+          }
+        }
+      }
+    },
+    "90094": {
+      "codigo": "260-2",
+      "equivalencia": "provisional",
+      "nota": "260CL: el acto fusiona Clinica y Brisas",
+      "acto": "Res. 202550088689 de 2025",
+      "nombre_en_acto": "Clínica / Brisas",
+      "dias": {
+        "laboral": {
+          "inicio": "04:40:00",
+          "fin": "21:00:00",
+          "intervalo_max_min": {
+            "pico": 9,
+            "valle_extremo": 15,
+            "valle_meridiano": 9
+          }
+        },
+        "sabado": {
+          "inicio": "04:40:00",
+          "fin": "21:00:00",
+          "intervalo_max_min": {
+            "pico": 11,
+            "valle_extremo": 18,
+            "valle_meridiano": 11
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "06:00:00",
+          "fin": "17:00:00",
+          "intervalo_max_min": {
+            "pico": 14,
+            "valle_extremo": 24,
+            "valle_meridiano": 14
+          }
+        }
+      }
+    },
+    "90095": {
+      "codigo": "260-1",
+      "equivalencia": "provisional",
+      "nota": "260C: el acto fusiona Cordoba y Torres",
+      "acto": "Res. 202550088689 de 2025",
+      "nombre_en_acto": "Córdoba / Torres",
+      "dias": {
+        "laboral": {
+          "inicio": "04:00:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 6,
+            "valle_extremo": 20,
+            "valle_meridiano": 7
+          }
+        },
+        "sabado": {
+          "inicio": "04:00:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 7,
+            "valle_extremo": 20,
+            "valle_meridiano": 8
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:45:00",
+          "fin": "20:40:00",
+          "intervalo_max_min": {
+            "pico": 10,
+            "valle_extremo": 30,
+            "valle_meridiano": 11
+          }
+        }
+      }
+    },
+    "90096": {
+      "codigo": "260-i",
+      "equivalencia": "codigo",
+      "nota": "260i Seminario integrada",
+      "acto": "Res. 202550088689 de 2025",
+      "nombre_en_acto": "Diamante / Seminario Integrada",
+      "dias": {
+        "laboral": {
+          "inicio": "04:00:00",
+          "fin": "23:30:00",
+          "intervalo_max_min": {
+            "pico": 3,
+            "valle_extremo": 15,
+            "valle_meridiano": 5
+          }
+        },
+        "sabado": {
+          "inicio": "04:00:00",
+          "fin": "23:30:00",
+          "intervalo_max_min": {
+            "pico": 4,
+            "valle_extremo": 18,
+            "valle_meridiano": 6
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:40:00",
+          "fin": "22:00:00",
+          "intervalo_max_min": {
+            "pico": 5,
+            "valle_extremo": 24,
+            "valle_meridiano": 8
+          }
+        }
+      }
+    },
+    "90097": {
+      "codigo": "260-2",
+      "equivalencia": "provisional",
+      "nota": "260BR: el acto fusiona Clinica y Brisas",
+      "acto": "Res. 202550088689 de 2025",
+      "nombre_en_acto": "Clínica / Brisas",
+      "dias": {
+        "laboral": {
+          "inicio": "04:40:00",
+          "fin": "21:00:00",
+          "intervalo_max_min": {
+            "pico": 9,
+            "valle_extremo": 15,
+            "valle_meridiano": 9
+          }
+        },
+        "sabado": {
+          "inicio": "04:40:00",
+          "fin": "21:00:00",
+          "intervalo_max_min": {
+            "pico": 11,
+            "valle_extremo": 18,
+            "valle_meridiano": 11
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "06:00:00",
+          "fin": "17:00:00",
+          "intervalo_max_min": {
+            "pico": 14,
+            "valle_extremo": 24,
+            "valle_meridiano": 14
+          }
+        }
+      }
+    },
+    "90098": {
+      "codigo": "260-1",
+      "equivalencia": "provisional",
+      "nota": "260T: el acto fusiona Cordoba y Torres",
+      "acto": "Res. 202550088689 de 2025",
+      "nombre_en_acto": "Córdoba / Torres",
+      "dias": {
+        "laboral": {
+          "inicio": "04:00:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 6,
+            "valle_extremo": 20,
+            "valle_meridiano": 7
+          }
+        },
+        "sabado": {
+          "inicio": "04:00:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 7,
+            "valle_extremo": 20,
+            "valle_meridiano": 8
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:45:00",
+          "fin": "20:40:00",
+          "intervalo_max_min": {
+            "pico": 10,
+            "valle_extremo": 30,
+            "valle_meridiano": 11
+          }
+        }
+      }
+    },
+    "90105": {
+      "codigo": "254-1i",
+      "equivalencia": "provisional",
+      "nota": "254i Pilarica; el acto llama igual a 254-1i y 254-2i (Estacion Hospital Integrada) y solo difieren en el largo",
+      "acto": "Res. 202550076162 de 2025",
+      "nombre_en_acto": "Estación Hospital Integrada",
+      "dias": {
+        "laboral": {
+          "inicio": "04:30:00",
+          "fin": "22:30:00",
+          "intervalo_max_min": {
+            "pico": 10,
+            "valle_extremo": 15,
+            "valle_meridiano": 12
+          }
+        },
+        "sabado": {
+          "inicio": "04:30:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 12,
+            "valle_extremo": 18,
+            "valle_meridiano": 14
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:45:00",
+          "fin": "22:10:00",
+          "intervalo_max_min": {
+            "pico": 15,
+            "valle_extremo": 20,
+            "valle_meridiano": 20
+          }
+        }
+      }
+    },
+    "90106": {
+      "codigo": "254-2i",
+      "equivalencia": "provisional",
+      "nota": "254iB; es la mas larga de las dos, igual que 254-2i en el acto",
+      "acto": "Res. 202550076162 de 2025",
+      "nombre_en_acto": "Estación Hospital Integrada",
+      "dias": {
+        "laboral": {
+          "inicio": "04:30:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 10,
+            "valle_extremo": 20,
+            "valle_meridiano": 15
+          }
+        },
+        "sabado": {
+          "inicio": "04:40:00",
+          "fin": "22:30:00",
+          "intervalo_max_min": {
+            "pico": 12,
+            "valle_extremo": 18,
+            "valle_meridiano": 14
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:50:00",
+          "fin": "22:10:00",
+          "intervalo_max_min": {
+            "pico": 15,
+            "valle_extremo": 20,
+            "valle_meridiano": 20
+          }
+        }
+      }
+    },
+    "90111": {
+      "codigo": "263",
+      "equivalencia": "codigo",
+      "nota": "263 12 de Octubre",
+      "acto": "Res. 202550076162 de 2025",
+      "nombre_en_acto": "12 de octubre",
+      "dias": {
+        "laboral": {
+          "inicio": "04:00:00",
+          "fin": "21:30:00",
+          "intervalo_max_min": {
+            "pico": 6,
+            "valle_extremo": 10,
+            "valle_meridiano": 8
+          }
+        },
+        "sabado": {
+          "inicio": "04:00:00",
+          "fin": "21:30:00",
+          "intervalo_max_min": {
+            "pico": 7,
+            "valle_extremo": 12,
+            "valle_meridiano": 10
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:00:00",
+          "fin": "20:00:00",
+          "intervalo_max_min": {
+            "pico": 12,
+            "valle_extremo": 16,
+            "valle_meridiano": 14
+          }
+        }
+      }
+    },
+    "90113": {
+      "codigo": "263-1i",
+      "equivalencia": "provisional",
+      "nota": "263i Estacion Tricentenario: mismo nombre, codigo nuevo",
+      "acto": "Res. 202550076162 de 2025",
+      "nombre_en_acto": "Estación Tricentenario",
+      "dias": {
+        "laboral": {
+          "inicio": "04:00:00",
+          "fin": "22:50:00",
+          "intervalo_max_min": {
+            "pico": 5,
+            "valle_extremo": 10,
+            "valle_meridiano": 7
+          }
+        },
+        "sabado": {
+          "inicio": "04:00:00",
+          "fin": "22:50:00",
+          "intervalo_max_min": {
+            "pico": 7,
+            "valle_extremo": 10,
+            "valle_meridiano": 16
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:30:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 10,
+            "valle_extremo": 14,
+            "valle_meridiano": 12
+          }
+        }
+      }
+    },
+    "90116": {
+      "codigo": "270-i",
+      "equivalencia": "codigo",
+      "nota": "270i Gratamira",
+      "acto": "Res. 202550076162 de 2025",
+      "nombre_en_acto": "Gratamira Integrada",
+      "dias": {
+        "laboral": {
+          "inicio": "04:00:00",
+          "fin": "23:00:00",
+          "intervalo_max_min": {
+            "pico": 12,
+            "valle_extremo": 20,
+            "valle_meridiano": 15
+          }
+        },
+        "sabado": {
+          "inicio": "04:00:00",
+          "fin": "23:00:00",
+          "intervalo_max_min": {
+            "pico": 15,
+            "valle_extremo": 20,
+            "valle_meridiano": 15
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:30:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 15,
+            "valle_extremo": 20,
+            "valle_meridiano": 20
+          }
+        }
+      }
+    },
+    "90122": {
+      "codigo": "283-i",
+      "equivalencia": "codigo",
+      "nota": "283i Estacion Acevedo; el acto le da un recorrido mas corto que el de la capa",
+      "acto": "Res. 202550076162 de 2025",
+      "nombre_en_acto": "Estación Acevedo Integrada",
+      "dias": {
+        "laboral": {
+          "inicio": "04:00:00",
+          "fin": "23:00:00",
+          "intervalo_max_min": {
+            "pico": 8,
+            "valle_extremo": 15,
+            "valle_meridiano": 10
+          }
+        },
+        "sabado": {
+          "inicio": "04:00:00",
+          "fin": "23:00:00",
+          "intervalo_max_min": {
+            "pico": 10,
+            "valle_extremo": 18,
+            "valle_meridiano": 12
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:30:00",
+          "fin": "22:20:00",
+          "intervalo_max_min": {
+            "pico": 13,
+            "valle_extremo": 15,
+            "valle_meridiano": 20
+          }
+        }
+      }
+    },
+    "90013": {
+      "codigo": "309-1",
+      "equivalencia": "provisional",
+      "nota": "309 Ruta de la Salud izquierda -> Antihorario",
+      "acto": "Res. 202550076150 de 2025",
+      "nombre_en_acto": "Ruta de la Salud Antihorario",
+      "dias": {
+        "laboral": {
+          "inicio": "04:15:00",
+          "fin": "20:00:00",
+          "intervalo_max_min": {
+            "pico": 8,
+            "valle_extremo": 15,
+            "valle_meridiano": 8
+          }
+        },
+        "sabado": {
+          "inicio": "04:20:00",
+          "fin": "19:05:00",
+          "intervalo_max_min": {
+            "pico": 10,
+            "valle_extremo": 18,
+            "valle_meridiano": 10
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "06:00:00",
+          "fin": "18:00:00",
+          "intervalo_max_min": {
+            "pico": 13,
+            "valle_extremo": 24,
+            "valle_meridiano": 13
+          }
+        }
+      }
+    },
+    "90307": {
+      "codigo": "225-i",
+      "equivalencia": "codigo",
+      "nota": "225i-1 20 de Julio; el acto fija un solo intervalo para los dos sentidos",
+      "acto": "Res. 202550079848 de 2025",
+      "nombre_en_acto": "20 DE JULIO / BARRIO ESTACIÓN",
+      "dias": {
+        "laboral": {
+          "inicio": "04:15:00",
+          "fin": "23:25:00",
+          "intervalo_max_min": {
+            "pico": 5,
+            "valle_extremo": 10,
+            "valle_meridiano": 8
+          }
+        },
+        "sabado": {
+          "inicio": "04:16:00",
+          "fin": "23:28:00",
+          "intervalo_max_min": {
+            "pico": 6,
+            "valle_extremo": 12,
+            "valle_meridiano": 10
+          }
+        },
+        "domingo_festivo": {
+          "inicio": "04:45:00",
+          "fin": "22:30:00",
+          "intervalo_max_min": {
+            "pico": 8,
+            "valle_extremo": 16,
+            "valle_meridiano": 13
+          }
+        }
+      }
+    }
+  }
+}

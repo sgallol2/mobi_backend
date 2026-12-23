@@ -1,0 +1,30 @@
+# T2: itinerarios entre dos paradas, con o sin silla de ruedas (OTP 2.8, API GTFS GraphQL).
+# Variables: origen y destino como PlanLocationInput, sea una coordenada
+# ({"coordinate": {"latitude": .., "longitude": ..}}) o una parada
+# ({"stopLocation": {"stopLocationId": "t2:54321"}}); salida (ISO 8601 con zona), silla (boolean)
+# e itinerarios (cuantos pedir).
+query T2Plan($origen: PlanLocationInput!, $destino: PlanLocationInput!, $salida: OffsetDateTime!, $silla: Boolean!, $itinerarios: Int!) {
+  planConnection(
+    origin: { location: $origen }
+    destination: { location: $destino }
+    dateTime: { earliestDeparture: $salida }
+    first: $itinerarios
+    preferences: { accessibility: { wheelchair: { enabled: $silla } } }
+  ) {
+    routingErrors { code description }
+    edges {
+      node {
+        start
+        end
+        legs {
+          mode
+          duration
+          from { name stop { gtfsId wheelchairBoarding } }
+          to { name stop { gtfsId wheelchairBoarding } }
+          route { gtfsId }
+          trip { gtfsId wheelchairAccessible }
+        }
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@ Copia el zip a ingestion/data/raw/gtfs/<id>-<fecha>.zip, comprueba que tenga los
 obligatorios y guarda en versions.json la fuente, la fecha, la ruta y el SHA-256. Si el id ya
 existe, lo reemplaza solo con --reemplazar.
 
-Los GTFS que genera el propio repositorio (p. ej. 041-kml-*, de tools/gtfs_041) ya tienen su
+Los GTFS que genera el propio repositorio (p. ej. alimentadoras-*, de tools/gtfs_alimentadoras) ya tienen su
 entrada en versions.json con la ruta dentro de ingestion/data/gtfs/.
 
 Uso:

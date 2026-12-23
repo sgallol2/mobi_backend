@@ -1,0 +1,28 @@
+{
+  "_comentario": "Ruta 024. Paraderos propios: los del KML con ID_GFLOTA = 111255. Los demas puntos del KML son paraderos compartidos con otras rutas (o sin datos) y se conservan en su orden sobre el trazado. Cualquier supuesto de feed.json se puede sobrescribir en 'supuestos'.",
+
+  "fuente_oficial": {
+    "kml": "raw/red/RUTA_024.kml",
+    "source_id": "kml_ruta_024",
+    "descripcion": "Exportacion KML del shapefile de paraderos y trazado de la ruta 024 (Google My Maps)"
+  },
+
+  "route": {
+    "route_short_name": "024",
+    "id_gflota": "111255",
+    "route_type": 3,
+    "service_category": "ALIMENTADORA",
+    "es_circular": true
+  },
+
+  "supuestos": {
+    "route_long_name": {
+      "valor": "Playón de los Comuneros - Oriental",
+      "motivo": "El KML solo trae 'RUTA 024'; nombre de la ruta en los despachos de la Secretaria de Movilidad (CODIGO_ID = ID_GFLOTA 111255)"
+    },
+    "trip_headsign": {
+      "valor": "Playón de los Comuneros - Oriental - Circular",
+      "motivo": "Sin rotulo oficial del destino; nombre de la ruta en los despachos"
+    }
+  }
+}

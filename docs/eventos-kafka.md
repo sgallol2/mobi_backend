@@ -1,6 +1,6 @@
 # Eventos y Kafka
 
-Complementa a [esquemas-datos.md](esquemas-datos.md), que define las tablas de cada modulo (incluidas `outbox_event` y `processed_event`) y el mapa de modulos (seccion 0.4).
+Complementa a [esquemas-datos.md](esquemas-datos.md), que define las tablas de cada modulo (incluidas `outbox_event` y `processed_event`) y el mapa de modulos (seccion 0.4). Las pruebas y mediciones de la ingesta estan en [pruebas-ingesta.md](pruebas-ingesta.md).
 
 ## 1. Regla y criterio de migracion
 
@@ -220,7 +220,7 @@ Agencia --HTTPS--> ALB (subred publica, ACM) --> receptor HTTP (subred privada) 
                    regla por host: ingest.<dominio>
 ```
 
-Reutiliza el ALB con una regla por host y un grupo de destino propio; solo acepta conexiones del security group del ALB y Kafka sigue sin exponerse. El ALB puede aplicar limites o WAF; la autenticacion por agencia la hace el receptor, un servicio pequeño en Python separado del monolito para que un despliegue del backend no corte la recepcion.
+Reutiliza el ALB con una regla por host y un grupo de destino propio; solo acepta conexiones del security group del ALB y Kafka sigue sin exponerse. El ALB puede aplicar limites o WAF; la autenticacion por agencia la hace el receptor, un servicio pequeño en Python separado del monolito para que un despliegue del backend no corte la recepcion (evaluacion y prueba de carga en la seccion 5.8).
 
 | Opcion | Disponibilidad | Costo adicional | Comentario |
 |---|---|---|---|
@@ -277,13 +277,13 @@ En la etapa inicial hay un solo broker. Si no esta disponible, el receptor HTTP 
 
 El receptor no interpreta el contenido: un cuerpo ilegible se acepta y el normalizador lo envia a `telemetry.raw.rejected`. El productor descarta lo que no entrego en 9 s, antes de responder `503`, para que un `503` nunca quede escrito y el reintento no lo duplique (se observo al probar con Kafka detenido).
 
-**Que envia la agencia simulada.** Reproduce el historico de la Secretaria de Movilidad de una empresa (Transportes Aranjuez Santa Cruz; `PASAJEROS` y `RECORRIDOS`, 16 a 27 de marzo de 2026: 246.048 pings, 112 vehiculos, 7 codigos de ruta). **No se limita a la 041**: por defecto reproduce un dia completo con todas sus rutas (`fuente.rutas = null`). El nombre `replay_041` viene de que la 041 es la unica ruta con GTFS (construido con `ingestion/tools/gtfs_041`).
+**Que envia la agencia simulada.** Reproduce el historico de la Secretaria de Movilidad de una empresa (Transportes Aranjuez Santa Cruz; `PASAJEROS` y `RECORRIDOS`, 16 a 27 de marzo de 2026: 246.048 pings, 112 vehiculos, 7 codigos de ruta). **No se limita a la 041**: por defecto reproduce un dia completo con todas sus rutas (`fuente.rutas = null`). El nombre `replay_041` viene de que la 041 fue la primera ruta con GTFS; hoy el GTFS de alimentadoras (`ingestion/tools/gtfs_alimentadoras`) tiene la 041, 022, 023, 024 y 042.
 
 | Dia reproducido (por defecto, 19 de marzo) | |
 |---|---|
 | Pings | 22.858 de 101 vehiculos, de 03:45 a 22:44 hora local |
 | Rutas | `041 I` 7.051 (31 %), `042` 4.083, `024` 4.008, `023` 3.974, `022` 3.742 |
-| En Monitoreo | La `041 I` se empareja con el GTFS (`route_id 90210`, viaje `90210_CIRCULAR`); las demas salen con `ROUTE_NOT_IN_GTFS` y Monitoreo las ve como `UNMATCHED` |
+| En Monitoreo | Las cinco rutas del dia se emparejan con el GTFS de alimentadoras (`alimentadoras-2026.12.1`): `041` con `route_id 90210` (viaje `90210_CIRCULAR`), `022` 90203, `023` 90205, `024` 90207 y `042` 90211. Un codigo que no este en el GTFS sale con `ROUTE_NOT_IN_GTFS` y Monitoreo lo ve como `UNMATCHED` |
 | Volumen | Una solicitud por tick (60 s) con los pings de ese minuto: mediana 22, maximo 47. Tras un atraso (laboratorio apagado) envia hasta 10 minutos de golpe, en bloques de hasta 500 |
 
 Cada ping lleva: vehiculo (`idvehiculo`), placa, instante, latitud y longitud, velocidad (m/s), codigo de ruta (`041 I`), despacho y su hora de salida, personas que suben y bajan, y la referencia del registro (`<nombrearchivo>#<consecutivo>`). La 041 alterna de variante por dia (`041 D` los pares, `041 I` los impares); `replay.inicio`/`fin` eligen el dia y `fuente.rutas` puede filtrar rutas (p. ej. `["041 I"]`).
@@ -314,6 +314,35 @@ Consumidor con su propio grupo (`lake-sink`) sobre los tres topics de telemetria
 - **Coordenadas:** GTFS-RT las lleva en float32; se guardan redondeadas a 6 decimales (~0,1 m).
 - **Pendiente:** tablas en Glue Data Catalog (o crawler) para consultar con Athena, compactacion de Trusted a Refined, y seudonimizar `user_id` cuando se agreguen los topics de dominio (hoy la configuracion rechaza topics que no sabe escribir).
 
+### 5.8 Receptor: componente aparte y lenguaje
+
+**Decision: servicio aparte del monolito, en Python.** Evaluado el 18 de diciembre de 2026 con una prueba de carga local y confirmado el 21 en la EC2 de ingesta.
+
+**Por que aparte del monolito.** El receptor no comparte tablas, casos de uso ni transacciones con los modulos: es un adaptador de entrada hacia `telemetry.raw`.
+
+| Criterio | Dentro del monolito | Aparte (actual) |
+|---|---|---|
+| Perdida de datos | Cada despliegue o reinicio del backend corta la recepcion; lo que la agencia no reintente se pierde | Se despliega solo cuando cambia el receptor; es lo unico que debe estar arriba para no perder datos (5.1) |
+| Aislamiento | Una consulta lenta o un pico de usuarios afecta la recepcion, y una agencia que envia de mas afecta a los usuarios | Cada uno falla y escala por su lado |
+| Seguridad | Un proceso con dos superficies: usuarios (JWT de Cognito) y agencias (API key) | Solo puede escribir en un topic; sin base de datos; host y security group propios |
+| Acoplamiento | El monolito pasaria a producir en Kafka, contra la regla de la seccion 1 | Contrato independiente del lenguaje: HTTP de entrada, `RawTelemetry` (protobuf) de salida |
+| Operacion | Un componente menos | Uno mas, sin costo extra en la EC2 de ingesta (opcion A, 5.2) |
+
+Un rol aparte del monolito (`BACKEND_ROLE=ingest`, como `api` y `worker`) aislaria el proceso, pero compartiria imagen y version: cada despliegue del backend reiniciaria el receptor. Se descarta.
+
+**Por que Python.**
+
+| Opcion | A favor | En contra |
+|---|---|---|
+| **Python (FastAPI)** | Hecho, probado y desplegado; comparte con el normalizador el registro de fuentes, las credenciales y el codec de `RawTelemetry`; `/docs` para las agencias | Menos rendimiento por nucleo; `kafka-python` es el productor mas lento |
+| TypeScript (NestJS) | Lenguaje principal del equipo; `kafkajs` ya esta en el monolito | Reescribir ~300 lineas y duplicar registro y credenciales; NestJS es pesado para tres rutas y empuja a meterlo al monolito |
+| Go | El mas eficiente en CPU y memoria | Nadie del equipo lo mantiene; un lenguaje mas sin necesidad medida |
+| Java/Kotlin | Cliente oficial de Kafka | JVM con mas memoria y arranque lento en una `t3.small`; no mejora a Go |
+
+**Resultado de las pruebas de carga** (detalle en [pruebas-ingesta.md](pruebas-ingesta.md), secciones 2 y 3): una instancia del receptor, en local y en la `t3.small`, atendio sin errores ni perdidas unas 300 solicitudes/s con lotes de 25 posiciones (~7.500 posiciones/s) y hasta ~17.000 posiciones/s con lotes de 500. El limite es un nucleo (un solo proceso de Python) y dos replicas casi duplican la capacidad. Frente a la carga esperada (6.1), el piloto (~4 posiciones/s) usa menos del 1 % y el Valle de Aburra estimado (~600 posiciones/s) cabe con margen, incluso dentro de la linea base de CPU de la `t3.small` (~3.000 posiciones/s estimadas). Para varias replicas, la `Idempotency-Key` y el limite por agencia (hoy en memoria) deben pasar a un almacen compartido (Redis o DynamoDB), en cualquier lenguaje.
+
+**Si el receptor se vuelve cuello de botella**, en orden: (1) varias replicas detras del ALB (opcion C de 5.2), con idempotencia y limites compartidos; (2) varios procesos de uvicorn por instancia; (3) `confluent-kafka` en lugar de `kafka-python` (`publishers.py`); (4) reescribirlo en Go: ~300 lineas, mismo contrato. **Criterio de revision:** CPU del receptor sostenida sobre el 70 % o p99 sobre 500 ms con la carga real.
+
 ## 6. Granularidad y particiones de la telemetria
 
 **Un topic para todas las agencias, con clave `vehicle_key`:** garantiza el orden por vehiculo y reparte la carga (los buses de una agencia grande se distribuyen entre todas las particiones).
@@ -330,7 +359,7 @@ Consumidor con su propio grupo (`lake-sink`) sobre los tres topics de telemetria
 
 ### 6.1 Capacidad del normalizador: Spark descartado
 
-Medicion (16 de diciembre de 2026, un nucleo, lotes de 500, sin red): **~13.700 mensajes/s** decodificando, validando, emparejando con el GTFS y codificando. Con Kafka real sera algo menos.
+Un nucleo procesa **~13.700 mensajes/s** decodificando, validando, emparejando con el GTFS y codificando (medicion en [pruebas-ingesta.md](pruebas-ingesta.md), seccion 1).
 
 | Escenario | Mensajes/s |
 |---|---|

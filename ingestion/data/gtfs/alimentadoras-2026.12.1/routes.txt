@@ -1,0 +1,6 @@
+route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color
+90210,TASC,041,Aranjuez Guadalupe,3,C2185B,FFFFFF
+90203,TASC,022,Santa Cruz - Terminal,3,F9A825,FFFFFF
+90205,TASC,023,Popular N° 1,3,00FF00,FFFFFF
+90207,TASC,024,Playón de los Comuneros - Oriental,3,F9A825,FFFFFF
+90211,TASC,042,Aranjuez Intermedia,3,673AB7,FFFFFF

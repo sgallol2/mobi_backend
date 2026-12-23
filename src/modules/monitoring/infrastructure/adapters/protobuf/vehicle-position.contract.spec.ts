@@ -38,7 +38,7 @@ describe('contrato EventEnvelope{VehiclePosition}', () => {
     expect([e.startDate, e.startTime]).toEqual(['20261209', '07:00:00']);
     expect(e.wheelchairAccessible).toBe('WHEELCHAIR_ACCESSIBLE');
     expect(e.label).toBe('EQR887');
-    expect(e.gtfsVersion).toBe('041-kml-2026.12.0');
+    expect(e.gtfsVersion).toBe('alimentadoras-2026.12.1');
     expect(e.lat).toBeCloseTo(6.285937, 5);
     expect(e.lon).toBeCloseTo(-75.550006, 5);
     expect(e.speedMps).toBeCloseTo(5, 5);
@@ -63,16 +63,20 @@ describe('contrato EventEnvelope{VehiclePosition}', () => {
 });
 
 describe('GTFS de la ingesta como catalogo de la red (integracion network -> monitoring)', () => {
-  const dir = resolve(BACKEND, 'ingestion/data/gtfs/041-kml-2026.12.0');
+  const dir = resolve(BACKEND, 'ingestion/data/gtfs/alimentadoras-2026.12.1');
   const getCatalog = new GetActiveNetworkCatalogUseCase(new GtfsDirectorySource(dir));
   const network = new NetworkModuleCatalogAdapter(getCatalog);
 
-  it('carga ruta, viaje y trazado del feed generado', () => {
-    expect(getCatalog.execute()!.summary).toEqual({ version: '041-kml-2026.12.0', routes: 1, trips: 1, shapes: 1, stops: 39 });
+  it('carga rutas, viajes y trazados del feed generado', () => {
+    expect(getCatalog.execute()!.summary).toEqual({
+      version: 'alimentadoras-2026.12.1', routes: 5, trips: 5, shapes: 5, stops: 238,
+    });
   });
 
-  it('todos los paraderos oficiales quedan MATCHED y el mensaje de la ingesta tambien', async () => {
-    const stops = parseCsv(readFileSync(resolve(dir, 'stops.txt'), 'utf8'));
+  it('todos los paraderos de la 041 quedan MATCHED y el mensaje de la ingesta tambien', async () => {
+    const enLa041 = new Set(parseCsv(readFileSync(resolve(dir, 'stop_times.txt'), 'utf8'))
+      .filter((st) => st.trip_id === '90210_CIRCULAR').map((st) => st.stop_id));
+    const stops = parseCsv(readFileSync(resolve(dir, 'stops.txt'), 'utf8')).filter((s) => enLa041.has(s.stop_id));
     expect(stops).toHaveLength(39);
     const saved: StateUpdate[] = [];
     const repo = {

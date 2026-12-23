@@ -57,7 +57,7 @@ El dominio no depende de NestJS ni de la base, y los casos de uso dependen de pu
 ## Catalogo de la red
 
 Lo provee el modulo `network` (Gestion de la Red), que hoy lee el GTFS descomprimido de
-`NETWORK_GTFS_DIR` (el que genera `ingestion/tools/gtfs_041`). Monitoreo no conoce su modelo: declara
+`NETWORK_GTFS_DIR` (el que genera `ingestion/tools/gtfs_alimentadoras`). Monitoreo no conoce su modelo: declara
 el puerto `NetworkCatalogPort` y `NetworkModuleCatalogAdapter` llama a
 `GetActiveNetworkCatalogUseCase`. Si Red pasa a gRPC o a una cache, solo cambia ese adaptador.
 

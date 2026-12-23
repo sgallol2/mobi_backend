@@ -62,5 +62,12 @@ resource "aws_instance" "kafka" {
   })
   user_data_replace_on_change = true
 
+  # La AMI es "la Ubuntu 24.04 mas reciente": cuando Canonical publica una nueva, sin esto el
+  # siguiente apply reemplaza el broker y se pierden los mensajes retenidos y los offsets de los
+  # grupos (paso el 18 de diciembre de 2026). Para actualizar el sistema: terraform apply -replace.
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   tags = { Name = "${var.name}-kafka" }
 }

@@ -198,7 +198,7 @@ Configuracion (`config/`):
 | `credenciales.local.json` | Hashes de las API keys. La unica entrada es la clave de prueba del replay local, que esta en claro en `docker-compose.yml`: solo sirve en local |
 
 Entradas: CSV en `ingestion/data/raw/secretaria/`, placas accesibles en `ingestion/data/raw/flota/`
-y el GTFS en `ingestion/data/gtfs/` (lo genera `ingestion/tools/gtfs_041`). La zona de trabajo
+y el GTFS en `ingestion/data/gtfs/` (lo genera `ingestion/tools/gtfs_alimentadoras`). La zona de trabajo
 local es `ingestion/data/trabajo/` y el lago local, `ingestion/data/lago/` (no versionados).
 
 ## Despliegue
@@ -217,7 +217,8 @@ se toma de `nombrearchivo`).
 `simular` de 06:00 a 07:00 (61 ticks): el primer tick salto de 00:00 a 05:50 por atraso y
 luego publico 2.009 eventos, exactamente los pings del CSV en ese tramo, todos con `event_id`
 distinto. Los de la 041 salen con `route_id=90210` y `trip_id=90210_CIRCULAR`; los de las
-demas rutas, con `ROUTE_NOT_IN_GTFS`.
+demas rutas, con `ROUTE_NOT_IN_GTFS` (con el GTFS de entonces, solo la 041; con
+`alimentadoras-2026.12.1` tambien se emparejan la 022, 023, 024 y 042).
 
 **La 041 alterna de variante por dia**: `041 D` opera los dias pares (16, 18, 20, 24, 26 de
 marzo) y `041 I` los impares (17, 19, 21, 25, 27); el 23 (festivo) hubo ambas. Elegir el dia de
