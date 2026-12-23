@@ -48,5 +48,10 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
     }
   }
 
+  // Opcional: sin PHOTON_URL los endpoints de geocodificacion responden 503
+  if (config.PHOTON_URL && !/^https?:\/\//.test(String(config.PHOTON_URL))) {
+    throw new Error('PHOTON_URL debe ser una URL http(s)');
+  }
+
   return config;
 }
