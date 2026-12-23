@@ -1,6 +1,7 @@
 # Entorno local (ver README, "Entorno local con Docker").
 #   docker compose up -d                                         Postgres + Kafka (backend en el host)
 #   docker compose --profile app --profile ingestion up -d       flujo completo: replay -> receptor -> raw -> normalizador -> backend
+#   --profile geocoding                                          Photon (nombre <-> coordenadas) en :2322
 #   --profile tools                                              Kafka UI en http://localhost:8080
 #   BACKEND_ROLE=api + --profile worker                          api y worker separados, como en AWS
 # Sin `name:` a proposito: se conserva el proyecto (y el volumen pgdata) que ya existia.
@@ -124,6 +125,8 @@ services:
       MONITORING_FROM_BEGINNING: "true"
       NETWORK_GTFS_DIR: /app/gtfs/041-kml-2026.12.0
       CONTRACTS_PROTO_DIR: libs/contracts/proto
+      # Sin el perfil geocoding, /journeys/places/* responde 503.
+      PHOTON_URL: http://photon:2322
     ports:
       - "${BACKEND_PORT:-3000}:3000"
     volumes:
@@ -236,6 +239,18 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # --- perfil geocoding: ver src/modules/journeys/README.md -------------------------------------
+
+  photon:
+    build: ./docker/photon
+    image: mobi-photon:local
+    profiles: [geocoding]
+    ports:
+      - "2322:2322"
+    volumes:
+      - photon-data:/data
+    restart: unless-stopped
+
   # --- perfil tools -------------------------------------------------------------------------------
 
   kafka-ui:
@@ -254,3 +269,4 @@ volumes:
   pgdata:
   kafka-data:
   ingestion-trabajo:
+  photon-data:
