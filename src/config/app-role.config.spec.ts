@@ -1,4 +1,4 @@
-import { parseAppRole, runsBackground, servesHttp } from './app-role';
+import { parseAppRole, runsBackground, servesHttp } from './app-role.config';
 import { validateEnv } from './env.validation';
 
 describe('APP_ROLE', () => {

@@ -51,6 +51,13 @@ infrastructure ──▶ application ──▶ domain
   casos de uso igual que un controller.
 - **Pruebas**: `*.spec.ts` junto al codigo; fakes en memoria para los puertos. `test/` guarda el e2e.
 
+## Codigo compartido (`src/shared/`)
+
+Solo lo que varios modulos usan y no tiene reglas de negocio ni datos propios: errores de dominio,
+value objects comunes y conexiones tecnicas (Kafka, protobuf, geocodificacion). Para la
+geocodificacion, el puerto es `shared/application/ports/geocoder.port.ts` y cada modulo que la use
+conecta `photonGeocoderProvider` en su `*.module.ts`.
+
 ## Integracion entre modulos
 
 - Un modulo solo usa de otro lo que este exporta en su `*.module.ts` (casos de uso), su dominio
@@ -77,7 +84,7 @@ users ──ProvisionUserUseCase──▶ auth ──guards/decoradores──▶
 ## Roles del proceso (APP_ROLE)
 
 Decision (dic. 2026): una sola imagen del backend corre en tres roles, elegidos con `APP_ROLE`
-(`src/config/app-role.ts`).
+(`src/config/app-role.config.ts`).
 
 | Rol | HTTP | Consumidores Kafka y tareas programadas | Uso |
 |---|---|---|---|

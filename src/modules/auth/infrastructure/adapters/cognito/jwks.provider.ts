@@ -1,19 +1,25 @@
+// ── External imports ────────────────────────────────────────────────────
 import { Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createRemoteJWKSet } from 'jose';
-import { cognitoIssuer } from '../../../../../config/env.validation';
+import { JWTVerifyGetKey, createRemoteJWKSet } from 'jose';
 
 export const JWKS_PROVIDER = 'JWKS_PROVIDER';
 
-/** JWKS publico del user pool. Las pruebas lo reemplazan por uno local. */
+/** Issuer URL of a Cognito user pool (the `iss` claim of its tokens and the base of its JWKS). */
+export function cognitoIssuer(region: string, userPoolId: string): string {
+  return `https://cognito-idp.${region}.amazonaws.com/${userPoolId}`;
+}
+
+/** Public JWKS of the user pool. Tests replace it with a local one. */
 export const jwksProvider: Provider = {
   provide: JWKS_PROVIDER,
   inject: [ConfigService],
-  useFactory: (config: ConfigService) => {
+  useFactory: (config: ConfigService): JWTVerifyGetKey => {
     const issuer = cognitoIssuer(
       config.getOrThrow<string>('COGNITO_REGION'),
       config.getOrThrow<string>('COGNITO_USER_POOL_ID'),
     );
+
     return createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`));
   },
 };
