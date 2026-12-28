@@ -1,8 +1,7 @@
 """
 Dibuja en una imagen las rutas de los GTFS de un perfil: un mapa con todas y uno por GTFS.
 
-Los trazados salen de shapes.txt de cada feed; se omiten los puntos sueltos mal ubicados (hay uno en la linea 1
-de Metroplus, en el GTFS original del Metro). El fondo (comunas, municipios, rio y vias principales) es de
+Los trazados salen de shapes.txt de cada feed. El fondo (comunas, municipios, rio y vias principales) es de
 OpenStreetMap: la primera vez se descarga y queda en data/cache/osm/osmnx.
 
 Salida: ingestion/data/mapa-rutas.png
@@ -45,20 +44,13 @@ FEEDS = {
 ORDEN = ["metro", "integrados", "alimentadoras", "buses"]
 
 
-def sin_saltos(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    """Quita puntos sueltos a mas de 1,5 km de sus dos vecinos, si estos estan juntos (error de la fuente)."""
-    km = lambda a, b: math.hypot((a[0] - b[0]) * 110.7, (a[1] - b[1]) * 110.6)
-    return [p for i, p in enumerate(pts)
-            if not (0 < i < len(pts) - 1 and km(pts[i - 1], pts[i + 1]) < 0.8 and min(km(pts[i - 1], p), km(p, pts[i + 1])) > 1.5)]
-
-
 def leer(version: str) -> tuple[int, list[list[tuple[float, float]]]]:
     with zipfile.ZipFile(DATA_DIR / "gtfs" / version / "gtfs.zip") as z:
         filas = {n: list(csv.DictReader(io.TextIOWrapper(z.open(f"{n}.txt"), "utf-8-sig"))) for n in ("routes", "shapes")}
     trazos: dict[str, list] = {}
     for p in filas["shapes"]:
         trazos.setdefault(p["shape_id"], []).append((int(p["shape_pt_sequence"]), float(p["shape_pt_lon"]), float(p["shape_pt_lat"])))
-    return len(filas["routes"]), [sin_saltos([(lon, lat) for _, lon, lat in sorted(t)]) for t in trazos.values()]
+    return len(filas["routes"]), [[(lon, lat) for _, lon, lat in sorted(t)] for t in trazos.values()]
 
 
 def cargar_fondo() -> dict:

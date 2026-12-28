@@ -31,12 +31,13 @@ puede reconstruirlo en lugar de recibirlo.
 | `calendar_dates.txt` | Festivos de 2026 y 2027 (ley Emiliani, `festivos_colombia.py`) con la regla del oficial: sin `Laboral` (o `Sabado` si cae en sabado) y con `Domingo-Festivo`. Se quitan filas vacias | ASSUMED |
 | `feed_info.txt` | Nuevo (el oficial no lo trae): version, vigencia, idioma | — |
 | `stop_times.txt` | Desde 2026.12.1, `correcciones` de la configuracion: linea A a 44 min de punta a punta (metro) y parada final de C6011, C6012 y C6012A (integrados). Motivo y fuentes en `config/`; detalle en `reporte.json` | ASSUMED |
+| `shapes.txt` | Desde 2026.12.2 (metro): sin el punto 225 de `L1_iti05` (linea 1 de Metroplus), que caia a mas de 7 km de sus vecinos | ASSUMED |
 | Demas archivos | Sin cambios (bytes del oficial) | OFFICIAL |
 
 Supuesto principal: el Metro mantiene en 2026-2027 los horarios de 2025. Reemplazar este feed en
 cuanto el Metro publique uno vigente.
 
-## Resultado actual (`metro-2025-ext-2026.12.1`)
+## Resultado actual (`metro-2025-ext-2026.12.2`)
 
 - 12 rutas del Metro (lineas A y B, tranvia, Metroplus 1, 2 y O, seis metrocables) y 110
   paradas. **No trae alimentadoras** (el GTFS 2024 si, pero con calendario hasta 2024-12-31) ni

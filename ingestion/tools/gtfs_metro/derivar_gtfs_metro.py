@@ -17,12 +17,14 @@ tomar de un feed viejo solo lo que el vigente no trae (las rutas integradas del 
 Antes de extender, compara los festivos que trae el feed oficial con los calculados para los
 mismos anos y deja las diferencias en el reporte.
 
-Con "correcciones" en la configuracion se arreglan errores del feed oficial en stop_times.txt; quedan
-como ASSUMED en provenance.json y detallados en reporte.json:
+Con "correcciones" en la configuracion se arreglan errores del feed oficial en stop_times.txt y
+shapes.txt; quedan como ASSUMED en provenance.json y detallados en reporte.json:
   cerrar_circulares  a las rutas circulares que terminan una parada antes les agrega la parada inicial
                      al final. El tiempo sale del largo que falta del trazado y la velocidad de la ruta
   duracion_linea     estira los viajes que van mas rapido que el umbral hasta la duracion real de la
                      linea completa; no cambia la hora de salida ni la frecuencia
+  quitar_puntos_trazado  quita de shapes.txt puntos sueltos mal ubicados; falla si el punto no esta lejos
+                     de sus dos vecinos (por si el feed fuente cambia)
 
 Salidas en ingestion/data/gtfs/<version>/ (gtfs.zip no se versiona: el feed fuente no tiene
 licencia de redistribucion):
@@ -246,6 +248,27 @@ def corregir_horarios(archivos: dict[str, bytes], correcciones: dict) -> dict:
     return cambios
 
 
+def quitar_puntos_trazado(archivos: dict[str, bytes], puntos: dict[str, list[int]]) -> dict:
+    """Quita puntos sueltos de shapes.txt, comprobando que sean un error evidente. Devuelve lo que cambio."""
+    campos, filas = tabla(archivos["shapes.txt"])
+    cambios = {}
+    for trazado, secuencias in puntos.items():
+        orden = sorted((f for f in filas if f["shape_id"].strip() == trazado), key=lambda f: int(f["shape_pt_sequence"]))
+        coord = [(float(f["shape_pt_lat"]), float(f["shape_pt_lon"])) for f in orden]
+        for s in secuencias:
+            i = next((i for i, f in enumerate(orden) if int(f["shape_pt_sequence"]) == s), 0)
+            if not 0 < i < len(orden) - 1:
+                raise ErrorDatos(f"quitar_puntos_trazado: {trazado} no tiene el punto intermedio {s}")
+            antes, despues, entre = metros(coord[i - 1], coord[i]), metros(coord[i], coord[i + 1]), metros(coord[i - 1], coord[i + 1])
+            if min(antes, despues) < 1500 or entre > 800:
+                raise ErrorDatos(f"quitar_puntos_trazado: el punto {s} de {trazado} no parece un error; revisar la configuracion")
+            filas.remove(orden[i])
+            cambios.setdefault(trazado, []).append({"shape_pt_sequence": s, "lat": coord[i][0], "lon": coord[i][1], "metros_al_anterior": round(antes),
+                                                    "metros_al_siguiente": round(despues), "metros_entre_vecinos": round(entre)})
+    archivos["shapes.txt"] = csv_bytes(campos, filas)
+    return cambios
+
+
 def filas_parada(por_viaje: dict, viajes: dict, ruta: str) -> str:
     return next(f[-1]["stop_id"] for t, f in por_viaje.items() if viajes[t]["route_id"] == ruta)
 
@@ -291,6 +314,8 @@ def main() -> None:
     if cfg.get("filtro"):
         filtro = filtrar_agencias(archivos, cfg["filtro"]["agencias"])
     correcciones = corregir_horarios(archivos, cfg["correcciones"]) if cfg.get("correcciones") else None
+    if "quitar_puntos_trazado" in cfg.get("correcciones", {}):
+        correcciones["quitar_puntos_trazado"] = quitar_puntos_trazado(archivos, cfg["correcciones"]["quitar_puntos_trazado"]["puntos"])
     for requerido in ("calendar.txt", "calendar_dates.txt", "routes.txt"):
         if requerido not in archivos:
             raise ErrorDatos(f"El feed fuente no trae {requerido}")
@@ -376,7 +401,7 @@ def main() -> None:
         proveniencia["data_provenance"].append(
             {"provenance_id": p_corr, "source_id": "supuestos_configuracion", "source_ref": f"config/{a.config.name}",
              "data_class": "ASSUMED", "method": "EXPERT_ESTIMATE", "confidence": "MEDIUM", "notes": cfg["correcciones"][tipo]["motivo"]})
-        proveniencia["aplica_a"][p_corr] = [f"stop_times:route:{r}" for r in detalle]
+        proveniencia["aplica_a"][p_corr] = [f"shape:{r}" if tipo == "quitar_puntos_trazado" else f"stop_times:route:{r}" for r in detalle]
     reporte = {
         "fuente": {"gtfs_id": fuente["id"], "path": fuente["path"], "sha256": fuente["sha256"]},
         "calendario_oficial_hasta": fin_fuente.isoformat(),

@@ -84,7 +84,7 @@ En el orden sugerido (el 4 se adelanto al 3 porque no cuesta nada):
 ### Grupo 3: resultado de T3 y T5 (2026-12-22)
 
 OTP 2.8.1 con el grafo `piloto-3b3e43f38c4f`, heap de 2 GB, `us-east-1`. Es el grafo anterior a corregir
-el GTFS del Metro (hoy `piloto-867723183405`, mismo tamano); los tiempos no se repitieron en AWS.
+el GTFS del Metro (hoy `piloto-283ebbb28dfd`, mismo tamano); los tiempos no se repitieron en AWS.
 
 **T3, arranque: cumple.** El grafo se queda en S3; no hace falta empaquetarlo en la imagen.
 

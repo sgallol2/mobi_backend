@@ -18,7 +18,7 @@ Cuando no haya ruta, la app lo dice con claridad. Abrir Google Maps desde un bot
 
 ## Que tan bien responde
 
-26 viajes de la zona piloto, con el grafo vigente (`piloto-867723183405`):
+26 viajes de la zona piloto, con el grafo vigente (`piloto-283ebbb28dfd`):
 
 | | Con ruta | Observacion |
 |---|---|---|

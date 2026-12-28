@@ -4,7 +4,7 @@
   "osm": true,
   "dem": true,
   "gtfs": [
-    { "feed_id": "metro", "version": "metro-2025-ext-2026.12.1" },
+    { "feed_id": "metro", "version": "metro-2025-ext-2026.12.2" },
     { "feed_id": "alimentadoras", "version": "alimentadoras-2026.12.1" },
     { "feed_id": "integrados", "version": "integrados-2024-ext-2026.12.1" },
     { "feed_id": "buses", "version": "buses-oficiales-2026.12.2" }

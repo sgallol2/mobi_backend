@@ -1,16 +1,16 @@
 ﻿gtfs;route_id;codigo;nombre;agencia;tipo;recorrido_y_paradas;horario_y_frecuencia;tiempo_de_recorrido;supuestos;fuente_del_horario
-metro-2025-ext-2026.12.1;LA;A;Línea A;METRO MEDELLIN;tren;oficial;oficial;corregido;"calendario extendido a 2027; tiempos corregidos (ver provenance.json)";GTFS del Metro
-metro-2025-ext-2026.12.1;LB;B;Línea B;METRO MEDELLIN;tren;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;TA;T-A;Tranvía Ayacucho;METRO MEDELLIN;tranvia;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;L1;1;Línea 1;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;L2;2;Línea 2;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;LO;O;Línea O;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;LJ;J;Línea J;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;LK;K;Línea k;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;LH;H;Línea H;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;LM;M;Línea M;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;LL;L;Línea L;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
-metro-2025-ext-2026.12.1;LP;P;Línea P;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;LA;A;Línea A;METRO MEDELLIN;tren;oficial;oficial;corregido;"calendario extendido a 2027; tiempos corregidos (ver provenance.json)";GTFS del Metro
+metro-2025-ext-2026.12.2;LB;B;Línea B;METRO MEDELLIN;tren;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;TA;T-A;Tranvía Ayacucho;METRO MEDELLIN;tranvia;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;L1;1;Línea 1;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;L2;2;Línea 2;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;LO;O;Línea O;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;LJ;J;Línea J;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;LK;K;Línea k;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;LH;H;Línea H;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;LM;M;Línea M;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;LL;L;Línea L;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.2;LP;P;Línea P;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
 alimentadoras-2026.12.1;90210;041;Aranjuez Guadalupe;Transportes Aranjuez Santa Cruz S.A.;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
 alimentadoras-2026.12.1;90203;022;Santa Cruz - Terminal;Transportes Aranjuez Santa Cruz S.A.;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
 alimentadoras-2026.12.1;90205;023;Popular N° 1;Transportes Aranjuez Santa Cruz S.A.;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026

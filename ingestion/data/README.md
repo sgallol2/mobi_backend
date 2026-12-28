@@ -79,7 +79,7 @@ Los cuatro primeros forman el grafo de la aplicacion (perfil `piloto`): 93 rutas
 
 | Feed | Contenido | Lo genera |
 |---|---|---|
-| [metro](gtfs/metro-2025-ext-2026.12.1/) 2026.12.1 | 12 lineas del Metro, con calendario extendido a 2027 y tiempos de la linea A corregidos | [gtfs_metro](../tools/gtfs_metro/README.md), del GTFS 2025 del Metro |
+| [metro](gtfs/metro-2025-ext-2026.12.2/) 2026.12.2 | 12 lineas del Metro, con calendario extendido a 2027, tiempos de la linea A corregidos y un punto errado menos en el trazado de la linea 1 | [gtfs_metro](../tools/gtfs_metro/README.md), del GTFS 2025 del Metro |
 | [integrados](gtfs/integrados-2024-ext-2026.12.1/) 2026.12.1 | 45 rutas integradas (Masivo de Occidente y SAO6), con calendario extendido a 2027 y la parada final de tres circulares | [gtfs_metro](../tools/gtfs_metro/README.md), del GTFS 2024 del Metro |
 | [alimentadoras](gtfs/alimentadoras-2026.12.1/) 2026.12.1 | 022, 023, 024, 041 y 042: recorrido oficial y operacion observada | [gtfs_alimentadoras](../tools/gtfs_alimentadoras/README.md), de los KML y la calibracion |
 | [buses](gtfs/buses-oficiales-2026.12.2/) 2026.12.2 | 31 rutas de la zona piloto con recorrido oficial. Horario observado en 2, legal en 27 y supuesto en 2; velocidad estimada con telemetria en 3 | [gtfs_buses_oficiales](../tools/gtfs_buses_oficiales/README.md), de las capas de la Alcaldia y del Metro |
@@ -93,8 +93,7 @@ licencia de redistribucion declarada.
 
 ![Mapa de las 93 rutas de la aplicacion, por GTFS](mapa-rutas.png)
 
-Lo genera [mapa_rutas.py](../tools/routing_data/mapa_rutas.py): hay que repetirlo al cambiar un GTFS. Omite un punto
-mal ubicado en la linea 1 de Metroplus, que viene asi en el GTFS del Metro.
+Lo genera [mapa_rutas.py](../tools/routing_data/mapa_rutas.py): hay que repetirlo al cambiar un GTFS.
 
 ### En que se diferencian
 
