@@ -53,5 +53,13 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
     throw new Error('PHOTON_URL debe ser una URL http(s)');
   }
 
+  // Opcional: sin OTP_BASE_URL la planificacion de rutas responde 503
+  if (config.OTP_BASE_URL && !/^https?:\/\//.test(String(config.OTP_BASE_URL))) {
+    throw new Error('OTP_BASE_URL debe ser una URL http(s)');
+  }
+  if (config.OTP_MAX_CONCURRENT !== undefined && !/^[1-9][0-9]*$/.test(String(config.OTP_MAX_CONCURRENT))) {
+    throw new Error('OTP_MAX_CONCURRENT debe ser un entero positivo');
+  }
+
   return config;
 }
