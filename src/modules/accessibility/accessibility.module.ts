@@ -35,5 +35,6 @@ import { AccessibilityController } from './presentation/accessibility.controller
     ListConsentsUseCase,
     GetAccessibilityPolicyUseCase,
   ],
+  exports: [GetAccessibilityProfileUseCase],
 })
 export class AccessibilityModule {}

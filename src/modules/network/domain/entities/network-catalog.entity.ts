@@ -7,7 +7,7 @@ export interface GtfsTables {
   shapes: Record<string, string>[];
   /** Opcionales: sin ellas el catalogo no tiene paraderos. */
   stops?: Record<string, string>[];
-  stopTimes?: Record<string, string>[];
+  stopTimes?: Iterable<Record<string, string>>;
 }
 
 export interface NetworkCatalogSummary {
@@ -75,8 +75,8 @@ export class NetworkCatalog {
   private readonly routeTrips = new Map<string, string[]>();
   private readonly shapes = new Map<string, LatLon[]>();
   private readonly stops = new Map<string, Stop>();
-  /** Paraderos de cada viaje, ordenados por stop_sequence. */
-  private readonly tripStops = new Map<string, string[]>();
+  /** Paraderos de cada viaje, ordenados por stop_sequence. Los viajes iguales comparten la lista. */
+  private readonly tripStops = new Map<string, readonly string[]>();
 
   constructor(
     readonly version: string,
@@ -95,7 +95,9 @@ export class NetworkCatalog {
     for (const t of tables.trips) {
       this.tripRoute.set(t.trip_id, t.route_id);
       if (t.shape_id) this.tripShape.set(t.trip_id, t.shape_id);
-      this.routeTrips.set(t.route_id, [...(this.routeTrips.get(t.route_id) ?? []), t.trip_id]);
+      const ofRoute = this.routeTrips.get(t.route_id);
+      if (ofRoute) ofRoute.push(t.trip_id);
+      else this.routeTrips.set(t.route_id, [t.trip_id]);
     }
     const points = new Map<string, { seq: number; p: LatLon }[]>();
     for (const s of tables.shapes) {
@@ -118,13 +120,24 @@ export class NetworkCatalog {
         wheelchairBoarding: wheelchairBoarding(s.wheelchair_boarding),
       });
     }
+    // Cada id se guarda una sola vez: stop_times lo repite en cientos de miles de filas.
+    const ids = new Map<string, string>();
+    const intern = (id: string) => ids.get(id) ?? (ids.set(id, id), id);
     const calls = new Map<string, { seq: number; stopId: string }[]>();
     for (const st of tables.stopTimes ?? []) {
-      const list = calls.get(st.trip_id) ?? [];
-      list.push({ seq: Number(st.stop_sequence), stopId: st.stop_id });
-      calls.set(st.trip_id, list);
+      let list = calls.get(st.trip_id);
+      if (!list) calls.set(st.trip_id, (list = []));
+      list.push({ seq: Number(st.stop_sequence), stopId: intern(st.stop_id) });
     }
-    for (const [trip, list] of calls) this.tripStops.set(trip, list.sort((a, b) => a.seq - b.seq).map((x) => x.stopId));
+    const sequences = new Map<string, readonly string[]>();
+    for (const [trip, list] of calls) {
+      const stopIds = list.sort((a, b) => a.seq - b.seq).map((x) => x.stopId);
+      const key = JSON.stringify(stopIds);
+      let shared = sequences.get(key);
+      if (!shared) sequences.set(key, (shared = stopIds));
+      this.tripStops.set(trip, shared);
+      calls.delete(trip); // libera las filas del viaje a medida que se resume
+    }
   }
 
   hasRoute(routeId: string): boolean {
