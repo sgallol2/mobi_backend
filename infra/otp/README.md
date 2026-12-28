@@ -68,7 +68,7 @@ Lo que hay que tener en cuenta:
    `TIMEOUT! The request is too resource intensive`. En el cliente, un limite de 12 s.
 3. **Descartar lo no accesible en el post-proceso.** El servidor penaliza lo no accesible y lo
    desconocido, pero puede ofrecerlo si no hay otra opcion.
-4. **Los horarios son en parte supuestos** (15 rutas): ver
+4. **Los horarios son en parte supuestos** (en 2 rutas de bus el horario y en 26 la velocidad): ver
    [datos-faltantes.md](../../ingestion/data/datos-faltantes.md). No presentarlos como confirmados.
 5. **Una consulta en silla puede tardar unos 3 s en la `t3.medium` de desarrollo, y mas de 5 s si coinciden
    dos**; en la `c7a.large` del piloto, 1,5 y 1,8 s ([mediciones](../../poc/routing/README.md)): mostrar progreso y no lanzar varias en paralelo por usuario.

@@ -1,0 +1,94 @@
+﻿gtfs;route_id;codigo;nombre;agencia;tipo;recorrido_y_paradas;horario_y_frecuencia;tiempo_de_recorrido;supuestos;fuente_del_horario
+metro-2025-ext-2026.12.1;LA;A;Línea A;METRO MEDELLIN;tren;oficial;oficial;corregido;"calendario extendido a 2027; tiempos corregidos (ver provenance.json)";GTFS del Metro
+metro-2025-ext-2026.12.1;LB;B;Línea B;METRO MEDELLIN;tren;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;TA;T-A;Tranvía Ayacucho;METRO MEDELLIN;tranvia;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;L1;1;Línea 1;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;L2;2;Línea 2;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;LO;O;Línea O;METRO MEDELLIN;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;LJ;J;Línea J;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;LK;K;Línea k;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;LH;H;Línea H;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;LM;M;Línea M;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;LL;L;Línea L;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+metro-2025-ext-2026.12.1;LP;P;Línea P;METRO MEDELLIN;cable;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+alimentadoras-2026.12.1;90210;041;Aranjuez Guadalupe;Transportes Aranjuez Santa Cruz S.A.;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
+alimentadoras-2026.12.1;90203;022;Santa Cruz - Terminal;Transportes Aranjuez Santa Cruz S.A.;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
+alimentadoras-2026.12.1;90205;023;Popular N° 1;Transportes Aranjuez Santa Cruz S.A.;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
+alimentadoras-2026.12.1;90207;024;Playón de los Comuneros - Oriental;Transportes Aranjuez Santa Cruz S.A.;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
+alimentadoras-2026.12.1;90211;042;Aranjuez Intermedia;Transportes Aranjuez Santa Cruz S.A.;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
+integrados-2024-ext-2026.12.1;C3001;C3-001;Santa Gema-Aguacatala;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3001A;C3001A;Aguacatala-Los Cabos;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3002;C3002;Aguacatala-Bulerias;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3003M;C3003M;Belen-Manzanillo;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3003P;C3003P;Belen-Piscina;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3003RLC;C3RLC;Belen-Los Cabos;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3003RA;C3RA;Belen-Rodeo Alto;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3003RV;C3RV;Belen-Rodeo Verde;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3004B;C3004B;Altavista-Buga;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3004P;C3004P;Altavista-Perla;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3005;C3005;UDM-Aguasfrias;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3006;C3006;UDM-La Violetas;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3007;C3007;La Palma-Loma de los Bernal;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3007A;C3007A;La Palma-Aliadas L.Bernal;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C3008;C3008;Rosales-La Serrania;Masivo de Occidente MDO;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6001;C6001;Santa Rita-Estación Acevedo del Metro;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6002;C6002;Punto Cero-Versalles;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6002A;C6002A;Hospital-Versalles;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6003;C6003;Hospital-Versalles;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6004;C6004;Estacion Exposiciones-Reservas del Seminario;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6005;C6005;Parque San Antonio-El Vergel;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6005A;C6005A;Parque San Antonio-Quinta Linda;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6006;C6006;Alejandro Echavarria-Villa Liliam;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6007;C6007;Parque San Antonio-Cataluña;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6008;C6008;Estación Prado-La Libertad;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6009;C6009;Estación Prado-Enciso;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6010;C6010;Estación P.Berrio-Villatina;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6011;C6011;Estación Acevedo-Popular N2;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;corregido;"calendario extendido a 2027; tiempos corregidos (ver provenance.json)";GTFS del Metro
+integrados-2024-ext-2026.12.1;C6012;C6012;Estación Acevedo-La Francia;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;corregido;"calendario extendido a 2027; tiempos corregidos (ver provenance.json)";GTFS del Metro
+integrados-2024-ext-2026.12.1;C6012A;C6012A;Estación Acevedo-La Francia A;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;corregido;"calendario extendido a 2027; tiempos corregidos (ver provenance.json)";GTFS del Metro
+integrados-2024-ext-2026.12.1;C6013;C6013;Estación Tricentenario-Popular N1;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6014;C6014;Estación Prado-La Ladera;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6015A;C6015A;Estación Hospital-Villa de Guadalupe;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6016;C6016;Estación Hospital-Nuevo Horizonte;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6018;C6018;Estacion Tricentenario-Santa Cecilia;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6019;C6019;Estacion Gardel-Raizal;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6019A;C6019A;Estacion Gardel-Jardin;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6020;C6020;Universidad-San Jose de la Cima;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6021;C6021;Tricentenario-Granizal;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6022;C6022;Estacion Prado-Las partidas;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6022A;C6022A;Estacion Prado-La Cruz;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6023;C6023;Alejandro Echavarria-Santa Lucia;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6024;C6024;Alejandro Echavarria-8 de Marzo;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6025;C6025;Oriente-8 de Marzo;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+integrados-2024-ext-2026.12.1;C6025B;C6025B;Oriente-Bosque Verde;Sistema Alimentador Oriental SAO6;bus;oficial;oficial;oficial;calendario extendido a 2027;GTFS del Metro
+buses-oficiales-2026.12.2;90005;300;Circular;Coonatra;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 539 de 2015 (Gaceta 4317) y Res. 202550076174 de 2025 (Gaceta 5667), 300 (provisional)
+buses-oficiales-2026.12.2;90013;309;Ruta de la Salud izquierda;Coinvetrans;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550076150 de 2025, 309-1 (provisional)
+buses-oficiales-2026.12.2;90072;250M;Moravia;Palenque Robledal;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550088689 de 2025, 250-4i (provisional)
+buses-oficiales-2026.12.2;90093;255A;Las Flores-Moravia-Centro;Rápido San Cristóbal;bus;oficial;supuesto;supuesto;"todos los dias igual; horario y frecuencia; 12 km/h";supuesto
+buses-oficiales-2026.12.2;90094;260CL;Clínica;Palenque Robledal;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550088689 de 2025, 260-2 (provisional)
+buses-oficiales-2026.12.2;90095;260C;Córdoba;Palenque Robledal;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550088689 de 2025, 260-1 (provisional)
+buses-oficiales-2026.12.2;90096;260i;Seminario integrada;Palenque Robledal;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202550088689 de 2025, 260-i (codigo)
+buses-oficiales-2026.12.2;90097;260BR;Brisas;Palenque Robledal;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550088689 de 2025, 260-2 (provisional)
+buses-oficiales-2026.12.2;90098;260T;Torres;Palenque Robledal;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550088689 de 2025, 260-1 (provisional)
+buses-oficiales-2026.12.2;90105;254i;Pilarica integrada;Transporte Medellín Castilla;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550076162 de 2025, 254-1i (provisional)
+buses-oficiales-2026.12.2;90106;254iB_TV 73;Pilarica;Transporte Medellín Castilla;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550076162 de 2025, 254-2i (provisional)
+buses-oficiales-2026.12.2;90111;263;12 de Octubre - Calle 90;Transporte Medellín Castilla;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202550076162 de 2025, 263 (codigo)
+buses-oficiales-2026.12.2;90113;263i;12 de Octubre - Estación Tricentenario;Transporte Medellín Castilla;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 202550076162 de 2025, 263-1i (provisional)
+buses-oficiales-2026.12.2;90116;270i;Gratamira-Estación Acevedo;Transporte Medellín Castilla;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202550076162 de 2025, 270-i (codigo)
+buses-oficiales-2026.12.2;90122;283i;Florencia-estación Acevedo;Transporte Medellín Castilla;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202550076162 de 2025, 283-i (codigo)
+buses-oficiales-2026.12.2;90202;6;La Francia;Transconor;bus;oficial;oficial (acto legal);estimado: misma calle en 75%, resto supuesta;12 km/h donde no hay medicion;Res. 202650052363 de 2026 (Gaceta 5859), 006 (codigo)
+buses-oficiales-2026.12.2;90206;24;Playón de los Comuneros;Transporte Aranjuez Santa Cruz;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
+buses-oficiales-2026.12.2;90209;041D;Aranjuez anillo derecha;Transporte Aranjuez Santa Cruz;bus;oficial;observado;observado;fines de semana igual que entre semana;telemetria de marzo de 2026
+buses-oficiales-2026.12.2;90212;031 P-C;Popular Centro;Expreso Campo Valdés;bus;oficial;oficial (acto legal);estimado: misma calle en 46%, resto supuesta;12 km/h donde no hay medicion;Res. 1043 de 2015 (Gaceta 4325), 6C2 (nombre_y_largo)
+buses-oficiales-2026.12.2;90214;031 P-F;Popular Ferrocarril;Expreso Campo Valdés;bus;oficial;oficial (acto legal);estimado: misma calle en 45%, resto supuesta;12 km/h donde no hay medicion;Res. 1043 de 2015 (Gaceta 4325), 6C3 (nombre_y_largo)
+buses-oficiales-2026.12.2;90217;37 - 39;Hueco;Autocol;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 1043 de 2015 (Gaceta 4325), 6C5 (provisional)
+buses-oficiales-2026.12.2;90218;37 - 39;Ferrocarril Minorista;Autocol;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 1043 de 2015 (Gaceta 4325), 6C6 (provisional)
+buses-oficiales-2026.12.2;90220;51-52 CV-C;Campo Valdés Centro;Expreso Campo Valdés;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 1043 de 2015 (Gaceta 4325), 6C8 (provisional)
+buses-oficiales-2026.12.2;90222;51-52 CV-F;Campo Valdés Ferrocarril;Expreso Campo Valdés;bus;oficial;oficial (acto legal);supuesto;"12 km/h; correspondencia con el acto provisional";Res. 1043 de 2015 (Gaceta 4325), 6C9 (provisional)
+buses-oficiales-2026.12.2;90223;51-52 CV-O;Campo Valdés Oriental;Expreso Campo Valdés;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 1043 de 2015 (Gaceta 4325), 6C7 (nombre_y_largo)
+buses-oficiales-2026.12.2;90235;56;La Esperanza;Cootranscol;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202650052364 de 2026 (Gaceta 5859), 056 (codigo)
+buses-oficiales-2026.12.2;90236;57;Bello Oriente;Coopetransa;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202650052364 de 2026 (Gaceta 5859), 057 (codigo)
+buses-oficiales-2026.12.2;90237;60;Santo Domingo;Cootranscol;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202650052364 de 2026 (Gaceta 5859), 060 (codigo)
+buses-oficiales-2026.12.2;90238;069;El Jardín;Coopetransa;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202650052364 de 2026 (Gaceta 5859), 069 (codigo)
+buses-oficiales-2026.12.2;90307;225i-1;20 de Julio;Metrosan;bus;oficial;oficial (acto legal);supuesto;12 km/h;Res. 202550079848 de 2025, 225-i (codigo)
+buses-oficiales-2026.12.2;C6-016A;C6-016A;Granizal - Estación Hospital;SAO6 - Sistema Alimentador Oriental;bus;oficial;supuesto;supuesto;"todos los dias igual; horario y frecuencia; 12 km/h";supuesto

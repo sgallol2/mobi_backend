@@ -18,7 +18,7 @@ Cuando no haya ruta, la app lo dice con claridad. Abrir Google Maps desde un bot
 
 ## Que tan bien responde
 
-26 viajes de la zona piloto, con el grafo vigente (`piloto-def538d00dce`):
+26 viajes de la zona piloto, con el grafo vigente (`piloto-867723183405`):
 
 | | Con ruta | Observacion |
 |---|---|---|
@@ -26,6 +26,9 @@ Cuando no haya ruta, la app lo dice con claridad. Abrir Google Maps desde un bot
 | En silla | **14 de 26**; 16 si la persona pide buscar mas tarde | No significa accesible confirmado: el Metro marca todas sus paradas como accesibles |
 
 - Los 7 sin ruta necesitan buses que no tenemos, sobre todo hacia el sur y Bello.
+- Con horarios legales en 13 rutas mas y velocidades por calle en 3 (2026-12-28) la cobertura no cambia
+  ([corrida](resultados/viajes-piloto-piloto-ventana10-reintento60-actos-y-telemetria.md)). Los veredictos son del grafo anterior; cambian
+  la ruta o el tiempo en V05, V18, V19 y V23.
 - La revision de las rutas se hizo con mapas y horarios, no con personas de la zona ([detalle](resultados/revision-viajes.md)).
 
 ## Que falta construir en el backend
@@ -41,7 +44,7 @@ Cuando no haya ruta, la app lo dice con claridad. Abrir Google Maps desde un bot
 
 | Riesgo | Como se reduce |
 |---|---|
-| Horarios supuestos en 15 rutas de bus; integradas del Metro con datos de 2024; linea A ajustada con fuentes no oficiales | Reemplazarlos por lo que mida la telemetria y por el GTFS que publique el Metro ([datos faltantes](../../ingestion/data/datos-faltantes.md)) |
+| En los buses, horario legal y no observado en 27 rutas y supuesto en 2; velocidad supuesta en 26; recorridos anteriores al cambio de julio de 2026 en 006, 022, 023, 024, 041 y 042; integradas del Metro con datos de 2024; linea A ajustada con fuentes no oficiales | Reemplazarlos por lo que mida la telemetria y por el GTFS que publique el Metro ([datos faltantes](../../ingestion/data/datos-faltantes.md)) |
 | Casi no hay datos de accesibilidad: en OSM, aceras 29 % y rebajes de anden 2 % | Levantamiento propio, empezando por paradas y transbordos del piloto |
 | Pendientes sin comprobar en la calle | Medir una muestra donde los dos modelos discrepan |
 | Nadie de la zona ha confirmado las rutas | 5 preguntas del informe y 3 a 5 viajes en persona |

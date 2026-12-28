@@ -96,7 +96,9 @@ superado; se recupera con `git show ed0b894:poc/routing/resultados/<archivo>`.
    dependen de la `130i`, que solo publica su operador; en V23 las rutas son las mismas y la causa
    probable es la velocidad (ellos suponen 18 km/h; la telemetria da unos 12).
 4. **Los horarios legales no cambian la cobertura.** Reemplazar el supuesto por el maximo legal en 14
-   rutas dejo los mismos viajes cubiertos y acorto V16, V23 (en silla) y V24 en 2 o 3 min.
+   rutas dejo los mismos viajes cubiertos y acorto V16, V23 (en silla) y V24 en 2 o 3 min. Con otras 13
+   rutas y la velocidad por calle en 3 (2026-12-28) tampoco cambia: 19/26 sin silla y 16/26 en silla con
+   reintento ([corrida](../resultados/viajes-piloto-piloto-ventana10-reintento60-actos-y-telemetria.md)).
 5. **Ningun feed cubre V09, V10, V12, V13 y V26 sin silla.** Faltan las integradas del sur,
    un bus de Bello y la 023 hacia el norte (posible limite de nuestro viaje modelo).
 6. **La consulta en silla con costos es lenta y no es por correr en local:** usa un solo nucleo al
