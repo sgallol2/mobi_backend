@@ -89,6 +89,24 @@ Las versiones anteriores de `metro`, `integrados` y `buses` se conservan porque 
 resultados de la PoC. Solo se versiona el `gtfs.zip` de `alimentadoras`; los demas incluyen datos sin
 licencia de redistribucion declarada.
 
+### En que se diferencian
+
+Cada feed agrupa rutas segun **de donde salieron los datos**, no segun el tipo de bus.
+
+| Feed | Quien opera las rutas | Red del Metro | En la aplicacion |
+|---|---|---|---|
+| metro | Metro de Medellin: metro, cables, tranvia y Metroplus | Si | Si |
+| integrados | Masivo de Occidente y SAO6: los buses que llevan a las estaciones | Si | Si |
+| alimentadoras | Transportes Aranjuez Santa Cruz, empresa privada | **No** | Si |
+| buses | 13 empresas de buses; todas menos SAO6, ajenas al Metro | Solo la C6-016A | Si |
+| colectivos | 36 empresas de todo tipo | Algunas | No, solo para comparar |
+
+- **`alimentadoras` no son las alimentadoras del Metro**; esas son las de `integrados`. Las cinco son buses al
+  Centro, del mismo tipo que las de `buses`. Estan aparte porque tienen KML y telemetria propios.
+- **`buses` y `colectivos` son en gran parte las mismas rutas:** 30 de las 31 de `buses` estan en `colectivos`.
+  `buses` usa fuentes oficiales; `colectivos` viene de ColombiaTransit, que no es oficial.
+- **Independiente no significa sin conexion:** algunas rutas de `buses`, como la 260i, llegan a una estacion.
+
 ### Archivos de cada feed
 
 Los escribe la herramienta al construir; no se editan a mano.

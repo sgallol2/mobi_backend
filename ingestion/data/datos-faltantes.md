@@ -1,89 +1,111 @@
 # Datos faltantes y supuestos
 
-Que datos de transporte faltan, donde conseguirlos y con que supuesto se cubren mientras tanto.
-Estado al 2026-12-28. El detalle por ruta esta en
-[rutas-por-conseguir.csv](../../poc/routing/viajes/rutas-por-conseguir.csv).
+Que datos de transporte faltan, donde conseguirlos y con que se cubren mientras tanto. Estado al 2026-12-28.
 
-**Alcance:** barrios de la zona piloto (a 400 m de las alimentadoras 022, 023, 024, 041 y 042) mas las
-rutas que conectan con los destinos de los 26 viajes: 52 rutas. Es una propuesta de trabajo; el
-proyecto no tiene un territorio de cobertura definido.
+**Contenido:** [Que falta](#que-falta) · [Supuestos en uso](#supuestos-en-uso) ·
+[Resoluciones consultadas](#resoluciones-consultadas) · [Fuentes revisadas](#fuentes-revisadas)
 
-## Que falta y donde conseguirlo
+**Alcance:** 52 rutas: las de los barrios de la zona piloto (a 400 m de las 022, 023, 024, 041 y 042) y las
+que conectan con los destinos de los 26 viajes. Es una propuesta de trabajo; el proyecto no tiene un territorio
+definido. El detalle por ruta esta en [rutas-por-conseguir.csv](../../poc/routing/viajes/rutas-por-conseguir.csv).
 
-| Dato | Rutas | Donde conseguirlo | Estado |
-|---|---|---|---|
-| Horario y frecuencia reales de buses colectivos | 27 (tienen el legal) | Telemetria de las demas empresas (Secretaria de Movilidad) | Sin pedir |
-| Horario vigente de alimentadoras C6 | 18 | Metro de Medellin o SAO6 (operador; su web no los publica). El GTFS 2024 del Metro trae el de 17; falta la C6-016A | Sin pedir |
-| Horario de 255A, sin correspondencia clara con un acto | 1 | Secretaria de Movilidad | Sin pedir |
-| Paradas de la integrada a Envigado, permiso para su recorrido y horario por ruta | 1 | Sotrames publica el mapa y las frecuencias de su ruta El Salado - Envigado (sotrames.com.co/rutas), sin paradas. Por confirmar que sirva para V10 | Sin pedir |
-| Recorrido, paradas y horario de la integrada del sur | 1 | AMVA, Alcaldia de Envigado, Cootrasenvi o Santra | Sin pedir |
-| Recorrido, paradas y horario del bus de Bello | 1 | Alcaldia de Bello o las empresas Bellanita y Hatoviejo | Sin pedir |
-| 130i: permiso de uso y horario vigente | 1 | Autobuses El Poblado Laureles (publica recorrido y paradas en autopobla.com.co) | Sin pedir |
-| Operacion de sabados, domingos y festivos | todas las de bus | La misma telemetria o resoluciones (la muestra actual tiene 1 sabado y 2 domingos o festivos) | Sin pedir |
-| Accesibilidad de paraderos | todas las de bus | Secretaria de Movilidad o levantamiento en campo | Sin pedir |
-| Accesibilidad de los buses | todas las de bus | Empresas operadoras (hay 44 placas por confirmar en `raw/flota/`) | Sin confirmar |
-| Accesibilidad de los trenes y cables (`wheelchair_accessible`) | lineas del Metro | Metro de Medellin | Sin pedir |
+## Que falta
 
-La 041D y la 24 (Playon de los Comuneros) no estan en la tabla: tienen recorrido oficial y horario
-observado.
-
-### Resoluciones
-
-ColombiaTransit solo sirvio de indice para saber que actos buscar; los valores se leyeron en los actos.
-Cubren 27 de las 31 rutas de `buses-oficiales`:
-
-| Archivo | Rutas | Actos |
+| | Que falta | Que causa |
 |---|---|---|
-| [`operacion/resoluciones-2025.json`](operacion/resoluciones-2025.json) | 14 | Cuatro de 2025, en [ASTREA](../tools/gtfs_buses_oficiales/config/resoluciones.json) |
-| [`operacion/fichas-transcritas.json`](operacion/fichas-transcritas.json) | 13 | 006, 056, 057, 060 y 069 (2026, Gaceta 5859); 031 P-C, 031 P-F, 37-39 y 51-52 (Res. 1043 de 2015); 300 (2015 y 2025) |
+| 1 | [Rutas que no tenemos](#1-rutas-que-no-tenemos) (4) | Viajes sin respuesta |
+| 2 | [Recorridos por actualizar](#2-recorridos-por-actualizar) (6) | Indicar una calle o un paradero por donde el bus ya no pasa |
+| 3 | [Horarios por mejorar](#3-horarios-por-mejorar) | Prometer una espera distinta de la real |
+| 4 | [Accesibilidad](#4-accesibilidad) | No poder confirmar que una persona en silla puede hacer el viaje |
+
+No se ha pedido ninguno de estos datos a las entidades.
+
+### 1. Rutas que no tenemos
+
+| Ruta | Viajes afectados | Donde conseguirla |
+|---|---|---|
+| Integrada del sur | V09 y V26 | AMVA, Alcaldia de Envigado, Cootrasenvi o Santra. Faltan recorrido, paradas y horario |
+| Integrada a Envigado | V10 | Sotrames publica el mapa y las frecuencias de El Salado - Envigado (sotrames.com.co/rutas), sin paradas. Hace falta permiso y confirmar que sirva para V10 |
+| Bus de Bello | V13 | Alcaldia de Bello, Bellanita o Hatoviejo. Faltan recorrido, paradas y horario |
+| 130i | V11 y V25 | Autobuses El Poblado Laureles publica recorrido y paradas (autopobla.com.co). Faltan permiso y horario vigente |
+
+V12 (Puerta del Norte) tampoco tiene ruta, y no se ha identificado que bus lo resolveria.
+
+### 2. Recorridos por actualizar
+
+La Res. 202650052363 de 2026 (Gaceta 5859, publicada el 3 de julio) cambio los recorridos y horarios de **006, 022, 023,
+024, 041 y 042**. Nuestros KML, la capa de la Alcaldia y la telemetria de marzo son anteriores. Por ejemplo, la 006 mide
+16,7 km en el acto y 20,5 km en nuestros datos.
+
+Los planos nuevos no estan en el texto del acto. Hay que descargar otra vez la capa MR cuando la Alcaldia la actualice
+y conseguir telemetria posterior a julio.
+
+### 3. Horarios por mejorar
+
+| Rutas | Que tenemos hoy | Que falta |
+|---|---|---|
+| 255A y C6-016A | Horario supuesto | Un horario oficial: Secretaria de Movilidad (255A) y Metro o SAO6 (C6-016A) |
+| 27 de `buses-oficiales` | Horario legal: lo que la empresa debe cumplir | El real: telemetria de esas empresas (Secretaria de Movilidad) |
+| Integradas C3 y C6 | Horario del GTFS 2024 del Metro | El vigente: Metro, Masivo de Occidente o SAO6 |
+| 022, 023, 024, 041, 042, 24 y 041D | Observado en dias laborales de marzo de 2026 | Fines de semana: la muestra solo trae 1 sabado y 2 domingos o festivos |
+
+### 4. Accesibilidad
+
+| Dato | Que tenemos hoy | Donde conseguirlo |
+|---|---|---|
+| Paraderos de bus | Desconocida. OpenStreetMap trae `wheelchair` en 23 de 410 | Secretaria de Movilidad o levantamiento en campo |
+| Buses | Desconocida. Hay 44 placas por confirmar en `raw/flota/` | Empresas operadoras |
+| Trenes, cables y estaciones | El Metro marca todas sus paradas como accesibles y no informa los vehiculos | Metro de Medellin |
+
+## Supuestos en uso
+
+Estan marcados `ASSUMED` en el `provenance.json` de cada feed y se reemplazan cuando llegue el dato. Que supuesto lleva
+cada ruta: [rutas-por-gtfs.csv](rutas-por-gtfs.csv).
+
+| Dato | Rutas | Supuesto | De donde sale |
+|---|---|---|---|
+| Horario | 255A y C6-016A | Todos los dias, 04:00 a 21:00 | Mediana de las 8 variantes con telemetria |
+| Frecuencia | 255A y C6-016A | Cada 9 min hasta las 09:00, 10 hasta las 19:00 y 18 hasta el cierre | Mediana de las mismas variantes, redondeada hacia arriba |
+| Velocidad | 26 de `buses-oficiales`; en 6, 031 P-C y 031 P-F, solo donde no hay medicion | 12 km/h, paradas incluidas | Mediana de largo oficial / vuelta observada en 7 rutas (12,2; rango 11,7 a 15,3) |
+| Fines de semana | Las 7 con telemetria | Igual que un dia laboral | Sin muestra suficiente |
+| Horario de 2024 | Integradas C3 y C6 | Sigue vigente | Es oficial, pero de 2024 |
+| Calendario | Metro e integradas | Extendido a 2027 | Los GTFS del Metro ya vencieron |
+| Tiempos | Linea A; final de C6011, C6012 y C6012A | Corregidos | [`gtfs_metro`](../tools/gtfs_metro/README.md) |
+| Accesibilidad | Todas las de bus sin dato | Desconocida (`0`), nunca accesible | Regla del proyecto: se penaliza y se informa |
+
+Las cuatro rutas que no tenemos no se suponen: sin recorrido oficial o sin permiso, no se incluyen.
+
+**Limite:** la telemetria es de una sola empresa. Los supuestos sirven para saber si existe una ruta entre dos puntos,
+no para prometer tiempos de espera o llegada.
+
+## Resoluciones consultadas
+
+Son los documentos con que la Secretaria de Movilidad autoriza una ruta y fija su horario. Cubren 27 de las 31 rutas de
+`buses-oficiales`. ColombiaTransit solo sirvio para saber cuales buscar; los valores se leyeron en los documentos.
+
+| Archivo | Rutas | Resoluciones |
+|---|---|---|
+| [resoluciones-2025.json](operacion/resoluciones-2025.json) | 14 | Cuatro de 2025, en [ASTREA](../tools/gtfs_buses_oficiales/config/resoluciones.json) |
+| [fichas-transcritas.json](operacion/fichas-transcritas.json) | 13 | 006 (52363 de 2026); 056, 057, 060 y 069 (52364 de 2026); 031, 37-39 y 51-52 (1043 de 2015); 300 (539 de 2015 y 76174 de 2025) |
 
 Lo que hay que saber de las 13:
 
-- **Sistema 6C (031, 37-39, 51-52):** las fichas dicen servicio de 3:00 a 2:00, que no cuadra con sus
-  despachos. Se conserva el inicio y el fin sale de despachos x intervalo (entre las 20:03 y las 21:36).
-  Son de 2015; no se encontro un acto posterior que las reemplace.
-- **056, 057, 060 y 069:** el acto da despachos por dia, no intervalo; se reparten en las 20 horas de servicio.
-- **300:** los despachos vigentes (236 en dia laboral) salen de una tabla de 2025 que cita la Res. 172 de
-  2017, no encontrada. Sabado y domingo conservan la proporcion de 2015.
-- **Correspondencia provisional** en 37-39 (las dos), 51-52 CV-C, 51-52 CV-F y 300: el nombre o el largo no coinciden del todo.
-- **255A sigue supuesta.** La Res. 202550079865 de 2025 tiene tres candidatas (255-6, 255-7 y 255-8), con
-  intervalos de 15 a 30 min, y ninguna coincide en nombre y largo. El supuesto (10 min) puede ser optimista.
-- La Res. 2601 de 2015 (130i, Gaceta 4344) no se leyo: la ruta no se incluye.
+- **031, 37-39 y 51-52:** las fichas dicen servicio de 3:00 a 2:00, que no cuadra con sus despachos. Se conserva el
+  inicio y el fin se deduce (entre las 20:03 y las 21:36). Son de 2015; no se encontro un acto posterior.
+- **056, 057, 060 y 069:** el acto da despachos por dia; se reparten en las 20 horas de servicio.
+- **300:** los despachos (236 en dia laboral) salen de una tabla de 2025 que cita la Res. 172 de 2017, no encontrada.
+  Sabado y domingo conservan la proporcion de 2015.
+- **Correspondencia provisional** en 300, las dos 37-39, 51-52 CV-C y 51-52 CV-F: el nombre o el largo no coinciden del todo.
 
-### Pendiente: recorridos del sistema 6B
+Sin usar:
 
-**La Res. 202650052363 de 2026 (vigente desde el 3 de julio) cambio los recorridos y horarios de 006, 022,
-023, 024, 041 y 042.** Nuestros KML, la capa MR y la telemetria de marzo de 2026 son anteriores. Largo en km:
+- **255A:** la Res. 202550079865 de 2025 tiene tres candidatas (255-6, 255-7 y 255-8) y ninguna coincide en nombre y
+  largo. Sus intervalos son mas largos que los 9 a 10 min que suponemos: la espera real puede ser mayor.
+- **130i:** la Res. 2601 de 2015 (Gaceta 4344) no se leyo, porque la ruta no se incluye.
 
-| Ruta | En el acto | En nuestros datos |
-|---|---|---|
-| 006 La Francia | 16,7 | 20,5 |
+## Fuentes revisadas
 
-Los planos nuevos no estan en el texto del acto. Hay que volver a descargar la capa MR cuando la Alcaldia
-la actualice y pedir telemetria posterior a julio.
-
-## Supuestos aplicados
-
-Horario supuesto en 2 rutas (255A y C6-016A) y velocidad en 26 (en otras 3, solo donde no hay medicion). Estan en el feed `buses-oficiales-2026.12.2`
-([herramienta](../tools/gtfs_buses_oficiales/README.md)), marcados `ASSUMED`; se reemplazan cuando llegue el dato. No se toma ningun horario de ColombiaTransit.
-
-| Dato | Supuesto | De donde sale |
-|---|---|---|
-| Horario de servicio | 04:00 a 21:00 | Mediana de las 8 variantes con telemetria (marzo de 2026) |
-| Frecuencia | Cada 9 min hasta las 09:00, 10 min hasta las 19:00 y 18 min hasta el cierre | Mediana de las mismas 8 variantes, redondeada hacia arriba |
-| Velocidad (salvo 6, 031 P-C y 031 P-F donde hay medicion) | 12 km/h, paradas incluidas | Mediana de largo oficial / vuelta observada en 7 rutas (12,2; rango 11,7 a 15,3). La velocidad por pings (unos 8 km/h) alargaria las vueltas un 50 % |
-| Alimentadoras C6 (17) | Horario del GTFS 2024 del Metro, con laboral, sabado y domingo | Oficial pero de 2024: se supone que sigue igual |
-| Dias de operacion | Todos, con la operacion laboral | Igual que en el feed actual |
-| Accesibilidad de paradas y buses | Desconocida (`0`), nunca accesible | Regla del proyecto: lo desconocido se penaliza y se informa |
-| Integradas del sur y bus de Bello | No se incluyen | Sin recorrido oficial no se inventa uno |
-| 130i | No se incluye hasta tener permiso | El recorrido es del operador |
-
-**Limite:** las 8 variantes son de una sola empresa. Los supuestos sirven para saber si existe una ruta
-entre dos puntos, no para prometer tiempos de espera o llegada.
-
-## Fuentes revisadas (2026-12-22)
-
-Para no repetir la busqueda. "Descartada" es que no aporta a las 52 rutas.
+Al 2026-12-28, para no repetir la busqueda. "Descartada" es que no aporta a las 52 rutas.
 
 | Fuente | Resultado |
 |---|---|

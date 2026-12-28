@@ -33,6 +33,8 @@ SIN_INDICE = [("Integrada a Envigado", "V10: Parque de Envigado", "Sotrames (pub
               ("Bus de Bello", "V13: Politecnico sede Bello", "Bello")]
 # Rutas del indice con operacion observada en nuestra calibracion (id_indice -> ID_GFLOTA, por nombre)
 CALIBRADAS = {"aranjuez_90209": "121265", "aranjuez_90206": "111245"}
+# id_ruta con recorrido nuevo en la Res. 202650052363 de 2026, posterior a la capa MR
+RECORRIDO_CAMBIADO = {"90202", "90206", "90209"}
 KY = 111_320
 KX = KY * math.cos(math.radians(6.28))
 
@@ -81,7 +83,12 @@ def main() -> None:
                   leer(zipfile.ZipFile(DATOS / "gtfs/integrados-2024-ext-2026.12.0/gtfs.zip"), "routes.txt")}
 
     # Actos ya extraidos por tools/gtfs_buses_oficiales
-    actos = json.loads((DATOS / "operacion/resoluciones-2025.json").read_text(encoding="utf-8"))["rutas"]
+    actos = {n: f"maximo legal, {r['acto']}" for n, r in
+             json.loads((DATOS / "operacion/resoluciones-2025.json").read_text(encoding="utf-8"))["rutas"].items()}
+    provisional = set()
+    for a in json.loads((DATOS / "operacion/fichas-transcritas.json").read_text(encoding="utf-8"))["actos"]:
+        actos |= {n: f"horario legal, {a['acto']}" for n in a["rutas"]}
+        provisional |= {n for n, r in a["rutas"].items() if r["equivalencia"] == "provisional"}
 
     alcaldia = {}
     for capa in ("rutas", "paraderos"):
@@ -94,6 +101,7 @@ def main() -> None:
         if not en_zona and r["route_short_name"] not in CONEXION:
             continue
         desc, rid = r["route_desc"], r["route_id"]
+        n = rid.rsplit("_", 1)[-1]  # id_ruta de la Alcaldia
         f = {"ruta": r["route_short_name"], "nombre": r["route_long_name"], "empresa": agencias.get(r["agency_id"], r["agency_id"]),
              "motivo": "zona piloto" if en_zona else "conexion con destinos", "id_indice": rid}
         if metro["rutas"][rid]:
@@ -104,18 +112,18 @@ def main() -> None:
             f |= {"recorrido": "PARCIAL: web de Autopobla", "paradas": "PARCIAL: web de Autopobla",
                   "horario_frecuencia": f"BUSCAR: {acto(desc) or 'sin acto citado'}", "quien": "Permiso de Autopobla; acto en la Gaceta"}
         else:
-            n = rid.rsplit("_", 1)[-1]  # id_ruta de la Alcaldia
             esta = alcaldia["rutas"][n] and alcaldia["paraderos"][n]
             f |= {"recorrido": f"TENEMOS: capa MR de la Alcaldia ({alcaldia['rutas'][n]} sentidos)" if esta else "FALTA",
                   "paradas": f"TENEMOS: capa MR de la Alcaldia ({alcaldia['paraderos'][n]})" if esta else "FALTA",
-                  "horario_frecuencia": (f"TENEMOS: maximo legal, {actos[n]['acto']}" if n in actos else f"BUSCAR: {acto(desc)}" if acto(desc) else "FALTA: sin acto citado"),
+                  "horario_frecuencia": (f"TENEMOS: {actos[n]}" if n in actos else f"BUSCAR: {acto(desc)}" if acto(desc) else "FALTA: sin acto que coincida"),
                   "quien": "" if n in actos else "Gaceta Oficial o ASTREA" if acto(desc) else "Solicitud a la Secretaria"}
         if rid in CALIBRADAS:
             f["horario_frecuencia"] = f"TENEMOS: telemetria de marzo de 2026 (ID_GFLOTA {CALIBRADAS[rid]})"
             f["quien"] = ""
-        f["observacion"] = "; ".join(t for t, c in (("correspondencia con el acto provisional", "PROVISIONAL" in desc.upper()),
-                                                      ("horario supuesto en el indice", "ASUMID" in desc.upper()),
-                                                      ("acto de 2015", "/2015" in desc)) if c)
+        f["observacion"] = "; ".join(t for t, c in (("correspondencia con el acto provisional", n in provisional or "PROVISIONAL" in desc.upper()),
+                                                      ("recorrido anterior al cambio de julio de 2026", n in RECORRIDO_CAMBIADO),
+                                                      ("horario supuesto en el indice", "ASUMID" in desc.upper() and n not in actos),
+                                                      ("acto de 2015", "/2015" in desc or "de 2015" in actos.get(n, ""))) if c)
         filas.append(f)
     for ruta, motivo, quien in SIN_INDICE:
         filas.append({"ruta": ruta, "nombre": "", "empresa": "", "motivo": motivo, "id_indice": "", "recorrido": "FALTA", "paradas": "FALTA",
