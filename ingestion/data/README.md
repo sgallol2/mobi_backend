@@ -89,6 +89,13 @@ Las versiones anteriores de `metro`, `integrados` y `buses` se conservan porque 
 resultados de la PoC. Solo se versiona el `gtfs.zip` de `alimentadoras`; los demas incluyen datos sin
 licencia de redistribucion declarada.
 
+### Que zonas cubren
+
+![Mapa de las 93 rutas de la aplicacion, por GTFS](mapa-rutas.png)
+
+Lo genera [mapa_rutas.py](../tools/routing_data/mapa_rutas.py): hay que repetirlo al cambiar un GTFS. Omite un punto
+mal ubicado en la linea 1 de Metroplus, que viene asi en el GTFS del Metro.
+
 ### En que se diferencian
 
 Cada feed agrupa rutas segun **de donde salieron los datos**, no segun el tipo de bus.
