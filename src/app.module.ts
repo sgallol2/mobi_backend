@@ -9,6 +9,7 @@ import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AccessibilityModule } from './modules/accessibility/accessibility.module';
 import { IncidentsModule } from './modules/incidents/incidents.module';
+import { JourneysModule } from './modules/journeys/journeys.module';
 import { MonitoringModule } from './modules/monitoring/monitoring.module';
 import { NetworkModule } from './modules/network/network.module';
 import { TransportModule } from './modules/transport/transport.module';
@@ -33,6 +34,7 @@ import { TransportModule } from './modules/transport/transport.module';
     NetworkModule,
     TransportModule,
     MonitoringModule,
+    JourneysModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: DomainErrorFilter }],
 })
