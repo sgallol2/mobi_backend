@@ -36,3 +36,7 @@ Desktop.ini
 
 # Local modernization runtime data
 .github/modernize/.runtime/
+
+# Copia local de GTFS compartidos (sin licencia de redistribucion)
+/gtfs-otp/
+/gtfs-otp.zip
