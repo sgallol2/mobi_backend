@@ -64,6 +64,20 @@ Para las 15 rutas sin horario de ninguna fuente (la velocidad, en 29). Estan en 
 **Limite:** las 8 variantes son de una sola empresa. Los supuestos sirven para saber si existe una ruta
 entre dos puntos, no para prometer tiempos de espera o llegada.
 
+## Errores conocidos en los datos (2026-12-27)
+
+Sin corregir: el feed `metro-2025-ext-2026.12.0` y el grafo quedan como estan.
+
+| Dato | Error | Efecto |
+|---|---|---|
+| Trazado `L1_iti05` (linea 1 de Metroplus, hacia Aranjuez), `shapes.txt` | 1 de 259 puntos queda en Belen (6.23112, -75.60320), a 7,4-7,7 km de sus vecinos, que estan en Aranjuez (`shape_pt_sequence` 225) | OTP devuelve el salto: la app dibuja una diagonal de ida y vuelta y suma unos 15 km falsos a la distancia de los tramos que pasan por ahi. El sentido contrario (`L1_iti06`) no lo tiene |
+| Trazado `L2_iti08`, `shape_pt_sequence` 32 | Quiebre de ida y vuelta de unos 320 m. **Sin confirmar** que sea un error | Posible pico en el dibujo |
+
+El script que deriva el feed solo filtra filas, asi que el punto debe venir del GTFS original del Metro
+(sin comprobar: el archivo no estaba en el equipo donde se reviso). Arreglo posible: descartar esos
+puntos en [`derivar_gtfs_metro.py`](../tools/gtfs_metro/derivar_gtfs_metro.py), generar otra version del
+feed y reconstruir el grafo.
+
 ## Fuentes revisadas (2026-12-22)
 
 Para no repetir la busqueda. "Descartada" es que no aporta a las 52 rutas.
