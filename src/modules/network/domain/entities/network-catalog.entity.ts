@@ -56,6 +56,11 @@ export interface RouteMap {
   stops: Stop[];
 }
 
+/** Orden de las rutas en listas: por nombre corto, con los numeros en orden (2 antes que 10). */
+export const compareRoutes = (a: RouteInfo, b: RouteInfo): number =>
+  (a.shortName ?? a.routeId).localeCompare(b.shortName ?? b.routeId, 'es', { numeric: true }) ||
+  a.routeId.localeCompare(b.routeId);
+
 const orNull = (v: string | undefined) => (v ? v : null);
 
 function wheelchairBoarding(v: string | undefined): WheelchairBoarding {
@@ -146,9 +151,7 @@ export class NetworkCatalog {
 
   /** Rutas del catalogo, ordenadas por nombre corto. */
   listRoutes(): RouteInfo[] {
-    return [...this.routes.values()].sort((a, b) =>
-      (a.shortName ?? a.routeId).localeCompare(b.shortName ?? b.routeId, 'es', { numeric: true }),
-    );
+    return [...this.routes.values()].sort(compareRoutes);
   }
 
   /** route_id del viaje, o null si el viaje no existe. */

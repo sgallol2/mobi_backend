@@ -1,0 +1,49 @@
+{
+  "_comentario": "Condiciones de operacion leidas a mano de actos que no traen tablas en texto (imagenes) o que solo estan en la Gaceta. Lo escrito aqui es lo publicado; lo que falta lo deduce construir_gtfs_buses.py: sin 'intervalo_min', lapso / despachos redondeado hacia arriba; sin 'fin', inicio + despachos x intervalo.",
+  "_equivalencia": "codigo: mismo codigo y nombre. nombre_y_largo: el acto usa otro codigo, pero coinciden el nombre y el largo (menos de 6 %). provisional: el nombre o el largo no coinciden del todo.",
+  "id": "fichas-transcritas",
+  "consultado": "2026-12-28",
+  "actos": [
+    {
+      "acto": "Res. 202650052363 de 2026 (Gaceta 5859)", "empresa": "Transconor",
+      "url": "https://www.medellin.gov.co/statements/innovaciondigital/gacetas/historico-mercurio?numero_gaceta=5859&year=2026&numero_acto=202650052363",
+      "rutas": {
+        "90202": { "codigo": "006", "nombre_en_acto": "La Francia", "equivalencia": "codigo", "largo_km_acto": 16.7,
+          "nota": "El acto cambia el recorrido (16,7 km); la capa todavia trae el anterior (20,5 km)",
+          "dias": {
+            "laboral": { "inicio": "05:00:00", "fin": "21:30:00", "intervalo_max_min": { "pico": 5, "valle_extremo": 7, "valle_meridiano": 7 } },
+            "sabado": { "inicio": "05:00:00", "fin": "21:30:00", "intervalo_max_min": { "pico": 7, "valle_extremo": 8, "valle_meridiano": 8 } },
+            "domingo_festivo": { "inicio": "06:00:00", "fin": "21:00:00", "intervalo_max_min": { "pico": 8, "valle_extremo": 10, "valle_meridiano": 10 } } } } }
+    },
+    {
+      "acto": "Res. 202650052364 de 2026 (Gaceta 5859)", "empresa": "Coopeurbanos (antes Coopetransa)",
+      "url": "https://www.medellin.gov.co/statements/innovaciondigital/gacetas/historico-mercurio?numero_gaceta=5859&year=2026&numero_acto=202650052364",
+      "rutas": {
+        "90235": { "codigo": "056", "nombre_en_acto": "La Esperanza", "equivalencia": "codigo", "largo_km_acto": 17.97, "inicio": "03:00:00", "fin": "23:00:00", "despachos": { "laboral": 152, "sabado": 152, "domingo_festivo": 92 } },
+        "90236": { "codigo": "057", "nombre_en_acto": "Bello Oriente", "equivalencia": "codigo", "largo_km_acto": 27.36, "inicio": "03:00:00", "fin": "23:00:00", "despachos": { "laboral": 181, "sabado": 181, "domingo_festivo": 109 } },
+        "90237": { "codigo": "060", "nombre_en_acto": "Santo Domingo", "equivalencia": "codigo", "largo_km_acto": 14.58, "inicio": "03:00:00", "fin": "23:00:00", "despachos": { "laboral": 162, "sabado": 162, "domingo_festivo": 98 } },
+        "90238": { "codigo": "069", "nombre_en_acto": "El Jardín", "equivalencia": "codigo", "largo_km_acto": 16.08, "inicio": "03:00:00", "fin": "23:00:00", "despachos": { "laboral": 228, "sabado": 228, "domingo_festivo": 137 } } }
+    },
+    {
+      "acto": "Res. 1043 de 2015 (Gaceta 4325)", "empresa": "Expreso Campo Valdes y Autocol (sistema 6C, operacion conjunta)",
+      "url": "https://www.medellin.gov.co/normograma/docs/astrea/docs/r_smmed_1043_2015.htm",
+      "_nota": "Fichas como imagen; las cortadas se completaron con las mismas fichas en las Res. 1041 y 1042 de 2015. Todas dicen servicio de 3:00 a 2:00, que no cuadra con sus despachos: se conserva el inicio y se deduce el fin.",
+      "rutas": {
+        "90212": { "codigo": "6C2", "nombre_en_acto": "Popular-Centro", "equivalencia": "nombre_y_largo", "largo_km_acto": 22.359, "inicio": "03:00:00", "despachos": { "laboral": 60, "sabado": 60, "domingo_festivo": 31 }, "intervalo_min": { "laboral": 18, "sabado": 18, "domingo_festivo": 33 } },
+        "90214": { "codigo": "6C3", "nombre_en_acto": "Popular-Ferrocarril", "equivalencia": "nombre_y_largo", "largo_km_acto": 21.278, "inicio": "03:00:00", "despachos": { "laboral": 60, "sabado": 60, "domingo_festivo": 31 }, "intervalo_min": { "laboral": 18, "sabado": 18, "domingo_festivo": 33 } },
+        "90217": { "codigo": "6C5", "nombre_en_acto": "Rompoy-Centro", "equivalencia": "provisional", "largo_km_acto": 19.472, "nota": "Coincide el largo (19,4 km), no el nombre: la capa la llama Hueco", "inicio": "03:00:00", "despachos": { "laboral": 121, "sabado": 121, "domingo_festivo": 61 }, "intervalo_min": { "laboral": 9, "sabado": 9, "domingo_festivo": 17 } },
+        "90218": { "codigo": "6C6", "nombre_en_acto": "Rompoy-Ferrocarril", "equivalencia": "provisional", "largo_km_acto": 18.291, "nota": "La capa mide 22,7 km", "inicio": "03:00:00", "despachos": { "laboral": 121, "sabado": 121, "domingo_festivo": 61 }, "intervalo_min": { "laboral": 9, "sabado": 9, "domingo_festivo": 17 } },
+        "90220": { "codigo": "6C8", "nombre_en_acto": "Campo Valdez-Centro", "equivalencia": "provisional", "largo_km_acto": 22.268, "nota": "La capa mide 14,2 km", "inicio": "03:00:00", "despachos": { "laboral": 62, "sabado": 62, "domingo_festivo": 32 }, "intervalo_min": { "laboral": 18, "sabado": 17, "domingo_festivo": 32 } },
+        "90222": { "codigo": "6C9", "nombre_en_acto": "Campo Valdez-Ferrocarril", "equivalencia": "provisional", "largo_km_acto": 21.187, "nota": "La capa mide 13,1 km", "inicio": "03:00:00", "despachos": { "laboral": 62, "sabado": 62, "domingo_festivo": 32 }, "intervalo_min": { "laboral": 18, "sabado": 17, "domingo_festivo": 32 } },
+        "90223": { "codigo": "6C7", "nombre_en_acto": "Campo Valdez-Oriental", "equivalencia": "nombre_y_largo", "largo_km_acto": 14.057, "inicio": "03:00:00", "despachos": { "laboral": 62, "sabado": 62, "domingo_festivo": 32 }, "intervalo_min": { "laboral": 18, "sabado": 17, "domingo_festivo": 32 } } }
+    },
+    {
+      "acto": "Res. 539 de 2015 (Gaceta 4317) y Res. 202550076174 de 2025 (Gaceta 5667)", "empresa": "Coonatra",
+      "url": "https://www.medellin.gov.co/normograma/docs/astrea/docs/r_smmed_0539_2015.htm",
+      "rutas": {
+        "90005": { "codigo": "300", "nombre_en_acto": "Circular 300", "equivalencia": "provisional", "largo_km_acto": 27.4,
+          "nota": "Horario de la ficha de 2015. Despachos laborales (236) de la tabla de 2025, que cita la Res. 172 de 2017 (no encontrada); reemplazan los 323 de 2015. Sabado y domingo no estan en esa tabla: se conserva la proporcion de 2015 (igual y la mitad)",
+          "inicio": "04:15:00", "fin": "23:33:00", "despachos": { "laboral": 236, "sabado": 236, "domingo_festivo": 118 } } }
+    }
+  ]
+}

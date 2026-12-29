@@ -6,13 +6,11 @@ import { matchToNetwork } from './network-match';
 const SHAPE: LatLon[] = [[6.28, -75.55], [6.29, -75.55]];
 const METERS_PER_DEGREE_LON = 110_574; // aprox. a la latitud de Medellin
 
-const catalog: NetworkSnapshot = {
+const catalog: NetworkSnapshot = new Map([['90210', {
   version: 'v1',
-  hasRoute: (r) => r === '90210',
-  routeOfTrip: (t) => (t === '90210_CIRCULAR' ? '90210' : null),
-  shapeOfTrip: (t) => (t === '90210_CIRCULAR' ? SHAPE : null),
-  tripsOfRoute: (r) => (r === '90210' ? ['90210_CIRCULAR'] : []),
-};
+  shapes: new Map([['S', SHAPE]]),
+  trips: new Map<string, string | null>([['90210_CIRCULAR', 'S'], ['SIN_TRAZADO', null]]),
+}]]);
 
 const at = (metersEast: number) => ({ lat: 6.285, lon: -75.55 + metersEast / METERS_PER_DEGREE_LON });
 
@@ -46,6 +44,22 @@ describe('matchToNetwork', () => {
     const m = matchToNetwork({ routeId: '999', tripId: null, ...at(0) }, catalog, 50);
     expect(m.status).toBe('UNMATCHED');
     expect(m.flags).toEqual(['ROUTE_NOT_IN_GTFS']);
+  });
+
+  it('ROUTE_ONLY sin distancia: el viaje existe, pero no tiene trazado', () => {
+    const m = matchToNetwork({ routeId: '90210', tripId: 'SIN_TRAZADO', ...at(0) }, catalog, 50);
+    expect(m).toMatchObject({ status: 'ROUTE_ONLY', shapeDistanceM: null, confidence: 0.3, flags: [] });
+  });
+
+  it('con viaje compara solo su trazado; sin viaje, el mas cercano de la ruta', () => {
+    const far: LatLon[] = [[6.28, -75.54], [6.29, -75.54]];
+    const net: NetworkSnapshot = new Map([['R', {
+      version: 'v1',
+      shapes: new Map([['LEJOS', far], ['CERCA', SHAPE]]),
+      trips: new Map([['T1', 'LEJOS'], ['T2', 'CERCA']]),
+    }]]);
+    expect(matchToNetwork({ routeId: 'R', tripId: 'T1', ...at(5) }, net, 50).flags).toEqual(['OFF_SHAPE']);
+    expect(matchToNetwork({ routeId: 'R', tripId: null, ...at(5) }, net, 50)).toMatchObject({ confidence: 0.6, flags: [] });
   });
 
   it('sin catalogo de la red todo queda UNMATCHED', () => {

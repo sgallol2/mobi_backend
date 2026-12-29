@@ -68,6 +68,43 @@ export function parseCsv(text: string): Record<string, string>[] {
   return data.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
 }
 
+/** Arma filas con solo `columns` a partir de trozos de texto de un CSV. */
+class ColumnReader {
+  private positions: number[] | null = null;
+  private pending: Record<string, string>[] = [];
+  private readonly splitter = new CsvSplitter((fields) => this.add(fields));
+
+  constructor(private readonly columns: readonly string[]) {}
+
+  /** Filas completas hasta este trozo. */
+  push(text: string): Record<string, string>[] {
+    this.splitter.push(text);
+    return this.take();
+  }
+
+  end(): Record<string, string>[] {
+    this.splitter.end();
+    return this.take();
+  }
+
+  private add(fields: string[]): void {
+    if (!this.positions) {
+      const header = fields.map((h) => h.trim());
+      this.positions = this.columns.map((c) => header.indexOf(c));
+      return;
+    }
+    const row: Record<string, string> = {};
+    for (let i = 0; i < this.columns.length; i++) row[this.columns[i]] = (fields[this.positions[i]] ?? '').trim();
+    this.pending.push(row);
+  }
+
+  private take(): Record<string, string>[] {
+    const rows = this.pending;
+    this.pending = [];
+    return rows;
+  }
+}
+
 /**
  * Recorre un CSV en disco sin cargarlo entero y entrega de cada fila solo `columns`. Para archivos
  * grandes como stop_times.txt.
@@ -77,32 +114,30 @@ export function* readCsvColumns(
   columns: readonly string[],
   chunkBytes = 64 * 1024,
 ): Generator<Record<string, string>> {
-  let positions: number[] | null = null;
-  let pending: Record<string, string>[] = [];
-  const splitter = new CsvSplitter((fields) => {
-    if (!positions) {
-      const header = fields.map((h) => h.trim());
-      positions = columns.map((c) => header.indexOf(c));
-      return;
-    }
-    const row: Record<string, string> = {};
-    for (let i = 0; i < columns.length; i++) row[columns[i]] = (fields[positions[i]] ?? '').trim();
-    pending.push(row);
-  });
+  const reader = new ColumnReader(columns);
   const decoder = new StringDecoder('utf8');
   const buffer = Buffer.alloc(chunkBytes);
   const file = openSync(path, 'r');
   try {
     let bytes: number;
     while ((bytes = readSync(file, buffer, 0, chunkBytes, null)) > 0) {
-      splitter.push(decoder.write(buffer.subarray(0, bytes)));
-      yield* pending;
-      pending = [];
+      yield* reader.push(decoder.write(buffer.subarray(0, bytes)));
     }
-    splitter.push(decoder.end());
-    splitter.end();
-    yield* pending;
+    yield* reader.push(decoder.end());
+    yield* reader.end();
   } finally {
     closeSync(file);
   }
+}
+
+/** Como readCsvColumns, pero de un flujo de bytes (p. ej. un archivo dentro de un zip). */
+export async function* parseCsvColumns(
+  chunks: AsyncIterable<Buffer>,
+  columns: readonly string[],
+): AsyncGenerator<Record<string, string>> {
+  const reader = new ColumnReader(columns);
+  const decoder = new StringDecoder('utf8');
+  for await (const chunk of chunks) yield* reader.push(decoder.write(chunk));
+  yield* reader.push(decoder.end());
+  yield* reader.end();
 }

@@ -1,0 +1,560 @@
+{
+  "id": "velocidad-por-calle-2026-03",
+  "que_es": "Segundos por metro (paradas incluidas) de cada uno de los tramos iguales en que se parte el recorrido; null = sin medicion",
+  "fuente": "telemetria_secretaria_aranjuez",
+  "tipo_dia": "laboral",
+  "tramo_m": 50,
+  "medidas": {
+    "022": {
+      "despachos": 861,
+      "medido": 0.99
+    },
+    "023": {
+      "despachos": 1238,
+      "medido": 1.0
+    },
+    "24": {
+      "despachos": 371,
+      "medido": 0.8
+    },
+    "024 Oriental": {
+      "despachos": 425,
+      "medido": 0.76
+    },
+    "042": {
+      "despachos": 763,
+      "medido": 1.0
+    },
+    "041D": {
+      "despachos": 624,
+      "medido": 1.0
+    },
+    "041": {
+      "despachos": 635,
+      "medido": 1.0
+    }
+  },
+  "validacion": [
+    {
+      "ruta": "022",
+      "cubierto": 0.77,
+      "error_min": {
+        "2000": {
+          "trayectos": 28,
+          "por_calle": 1.0,
+          "supuesta": 3.1
+        },
+        "3000": {
+          "trayectos": 17,
+          "por_calle": 1.1,
+          "supuesta": 4.5
+        },
+        "5000": {
+          "trayectos": 10,
+          "por_calle": 1.6,
+          "supuesta": 6.4
+        }
+      }
+    },
+    {
+      "ruta": "023",
+      "cubierto": 0.58,
+      "error_min": {
+        "2000": {
+          "trayectos": 20,
+          "por_calle": 1.4,
+          "supuesta": 2.3
+        },
+        "3000": {
+          "trayectos": 14,
+          "por_calle": 2.5,
+          "supuesta": 3.5
+        },
+        "5000": {
+          "trayectos": 10,
+          "por_calle": 6.8,
+          "supuesta": 7.5
+        }
+      }
+    },
+    {
+      "ruta": "24",
+      "cubierto": 0.79,
+      "error_min": {
+        "2000": {
+          "trayectos": 34,
+          "por_calle": 1.9,
+          "supuesta": 3.1
+        },
+        "3000": {
+          "trayectos": 21,
+          "por_calle": 2.7,
+          "supuesta": 4.5
+        },
+        "5000": {
+          "trayectos": 11,
+          "por_calle": 4.3,
+          "supuesta": 7.1
+        }
+      }
+    },
+    {
+      "ruta": "024 Oriental",
+      "cubierto": 0.83,
+      "error_min": {
+        "2000": {
+          "trayectos": 24,
+          "por_calle": 2.4,
+          "supuesta": 3.5
+        },
+        "3000": {
+          "trayectos": 15,
+          "por_calle": 3.7,
+          "supuesta": 5.2
+        },
+        "5000": {
+          "trayectos": 8,
+          "por_calle": 6.1,
+          "supuesta": 8.2
+        }
+      }
+    },
+    {
+      "ruta": "042",
+      "cubierto": 0.61,
+      "error_min": {
+        "2000": {
+          "trayectos": 25,
+          "por_calle": 2.8,
+          "supuesta": 3.4
+        },
+        "3000": {
+          "trayectos": 17,
+          "por_calle": 3.9,
+          "supuesta": 4.6
+        },
+        "5000": {
+          "trayectos": 9,
+          "por_calle": 7.5,
+          "supuesta": 8.1
+        }
+      }
+    },
+    {
+      "ruta": "041D",
+      "cubierto": 0.5,
+      "error_min": {
+        "2000": {
+          "trayectos": 18,
+          "por_calle": 1.3,
+          "supuesta": 3.9
+        },
+        "3000": {
+          "trayectos": 11,
+          "por_calle": 1.6,
+          "supuesta": 5.3
+        },
+        "5000": {
+          "trayectos": 7,
+          "por_calle": 2.2,
+          "supuesta": 7.4
+        }
+      }
+    },
+    {
+      "ruta": "041",
+      "cubierto": 0.47,
+      "error_min": {
+        "2000": {
+          "trayectos": 14,
+          "por_calle": 3.7,
+          "supuesta": 4.7
+        },
+        "3000": {
+          "trayectos": 10,
+          "por_calle": 4.5,
+          "supuesta": 6.2
+        },
+        "5000": {
+          "trayectos": 5,
+          "por_calle": 6.6,
+          "supuesta": 7.0
+        }
+      }
+    }
+  ],
+  "rutas": {
+    "90005_0": {
+      "largo_m": 9990.3,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90005_1": {
+      "largo_m": 20567.3,
+      "cubierto": 0.14,
+      "kmh_en_cubierto": 12.1,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.309, null, 0.309, 0.208, 0.197, 0.197, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.361, 0.359, 0.354, 0.34, 0.33, null, null, null, null, null, null, null, null, null, 0.226, 0.228, 0.231, null, 0.233, 0.23, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.326, 0.314, 0.332, 0.331, 0.33, null, null, null, null, null, null, null, null, null, null, null, 0.323, 0.3, 0.294, 0.294, 0.294, 0.294, 0.294, 0.294, 0.297, 0.315, 0.338, 0.352, 0.365, 0.38, 0.389, 0.394, 0.391, 0.377, 0.369, 0.354, 0.345, 0.342, 0.342, 0.341, 0.337, 0.297, 0.28, 0.28, 0.28, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90013_0": {
+      "largo_m": 18424.1,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90013_1": {
+      "largo_m": 10128.4,
+      "cubierto": 0.19,
+      "kmh_en_cubierto": 15.7,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.309, 0.264, 0.208, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.361, 0.359, 0.354, 0.34, 0.33, null, null, null, null, null, null, null, null, 0.226, 0.228, 0.231, null, 0.229, 0.234, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90072_0": {
+      "largo_m": 10340.2,
+      "cubierto": 0.01,
+      "kmh_en_cubierto": 11.2,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.324, 0.32, null, null]
+    },
+    "90072_1": {
+      "largo_m": 11277.1,
+      "cubierto": 0.08,
+      "kmh_en_cubierto": 14.6,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, 0.196, 0.278, 0.273, 0.27, 0.265, 0.263, 0.259, 0.255, 0.255, 0.254, 0.252, 0.25, 0.245, 0.242, null, null, null, null, null, 0.227, 0.219, 0.22, 0.228, 0.23, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90093_0": {
+      "largo_m": 22347.2,
+      "cubierto": 0.07,
+      "kmh_en_cubierto": 15.0,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.227, 0.222, 0.221, 0.22, 0.222, 0.224, 0.225, 0.226, 0.228, 0.231, 0.233, 0.235, 0.23, 0.229, 0.229, 0.23, 0.231, 0.235, 0.237, 0.237, 0.238, 0.236, null, 0.228, 0.235, 0.243, 0.249, 0.251, 0.261, 0.263, 0.27, 0.297, 0.298, 0.3, null]
+    },
+    "90093_1": {
+      "largo_m": 21737.0,
+      "cubierto": 0.11,
+      "kmh_en_cubierto": 9.4,
+      "segundos_por_metro": [0.304, 0.316, 0.338, 0.343, 0.368, 0.414, 0.419, 0.419, 0.417, 0.419, 0.422, 0.474, 0.494, 0.496, 0.483, 0.475, 0.456, 0.457, 0.432, 0.42, 0.416, 0.372, 0.341, 0.333, 0.329, 0.326, 0.315, 0.3, 0.294, 0.294, 0.294, 0.294, 0.294, 0.297, 0.315, 0.609, 0.338, 0.352, 0.365, 0.38, 0.389, 0.394, 0.391, 0.377, 0.361, 0.354, null, null, 0.43, 0.438, 0.449, 0.354, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90094_0": {
+      "largo_m": 9835.6,
+      "cubierto": 0.14,
+      "kmh_en_cubierto": 12.3,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, 0.661, 0.661, 0.23, 0.229, 0.227, 0.228, 0.227, 0.23, 0.231, 0.231, 0.232, 0.236, null, 0.228, 0.235, 0.243, 0.249, 0.257, 0.264, 0.265, 0.27, 0.297, null, 0.338, 0.254, 0.249, 0.253, 0.257, 0.265, null]
+    },
+    "90094_1": {
+      "largo_m": 10260.9,
+      "cubierto": 0.13,
+      "kmh_en_cubierto": 8.7,
+      "segundos_por_metro": [null, null, null, null, 0.42, 0.419, 0.417, 0.418, 0.421, 0.422, 0.509, null, null, null, null, null, null, null, null, null, 0.439, 0.42, 0.412, 0.376, 0.402, 0.398, 0.374, 0.375, 0.381, 0.386, 0.372, 0.378, 0.408, 0.415, 0.424, 0.428, 0.428, 0.447, 0.453, 0.384, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90095_0": {
+      "largo_m": 9094.6,
+      "cubierto": 0.15,
+      "kmh_en_cubierto": 12.3,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, 0.661, 0.661, 0.23, 0.229, 0.227, 0.228, 0.227, 0.23, 0.231, 0.231, 0.232, 0.236, null, 0.228, 0.235, 0.243, 0.249, 0.257, 0.264, 0.265, 0.27, 0.297, null, 0.338, 0.254, 0.249, 0.253, 0.257, 0.265, null]
+    },
+    "90095_1": {
+      "largo_m": 9468.1,
+      "cubierto": 0.14,
+      "kmh_en_cubierto": 8.6,
+      "segundos_por_metro": [null, null, null, null, 0.42, 0.419, 0.417, 0.418, 0.421, 0.422, 0.509, null, null, null, null, null, null, null, null, null, 0.439, 0.42, 0.412, 0.405, 0.402, 0.398, 0.392, 0.375, 0.395, 0.402, 0.389, 0.393, 0.41, 0.417, 0.424, 0.428, 0.428, 0.447, 0.453, 0.384, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90096_0": {
+      "largo_m": 6900.1,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90096_1": {
+      "largo_m": 6839.7,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90097_0": {
+      "largo_m": 8096.1,
+      "cubierto": 0.17,
+      "kmh_en_cubierto": 12.3,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, 0.661, 0.661, 0.23, 0.229, 0.227, 0.228, 0.227, 0.23, 0.231, 0.231, 0.232, 0.236, null, 0.228, 0.235, 0.243, 0.249, 0.257, 0.264, 0.265, 0.27, 0.297, null, 0.338, 0.254, 0.249, 0.253, 0.257, 0.265, null]
+    },
+    "90097_1": {
+      "largo_m": 8503.0,
+      "cubierto": 0.16,
+      "kmh_en_cubierto": 8.8,
+      "segundos_por_metro": [null, null, null, null, 0.42, 0.419, 0.417, 0.418, 0.421, 0.422, 0.509, null, null, null, null, null, null, null, null, null, 0.439, 0.42, 0.38, 0.346, 0.402, 0.398, 0.374, 0.375, 0.381, 0.386, 0.372, 0.378, 0.408, 0.415, 0.421, 0.428, 0.428, 0.447, 0.453, 0.384, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90098_0": {
+      "largo_m": 8058.7,
+      "cubierto": 0.17,
+      "kmh_en_cubierto": 12.3,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, 0.661, 0.661, 0.23, 0.229, 0.227, 0.228, 0.227, 0.23, 0.231, 0.231, 0.232, 0.236, null, 0.228, 0.235, 0.243, 0.249, 0.257, 0.264, 0.265, 0.27, 0.297, null, 0.338, 0.254, 0.249, 0.253, 0.256, 0.265, null]
+    },
+    "90098_1": {
+      "largo_m": 8647.1,
+      "cubierto": 0.16,
+      "kmh_en_cubierto": 8.8,
+      "segundos_por_metro": [null, null, null, null, 0.42, 0.419, 0.417, 0.418, 0.421, 0.422, 0.509, null, null, null, null, null, null, null, null, null, 0.439, 0.42, 0.38, 0.346, 0.373, 0.398, 0.374, 0.375, 0.381, 0.386, 0.372, 0.378, 0.408, 0.415, 0.421, 0.428, 0.428, 0.447, 0.453, 0.384, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90105_0": {
+      "largo_m": 5210.9,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90105_1": {
+      "largo_m": 6919.4,
+      "cubierto": 0.14,
+      "kmh_en_cubierto": 6.4,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, 0.661, 0.661, 0.661, 0.661, 0.661, null, null, null, 0.661, 0.661, 0.661, 0.661, 0.661, 0.661, 0.64, 0.371, 0.361, 0.359, 0.354, 0.34, 0.33, null, null, null]
+    },
+    "90106_0": {
+      "largo_m": 6403.6,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90106_1": {
+      "largo_m": 6602.0,
+      "cubierto": 0.14,
+      "kmh_en_cubierto": 6.4,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, 0.661, 0.661, 0.661, 0.661, 0.661, null, null, null, 0.661, 0.661, 0.661, 0.661, 0.661, 0.661, 0.64, 0.371, 0.361, 0.359, 0.354, 0.34, 0.33, null, null, null]
+    },
+    "90111_0": {
+      "largo_m": 11098.5,
+      "cubierto": 0.19,
+      "kmh_en_cubierto": 10.6,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, 0.661, 0.661, 0.231, 0.23, 0.229, 0.23, 0.231, 0.235, 0.237, 0.237, 0.238, 0.236, null, 0.228, 0.235, 0.243, 0.249, 0.257, 0.264, 0.264, 0.27, 0.297, 0.298, 0.3, 0.304, 0.316, 0.338, 0.343, 0.368, 0.414, null, null, 0.391, 0.414, 0.419, 0.417, 0.418, 0.419, 0.421, 0.421, 0.421, null, 0.421, 0.421, 0.421, null, null, null, null, null, null, null]
+    },
+    "90111_1": {
+      "largo_m": 11698.2,
+      "cubierto": 0.18,
+      "kmh_en_cubierto": 7.7,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, 0.494, 0.469, 0.457, 0.432, 0.42, 0.416, 0.377, 0.343, 0.335, 0.551, 0.551, 0.661, 0.661, 0.661, 0.661, 0.661, 0.661, 0.661, 0.661, 0.552, 0.443, 0.442, 0.429, 0.412, 0.412, 0.405, 0.402, 0.398, 0.392, 0.392, 0.395, 0.386, 0.389, 0.393, 0.41, 0.417, 0.421, 0.428, 0.433, null, 0.438, 0.453, 0.384, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90113_0": {
+      "largo_m": 5619.7,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90113_1": {
+      "largo_m": 4173.6,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90116_0": {
+      "largo_m": 3925.0,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90116_1": {
+      "largo_m": 3439.0,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90122_0": {
+      "largo_m": 6359.0,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90122_1": {
+      "largo_m": 5483.5,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90202_0": {
+      "largo_m": 10578.0,
+      "cubierto": 0.75,
+      "kmh_en_cubierto": 13.4,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.358, 0.383, 0.386, 0.399, 0.416, 0.446, 0.366, 0.393, 0.396, 0.384, 0.382, 0.38, 0.38, 0.364, 0.339, 0.316, 0.302, 0.292, 0.279, 0.269, 0.262, 0.259, 0.257, 0.229, 0.224, 0.222, 0.252, 0.255, 0.259, 0.259, 0.225, 0.225, 0.225, 0.236, 0.208, 0.223, 0.181, 0.179, 0.178, 0.217, 0.179, 0.18, 0.181, 0.176, 0.176, 0.179, 0.18, 0.18, 0.184, 0.22, 0.191, 0.224, 0.225, 0.225, 0.193, 0.196, 0.19, 0.196, 0.198, 0.229, 0.234, 0.24, 0.281, 0.248, 0.251, 0.251, 0.247, 0.28, null, 0.28, 0.28, null, null, null, null, null, null, null, null, null, null, null, null, 0.247, 0.246, 0.243, null, 0.243, 0.241, 0.238, 0.236, 0.235, 0.222, 0.219, 0.218, null, 0.219, 0.22, 0.221, 0.219, 0.221, 0.223, 0.227, 0.229, 0.23, 0.183, 0.223, 0.23, 0.226, 0.233, 0.318, 0.24, 0.246, 0.246, 0.244, 0.238, 0.234, 0.232, 0.225, null, 0.225, 0.229, 0.228, 0.228, null, null, null, null, null, null, null, null, null, 0.32, null, null, null, null, 0.225, 0.222, 0.222, 0.222, 0.226, 0.226, 0.229, 0.23, 0.231, 0.231, 0.234, 0.235, 0.23, 0.227, 0.227, 0.228, 0.227, 0.23, 0.231, 0.231, 0.233, 0.239, 0.243, 0.249, 0.254, 0.264, 0.263, 0.265, 0.27, 0.297, 0.298, 0.3, null, 0.304, 0.316, 0.338, 0.343, 0.368, 0.414, 0.414, null, 0.413, 0.414, 0.419, 0.417, 0.418, 0.421, 0.43, 0.494, 0.496, 0.483, 0.483]
+    },
+    "90202_1": {
+      "largo_m": 9901.0,
+      "cubierto": 0.65,
+      "kmh_en_cubierto": 11.6,
+      "segundos_por_metro": [0.475, 0.481, 0.415, 0.398, 0.384, 0.377, 0.343, 0.337, 0.33, 0.327, 0.315, 0.304, 0.298, 0.289, 0.286, 0.278, 0.287, 0.287, 0.295, null, null, null, null, null, null, 0.311, 0.313, 0.312, 0.292, 0.296, 0.315, 0.324, 0.327, 0.332, 0.331, 0.348, 0.349, 0.394, 0.42, 0.38, 0.346, 0.373, 0.372, 0.356, 0.375, 0.381, 0.386, 0.372, 0.378, 0.378, 0.408, 0.415, 0.421, 0.428, 0.428, 0.433, 0.447, 0.453, 0.384, 0.352, 0.264, 0.352, 0.335, 0.331, 0.324, 0.323, 0.323, 0.323, 0.322, 0.319, 0.242, 0.242, 0.321, 0.319, 0.329, 0.327, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.287, null, null, 0.287, 0.278, 0.273, 0.27, 0.265, 0.263, 0.259, 0.255, null, 0.255, 0.196, 0.252, 0.25, 0.25, null, null, null, 0.329, 0.329, 0.329, 0.329, 0.331, 0.342, 0.343, 0.343, 0.317, 0.325, 0.285, 0.283, 0.297, 0.277, null, 0.257, 0.276, 0.296, 0.298, null, 0.274, 0.275, 0.307, 0.313, 0.282, null, 0.265, 0.29, 0.285, 0.302, 0.306, 0.319, 0.214, 0.195, 0.179, 0.168, 0.16, 0.152, 0.149, 0.149, 0.25, 0.149, 0.149, 0.149, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.259, null, null, null, 0.19, 0.19, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90206_0": {
+      "largo_m": 11065.0,
+      "cubierto": 0.99,
+      "kmh_en_cubierto": 13.5,
+      "segundos_por_metro": [0.491, 0.446, 0.491, 0.491, 0.507, 0.491, 0.425, 0.421, 0.374, 0.358, 0.649, 0.364, 0.364, 0.363, 0.37, 0.374, 0.373, 0.375, 0.379, 0.383, 0.365, 0.368, 0.386, 0.416, 0.393, 0.412, 0.366, 0.366, 0.382, 0.353, 0.349, 0.411, 0.332, 0.332, 0.304, 0.299, 0.268, 0.261, 0.248, 0.24, 0.258, 0.255, 0.229, null, 0.222, 0.224, 0.255, 0.258, 0.224, 0.261, 0.225, 0.217, 0.208, 0.203, 0.191, 0.181, null, 0.179, 0.178, 0.217, 0.177, 0.179, 0.181, 0.176, 0.176, 0.18, 0.18, 0.181, 0.184, 0.22, 0.223, 0.224, 0.225, 0.225, 0.193, 0.196, 0.19, 0.196, 0.198, 0.229, 0.234, 0.24, 0.247, 0.281, 0.281, 0.215, 0.247, 0.236, 0.225, 0.192, 0.182, 0.18, 0.179, 0.18, 0.179, 0.179, 0.174, 0.171, 0.17, 0.17, 0.171, 0.171, 0.203, 0.172, 0.172, 0.173, 0.207, 0.207, 0.175, 0.209, 0.275, 0.175, 0.212, 0.213, 0.239, 0.181, 0.181, 0.184, 0.185, 0.221, 0.223, 0.238, 0.232, 0.211, 0.189, 0.189, 0.173, 0.173, 0.192, 0.191, 0.173, 0.176, 0.203, 0.204, 0.205, 0.229, 0.231, 0.236, 0.251, 0.238, 0.246, 0.244, 0.239, 0.237, 0.233, 0.225, 0.219, 0.219, 0.22, 0.225, 0.228, 0.23, 0.227, 0.228, 0.224, 0.228, 0.228, 0.228, 0.228, 0.228, 0.225, 0.222, 0.221, 0.222, 0.222, 0.225, 0.226, 0.227, 0.229, 0.233, 0.235, 0.23, 0.229, 0.227, 0.228, 0.227, 0.23, 0.231, 0.231, 0.232, 0.236, 0.241, 0.226, 0.228, 0.244, 0.244, 0.231, 0.231, 0.23, 0.231, 0.245, 0.258, 0.258, 0.259, 0.249, 0.25, 0.255, null, 0.256, 0.257, 0.304, 0.304, 0.343, 0.343, 0.413, 0.413, 0.419, 0.419, 0.418, 0.421, 0.463, 0.494, 0.496, 0.509, 0.483, 0.475, 0.456, 0.477, 0.476, 0.469, 0.411]
+    },
+    "90206_1": {
+      "largo_m": 12360.7,
+      "cubierto": 0.77,
+      "kmh_en_cubierto": 9.7,
+      "segundos_por_metro": [0.422, 0.436, 0.449, 0.449, 0.449, 0.449, 0.452, 0.452, 0.501, 0.51, 0.582, 0.606, 0.657, 0.774, 0.891, 1.0, 1.052, 1.052, 0.9, 0.784, 0.744, 0.716, 0.699, 0.654, 0.532, 0.464, 0.425, 0.414, 0.391, 0.382, 0.372, 0.341, 0.335, 0.329, 0.327, 0.315, 0.304, 0.3, 0.288, 0.283, 0.277, 0.278, 0.278, 0.287, 0.288, 0.285, 0.298, 0.299, 0.299, 0.299, 0.293, 0.297, 0.314, 0.313, 0.314, 0.339, 0.332, 0.313, 0.329, 0.394, 0.349, 0.35, 0.348, 0.346, 0.346, 0.356, 0.359, 0.363, 0.371, 0.371, 0.389, 0.375, 0.396, 0.413, 0.421, 0.428, 0.428, 0.428, 0.438, 0.452, 0.384, 0.352, 0.352, 0.264, 0.352, 0.34, 0.331, 0.324, 0.323, 0.323, 0.322, 0.321, 0.242, 0.242, 0.321, 0.319, 0.324, 0.327, 0.324, 0.32, 0.294, 0.293, 0.293, 0.318, 0.318, 0.319, 0.322, 0.225, 0.322, 0.323, 0.304, 0.341, 0.329, 0.329, 0.329, 0.328, 0.329, 0.331, 0.302, 0.284, 0.295, 0.253, 0.251, 0.232, 0.238, 0.251, 0.243, 0.217, 0.209, 0.208, 0.235, 0.196, 0.191, 0.2, 0.211, 0.19, 0.19, 0.213, 0.214, 0.244, 0.242, 0.255, 0.242, 0.24, 0.265, 0.265, 0.239, 0.239, 0.241, 0.282, 0.288, 0.275, null, null, null, null, null, null, 0.17, 0.17, null, null, 0.179, 0.179, 0.183, 0.18, 0.179, null, null, null, null, null, null, null, null, null, null, null, 0.19, 0.19, 0.193, 0.19, null, null, null, null, null, null, 0.176, 0.176, 0.176, 0.18, 0.18, 0.176, 0.176, 0.176, null, null, null, null, null, null, null, null, null, null, null, null, 0.222, 0.222, null, null, 0.261, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1.042, 1.017, 0.968, 0.862, 0.74, 0.649, 0.621, 0.602, 0.581, 0.597, 0.615, 0.61, 0.615, 0.693, 0.491]
+    },
+    "90209_0": {
+      "largo_m": 8679.7,
+      "cubierto": 0.99,
+      "kmh_en_cubierto": 14.1,
+      "segundos_por_metro": [0.328, 0.289, 0.246, 0.236, 0.231, 0.224, 0.207, 0.216, 0.205, 0.205, 0.202, 0.199, 0.198, 0.195, 0.194, 0.186, 0.186, 0.182, 0.18, 0.178, 0.177, 0.175, 0.176, 0.175, 0.174, 0.174, 0.174, 0.176, 0.176, 0.176, 0.176, 0.177, 0.175, 0.175, 0.175, 0.174, 0.174, 0.174, 0.174, 0.174, 0.258, 0.175, 0.179, 0.246, 0.246, 0.193, 0.232, 0.234, 0.212, 0.209, 0.207, 0.206, 0.207, 0.21, 0.208, 0.208, 0.209, 0.213, 0.218, 0.218, 0.195, 0.216, 0.222, 0.23, 0.236, 0.239, 0.24, 0.24, 0.24, 0.243, 0.243, 0.221, 0.222, 0.205, 0.22, 0.223, 0.227, 0.229, 0.222, 0.23, 0.23, 0.223, 0.226, 0.233, 0.233, 0.237, 0.245, 0.25, 0.246, 0.245, 0.244, 0.234, 0.227, 0.219, null, 0.225, 0.229, 0.228, 0.23, 0.225, 0.238, 0.231, 0.231, 0.231, 0.231, 0.228, 0.228, 0.227, 0.222, 0.221, 0.22, 0.222, 0.224, 0.225, 0.226, 0.228, 0.231, 0.234, 0.235, 0.23, 0.227, 0.227, 0.228, 0.227, 0.23, 0.231, 0.231, 0.233, 0.239, 0.243, 0.249, 0.254, 0.264, 0.263, 0.265, 0.247, 0.265, 0.259, 0.281, 0.301, 0.33, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.364, 0.333, 0.339, 0.339, 0.406, 0.411, 0.416, 0.429, 0.46, 0.48, 0.481, 0.47, 0.446, 0.427, 0.418, 0.417, 0.416, 0.416, 0.416, 0.416, 0.416, 0.414, 0.412, 0.404, 0.372, 0.415, 0.412]
+    },
+    "90209_1": {
+      "largo_m": 7241.0,
+      "cubierto": 1.0,
+      "kmh_en_cubierto": 9.1,
+      "segundos_por_metro": [0.415, 0.415, 0.35, 0.425, 0.353, 0.417, 0.425, 0.439, 0.452, 0.465, 0.506, 0.555, 0.425, 0.695, 0.715, 0.747, 0.778, 0.824, 0.748, 0.914, 1.133, 0.914, 0.633, 0.587, 0.601, 0.602, 0.608, 0.608, 0.608, 0.608, 0.606, 0.715, 0.67, 0.443, 0.364, 0.334, 0.326, 0.325, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.198, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.332, 0.332, 0.332, 0.332, 0.332, 0.332, 0.332, 0.332, 0.332, 0.332, 0.332, 0.332, 0.332, 0.331, 0.331, 0.328]
+    },
+    "90212_0": {
+      "largo_m": 10894.2,
+      "cubierto": 0.46,
+      "kmh_en_cubierto": 12.3,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.668, 0.529, 0.475, 0.452, 0.433, 0.42, 0.411, 0.368, 0.412, 0.355, 0.328, 0.31, 0.308, 0.373, 0.308, 0.306, 0.299, 0.295, 0.286, 0.286, 0.283, 0.348, 0.283, 0.272, 0.262, 0.258, 0.248, 0.235, 0.231, 0.221, 0.212, 0.212, 0.204, 0.203, 0.202, 0.202, 0.205, 0.21, 0.212, 0.214, 0.218, 0.222, 0.222, 0.221, 0.221, 0.223, 0.225, 0.226, 0.228, 0.228, 0.228, 0.224, 0.224, 0.222, 0.223, 0.225, 0.227, 0.228, 0.231, 0.234, 0.234, 0.238, 0.241, 0.232, 0.212, 0.209, 0.199, 0.195, 0.195, 0.195, 0.195, 0.195, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.307, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, null, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.232, 0.245, 0.255, 0.259, 0.259, 0.247, 0.253, 0.256, 0.261, 0.304, 0.312, 0.343, 0.368, 0.414, 0.418, null, null, 0.414, 0.419, 0.419, 0.418, 0.422, 0.421, 0.421, 0.421, 0.421, 0.421, 0.421, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90212_1": {
+      "largo_m": 10344.0,
+      "cubierto": 0.48,
+      "kmh_en_cubierto": 10.6,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, 0.927, null, null, null, 0.973, 0.973, null, null, null, null, null, null, null, null, null, 0.74, 0.708, 0.454, 0.446, 0.413, 0.36, 0.514, 0.355, 0.355, 0.354, 0.354, 0.353, 0.352, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.359, 0.34, 0.33, 0.33, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.278, 0.243, 0.175, 0.174, 0.174, 0.259, 0.26, null, 0.309, 0.294, 0.292, 0.29, 0.277, 0.271, 0.27, 0.271, 0.271, 0.272, 0.268, 0.272, 0.284, 0.317, 0.331, 0.356, 0.352, 0.277, 0.269, 0.267, 0.268, 0.268, 0.263, 0.254, 0.254, 0.25, 0.245, 0.242, 0.242, 0.242, 0.244, 0.252, 0.257, 0.268, 0.273, 0.291, 0.302, 0.321, 0.337, 0.345, 0.348, 0.348, 0.351, 0.354, 0.363, 0.366, 0.375, 0.373, 0.369, 0.382, 0.412, 0.355, 0.433, 0.417, 0.401, 0.408, 0.415, 0.427, 0.444, 0.466, 0.491, 0.604, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90214_0": {
+      "largo_m": 9814.3,
+      "cubierto": 0.45,
+      "kmh_en_cubierto": 13.1,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.567, 0.668, 0.529, 0.475, 0.452, 0.42, 0.42, 0.411, 0.368, 0.412, 0.355, 0.328, 0.31, 0.308, 0.373, 0.308, 0.306, 0.299, 0.295, 0.286, 0.286, 0.283, 0.348, 0.283, 0.272, 0.262, 0.258, 0.248, 0.235, 0.228, 0.221, 0.212, 0.207, 0.203, 0.203, 0.202, 0.202, 0.205, 0.21, 0.212, 0.214, 0.222, 0.222, 0.221, 0.22, 0.222, 0.224, 0.226, 0.238, 0.236, 0.232, 0.229, 0.224, 0.224, 0.223, 0.225, 0.226, 0.228, 0.227, 0.234, 0.232, 0.234, 0.238, 0.232, 0.234, 0.212, 0.209, 0.195, 0.195, null, 0.195, 0.195, 0.195, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.196, null, null, null, null, null, null, null, null, null, null, 0.245, 0.248, 0.263, 0.257, 0.249, 0.25, 0.255, 0.257, 0.28, 0.304, 0.343, 0.343, 0.368, 0.414, null, null]
+    },
+    "90214_1": {
+      "largo_m": 10380.1,
+      "cubierto": 0.56,
+      "kmh_en_cubierto": 10.7,
+      "segundos_por_metro": [0.432, 0.42, 0.416, 0.372, 0.343, 0.335, 0.55, 0.551, 0.551, 0.551, 0.551, 0.551, 0.551, 0.552, 0.552, 0.552, 0.661, 0.443, 0.394, 0.395, null, null, null, null, null, null, null, null, null, 0.296, 0.301, 0.454, 0.446, 0.596, 0.36, 0.355, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.371, 0.359, 0.196, 0.34, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.236, 0.291, 0.175, 0.174, 0.174, 0.181, 0.26, null, 0.309, 0.294, 0.292, 0.29, 0.277, 0.271, 0.27, 0.271, 0.271, 0.268, 0.268, 0.272, 0.288, 0.324, 0.38, 0.427, 0.352, 0.277, 0.269, 0.267, 0.268, 0.268, 0.257, 0.254, 0.254, 0.25, 0.245, 0.242, 0.242, 0.242, 0.244, 0.252, 0.262, 0.273, 0.278, 0.291, 0.313, 0.329, 0.337, 0.345, 0.283, 0.348, 0.351, 0.354, 0.363, 0.366, 0.375, 0.373, 0.369, 0.382, 0.412, 0.412, 0.433, 0.417, 0.401, 0.408, 0.415, 0.427, 0.444, 0.466, 0.491, 0.604, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90217_0": {
+      "largo_m": 9777.5,
+      "cubierto": 0.27,
+      "kmh_en_cubierto": 13.0,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.274, 0.238, 0.236, 0.232, 0.226, 0.223, 0.224, 0.227, 0.227, 0.227, 0.224, 0.224, 0.225, 0.229, 0.234, 0.238, 0.242, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.339, 0.309, 0.193, 0.215, 0.234, 0.202, 0.211, 0.209, 0.195, 0.195, null, 0.195, 0.195, 0.195, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.359, 0.359, null, null, 0.661, null, null, null, null, null, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, 0.245, 0.248, 0.259, 0.257, 0.247, 0.247, 0.25, 0.256, 0.257, 0.265, null, null, null, null, null, 0.42, 0.419, 0.419, 0.417, 0.419, 0.421, 0.421, 0.421, 0.421, null]
+    },
+    "90217_1": {
+      "largo_m": 9612.7,
+      "cubierto": 0.25,
+      "kmh_en_cubierto": 11.5,
+      "segundos_por_metro": [0.721, 0.721, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.296, 0.301, 0.454, 0.446, 0.596, 0.36, 0.355, 0.355, 0.354, 0.354, 0.353, 0.352, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.361, 0.359, 0.354, 0.34, 0.33, 0.325, 0.32, 0.315, 0.313, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.236, 0.243, 0.195, 0.195, 0.195, 0.195, 0.195, 0.199, 0.201, 0.198, 0.197, null, null, null, null, null, null, null, null, null, null, null, null, 0.405, 0.408, 0.411, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.333, null, 0.274, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90218_0": {
+      "largo_m": 11328.3,
+      "cubierto": 0.23,
+      "kmh_en_cubierto": 12.9,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.274, 0.238, 0.236, 0.232, 0.226, 0.223, 0.224, 0.227, 0.227, 0.227, 0.224, 0.224, 0.225, 0.229, 0.234, 0.238, 0.242, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.339, 0.309, 0.193, 0.215, 0.234, 0.212, 0.211, 0.209, 0.195, 0.195, null, 0.195, 0.195, 0.195, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.359, 0.359, null, null, 0.661, null, null, null, null, null, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, 0.245, 0.255, 0.259, 0.259, 0.247, 0.247, 0.25, 0.256, 0.257, 0.265, null, null, null, null, null, 0.42, 0.419, 0.42, 0.417, 0.419, 0.43, 0.465, null, null, null, null, null, null, null, null, null, null, 0.33, null, null, null, null, null, null, null, 0.551, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90218_1": {
+      "largo_m": 11361.7,
+      "cubierto": 0.29,
+      "kmh_en_cubierto": 11.9,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.286, 0.286, 0.278, 0.287, 0.287, 0.288, 0.29, 0.298, 0.303, 0.311, 0.313, 0.312, 0.33, 0.316, 0.324, 0.327, 0.332, 0.331, 0.329, 0.394, 0.349, null, null, null, null, null, null, null, null, null, 0.296, 0.301, 0.454, 0.446, 0.596, 0.36, 0.355, 0.355, 0.354, 0.354, 0.353, 0.352, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.361, 0.359, 0.354, 0.34, 0.33, 0.325, 0.32, 0.315, 0.313, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.236, null, 0.195, 0.195, 0.195, 0.195, 0.195, 0.199, 0.201, 0.198, 0.197, null, null, null, null, null, null, null, null, null, null, null, null, 0.405, 0.408, 0.411, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.333, null, 0.274, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90220_0": {
+      "largo_m": 7366.6,
+      "cubierto": 0.19,
+      "kmh_en_cubierto": 10.2,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.307, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, null, null, null, null, null, null, null, 0.196, null, null, null, null, null, null, null, null, null, null, 0.245, 0.255, 0.259, 0.257, 0.247, 0.25, 0.255, 0.257, 0.304, 0.304, 0.343, 0.343, 0.374, 0.414, null, null, 0.414, 0.419, 0.42, 0.418, 0.422, 0.421, 0.421, 0.421, 0.421, 0.421, 0.421, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90220_1": {
+      "largo_m": 6814.8,
+      "cubierto": 0.24,
+      "kmh_en_cubierto": 9.2,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, 0.927, null, null, null, 0.973, 0.973, null, null, null, null, null, null, null, null, null, 0.74, 0.708, 0.454, 0.446, 0.596, 0.36, 0.355, 0.355, 0.355, 0.354, 0.354, 0.353, 0.352, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.361, 0.196, 0.354, 0.34, 0.33, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90222_0": {
+      "largo_m": 6261.9,
+      "cubierto": 0.14,
+      "kmh_en_cubierto": 11.9,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.307, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, null, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.232, 0.245, 0.255, 0.259, 0.259, 0.247, 0.25, 0.253, 0.256, 0.28, 0.304, 0.312, 0.343, 0.368, 0.414, null, null]
+    },
+    "90222_1": {
+      "largo_m": 6834.8,
+      "cubierto": 0.34,
+      "kmh_en_cubierto": 9.8,
+      "segundos_por_metro": [0.432, 0.42, 0.416, 0.372, 0.343, 0.335, 0.55, 0.551, 0.551, 0.551, 0.551, 0.551, 0.551, 0.552, 0.552, 0.552, 0.661, 0.443, 0.394, 0.395, null, null, null, null, null, null, null, null, null, 0.296, 0.301, 0.454, 0.446, 0.596, 0.36, 0.355, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.371, 0.359, 0.359, 0.34, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90223_0": {
+      "largo_m": 7256.8,
+      "cubierto": 0.32,
+      "kmh_en_cubierto": 10.1,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.418, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.661, null, null, null, null, null, null, null, 0.35, 0.5, 0.499, 0.5, null, null, 0.257, 0.257, 0.244, 0.231, 0.231, 0.23, 0.231, 0.245, 0.255, 0.259, 0.257, 0.301, 0.454, 0.446, 0.219, 0.218, 0.217, 0.219, 0.227, 0.257, 0.29, 0.304, 0.304, 0.305, 0.305, 0.297, 0.296, 0.362, 0.407, 0.458, 0.411, 0.416, 0.422, 0.445, 0.47, 0.481, 0.47, 0.446, 0.427, 0.601, 0.602]
+    },
+    "90223_1": {
+      "largo_m": 6688.2,
+      "cubierto": 0.28,
+      "kmh_en_cubierto": 8.1,
+      "segundos_por_metro": [1.49, 1.076, 0.692, 0.668, 0.654, 0.647, 0.647, 0.656, 0.658, 0.728, 0.767, 0.708, 0.454, 0.446, 0.413, 0.36, 0.197, 0.355, 0.355, 0.354, 0.354, 0.353, 0.352, 0.196, 0.196, 0.196, 0.196, null, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.371, 0.359, 0.196, 0.34, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90235_0": {
+      "largo_m": 9878.3,
+      "cubierto": 0.06,
+      "kmh_en_cubierto": 11.8,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.359, 0.359, null, null, 0.661, null, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.245, null, 0.255, 0.259, 0.259, 0.247, 0.25, 0.256, null]
+    },
+    "90235_1": {
+      "largo_m": 10609.0,
+      "cubierto": 0.2,
+      "kmh_en_cubierto": 11.1,
+      "segundos_por_metro": [0.257, null, null, null, null, null, 0.42, 0.419, 0.417, 0.419, 0.422, 0.465, null, null, null, null, null, null, null, null, 0.42, 0.412, null, null, null, null, null, null, null, 0.261, 0.275, 0.266, 0.257, 0.301, 0.454, 0.446, 0.596, 0.36, 0.355, 0.355, 0.354, 0.354, 0.353, 0.352, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90236_0": {
+      "largo_m": 17354.2,
+      "cubierto": 0.03,
+      "kmh_en_cubierto": 10.4,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.359, 0.359, null, null, 0.661, null, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.245, null, 0.245, null, null, null, null, null, null, null, null, 0.405, null, null, null, 0.313, 0.349, 0.331, 0.33, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90236_1": {
+      "largo_m": 16100.0,
+      "cubierto": 0.2,
+      "kmh_en_cubierto": 8.8,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, 0.412, 0.412, 0.779, 0.824, 0.908, 0.995, 1.114, 1.023, 0.636, 0.608, 0.621, 0.621, 0.427, null, 0.584, 0.584, 0.584, 0.583, 0.583, 0.632, 0.632, 0.541, 0.428, 0.364, 0.334, 0.326, 0.311, 0.219, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.197, 0.36, 0.355, 0.355, 0.355, 0.354, 0.354, 0.353, 0.352, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.196, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90237_0": {
+      "largo_m": 8167.4,
+      "cubierto": 0.25,
+      "kmh_en_cubierto": 11.1,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.222, 0.222, 0.222, 0.222, 0.221, 0.221, null, 0.22, 0.219, 0.219, 0.219, 0.22, 0.221, 0.222, 0.224, 0.225, 0.229, 0.235, 0.245, 0.249, 0.261, 0.278, 0.304, 0.314, 0.315, 0.305, 0.305, 0.297, 0.296, 0.407, 0.407, 0.416, 0.416, null, null, 0.406, 0.406, 0.421, 0.439, 0.516, 0.697, 0.772, 0.766, null, null]
+    },
+    "90237_1": {
+      "largo_m": 8518.9,
+      "cubierto": 0.22,
+      "kmh_en_cubierto": 9.2,
+      "segundos_por_metro": [0.764, 0.769, 0.78, 0.798, 0.894, 0.973, null, null, null, null, null, null, null, null, null, null, null, 0.74, 0.676, 0.454, 0.642, 0.396, 0.197, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.196, 0.371, 0.371, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90238_0": {
+      "largo_m": 8688.6,
+      "cubierto": 0.3,
+      "kmh_en_cubierto": 10.5,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.221, 0.221, 0.221, 0.22, 0.22, 0.22, 0.219, 0.219, 0.22, 0.22, 0.222, 0.223, 0.225, 0.227, null, 0.232, 0.24, 0.247, 0.255, 0.269, 0.291, 0.309, 0.315, 0.317, 0.305, 0.302, 0.296, 0.339, 0.406, 0.407, 0.406, 0.416, 0.416, 0.416, 0.429, 0.46, 0.48, 0.458, 0.434, 0.419, 0.601, 0.602, 0.427, 0.418, 0.417, 0.416, 0.416, 0.416, 0.414, 0.412, 0.404, 0.372, 0.415, 0.412]
+    },
+    "90238_1": {
+      "largo_m": 9389.2,
+      "cubierto": 0.16,
+      "kmh_en_cubierto": 8.4,
+      "segundos_por_metro": [0.415, 0.415, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.973, 1.034, 0.973, null, null, null, null, null, null, null, null, null, 0.74, 0.676, 0.33, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.364, 0.333, 0.339, 0.413, 0.334, 0.326, 0.325, 0.335, 0.331, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90307_0": {
+      "largo_m": 1921.4,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "90307_1": {
+      "largo_m": 1902.7,
+      "cubierto": 0.0,
+      "kmh_en_cubierto": null,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "C6-016A_0": {
+      "largo_m": 5347.0,
+      "cubierto": 0.1,
+      "kmh_en_cubierto": 11.0,
+      "segundos_por_metro": [0.196, 0.371, 0.371, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, 0.331, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+    },
+    "C6-016A_1": {
+      "largo_m": 5305.1,
+      "cubierto": 0.08,
+      "kmh_en_cubierto": 16.7,
+      "segundos_por_metro": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.223, 0.222, 0.222, 0.222, 0.222, 0.221, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.196, 0.196]
+    }
+  }
+}

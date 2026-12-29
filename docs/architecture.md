@@ -28,6 +28,7 @@ infrastructure ──▶ application ──▶ domain
     <modulo>.controller.ts
     dto/                      <accion>-<entidad>.dto.ts, <entidad>-response.dto.ts
     guards/, decorators/      solo en auth
+    cli/                      entrada por linea de comandos (network)
 ```
 
 | Capa | Contiene | No puede importar |
@@ -36,6 +37,9 @@ infrastructure ──▶ application ──▶ domain
 | `application/` | casos de uso (`ChangeRoleUseCase`, `ProcessVehiclePositionsUseCase`...) y puertos | TypeORM, pg, jose, express, kafkajs, protobufjs, class-validator, `@nestjs/config`, `infrastructure/`, `presentation/` |
 | `infrastructure/` | adaptadores: entidades ORM (`*.orm-entity.ts`) + mappers, Cognito/JWKS, consumidores Kafka, codificadores protobuf, lectura de GTFS | — |
 | `presentation/` | controllers, DTOs de entrada y respuesta, guards y decoradores | `infrastructure/` |
+
+`src/cli/` arranca los comandos: cada uno compone su propio modulo de Nest solo con lo que necesita, sin levantar el
+API. Van en `src/` y no en `scripts/` para que queden en la imagen de produccion (`node dist/cli/<comando>`).
 
 ## Convenciones
 
@@ -65,11 +69,11 @@ conecta `photonGeocoderProvider` en su `*.module.ts`.
   infraestructura ni sus puertos.
 - Si un modulo necesita datos de otro, define **su propio puerto** y un adaptador que llama al caso
   de uso exportado: `monitoring` declara `NetworkCatalogPort` y `NetworkModuleCatalogAdapter` llama a
-  `GetActiveNetworkCatalogUseCase` de `network`. Si `network` pasa a ser un servicio aparte, solo
+  `GetRouteLinesUseCase` y `ListActiveFeedsUseCase` de `network`. Si `network` pasa a ser un servicio aparte, solo
   cambia ese adaptador.
 
 ```
-network ──GetActiveNetworkCatalogUseCase──▶ monitoring ◀── Kafka telemetry.vehicle-position
+network ──GetRouteLines / ListActiveFeeds──▶ monitoring ◀── Kafka telemetry.vehicle-position
 transport (flota; homologacion de vehicle_id pendiente) ─ ─ ─▶ monitoring
 users ──ProvisionUserUseCase──▶ auth ──guards/decoradores──▶ controllers de todos los modulos
 ```

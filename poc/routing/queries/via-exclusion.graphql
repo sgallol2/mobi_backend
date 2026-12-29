@@ -1,0 +1,28 @@
+query ViaExclusion($origen: PlanLabeledLocationInput!, $destino: PlanLabeledLocationInput!, $salida: OffsetDateTime!,
+                   $via: [PlanViaLocationInput!], $preferencias: PlanPreferencesInput, $itinerarios: Int!, $ventana: Duration) {
+  planConnection(
+    origin: $origen
+    destination: $destino
+    dateTime: { earliestDeparture: $salida }
+    via: $via
+    first: $itinerarios
+    searchWindow: $ventana
+    preferences: $preferencias
+  ) {
+    routingErrors { code description }
+    edges {
+      node {
+        start
+        end
+        legs {
+          mode
+          from { stop { gtfsId } lat lon arrival { scheduledTime } departure { scheduledTime } }
+          to { stop { gtfsId } lat lon arrival { scheduledTime } departure { scheduledTime } }
+          route { gtfsId agency { gtfsId } }
+          trip { gtfsId }
+          intermediateStops { gtfsId }
+        }
+      }
+    }
+  }
+}
