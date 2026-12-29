@@ -1,3 +1,4 @@
+import * as geoPoint from '../../../../shared/domain/value-objects/geo-point.vo';
 import { LatLon } from '../../../../shared/domain/value-objects/geo-point.vo';
 import { NetworkSnapshot } from '../value-objects/network-snapshot.vo';
 import { matchToNetwork } from './network-match';
@@ -39,6 +40,25 @@ describe('matchToNetwork', () => {
     expect(m.status).toBe('ROUTE_ONLY');
     expect(m.flags).toEqual(['TRIP_NOT_IN_GTFS']);
     expect(m.confidence).toBe(0.6); // sobre el trazado de la ruta
+  });
+
+  it('sin viaje reconocido mide una sola vez cada trazado, no una por viaje', () => {
+    // Trazado paralelo, unos 500 m al oriente (p. ej. el otro sentido).
+    const other: LatLon[] = [[6.28, -75.545], [6.29, -75.545]];
+    const shapes: Record<string, LatLon[]> = { a1: SHAPE, a2: SHAPE, b1: other, a3: SHAPE, b2: other };
+    const net: NetworkSnapshot = {
+      ...catalog,
+      shapeOfTrip: (t) => shapes[t] ?? null,
+      tripsOfRoute: () => Object.keys(shapes),
+    };
+    const distance = jest.spyOn(geoPoint, 'distanceToPolylineM');
+
+    const m = matchToNetwork({ routeId: '90210', tripId: null, ...at(520) }, net, 50);
+
+    expect(distance).toHaveBeenCalledTimes(2);
+    expect(m.status).toBe('ROUTE_ONLY');
+    expect(m.shapeDistanceM).toBeLessThan(50); // gana el segundo trazado
+    distance.mockRestore();
   });
 
   it('UNMATCHED: sin ruta o ruta desconocida', () => {

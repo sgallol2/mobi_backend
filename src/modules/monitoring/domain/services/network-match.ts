@@ -34,9 +34,12 @@ export function matchToNetwork(
   }
 
   let best: { tripId: string; d: number } | null = null;
+  // Muchos viajes comparten trazado y la distancia solo depende de este: se mide una vez por trazado.
+  const measured = new Set<object>();
   for (const tripId of candidates) {
     const shape = net.shapeOfTrip(tripId);
-    if (!shape) continue;
+    if (!shape || measured.has(shape)) continue;
+    measured.add(shape);
     const d = distanceToPolylineM([ev.lat, ev.lon], shape);
     if (!best || d < best.d) best = { tripId, d };
   }
