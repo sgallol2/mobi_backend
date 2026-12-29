@@ -1,0 +1,287 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="telemetry-flow" name="Telemetry data flow">
+    <mxGraphModel dx="1953" dy="862" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2300" pageHeight="1320" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#232F3E;" value="Plataforma de Movilidad Accesible · Flujo de la telemetría: de la agencia al lago de datos en S3" vertex="1">
+          <mxGeometry height="34" width="1600" x="20" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#545B64;whiteSpace=wrap;" value="Los receptores solo autentican y guardan lo que llega; el normalizador traduce. Toda fuente escribe el mismo RawTelemetry en telemetry.raw: una agencia nueva agrega un receptor o un decodificador, nunca un cambio en los módulos. Los números siguen el recorrido de una posición." vertex="1">
+          <mxGeometry height="22" width="1900" x="20" y="44" as="geometry" />
+        </mxCell>
+        <mxCell id="g_prov" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=#5A6C86;fontColor=#232F3E;" value="Proveedores de datos (actores)" vertex="1">
+          <mxGeometry height="760" width="260" x="20" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="g_ing" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#FFFBF5;strokeColor=#ED7100;fontColor=#D86613;" value="Ingesta · Python (EC2 de ingesta, Docker)" vertex="1">
+          <mxGeometry height="930" width="340" x="320" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="g_kafka" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#F8F9FA;strokeColor=#232F3E;fontColor=#232F3E;" value="Kafka (EC2, 1 broker, KRaft)" vertex="1">
+          <mxGeometry height="870" width="300" x="720" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="g_app" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#F3F8FC;strokeColor=#147EBA;fontColor=#147EBA;" value="Monolito backend · NestJS (módulos de la aplicación)" vertex="1">
+          <mxGeometry height="710" width="480" x="1090" y="590" as="geometry" />
+        </mxCell>
+        <mxCell id="g_lake" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#F7FBF4;strokeColor=#3F8624;fontColor=#3F8624;" value="Lago de datos · S3 + Glue + Athena" vertex="1">
+          <mxGeometry height="760" width="380" x="1880" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="p_sim" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFF4E5;strokeColor=#ED7100;strokeWidth=1.5;dashed=1;dashPattern=8 4;fontColor=#232F3E;" value="&lt;b&gt;Agencia simulada&lt;/b&gt;&lt;br&gt;CSV histórico de la Secretaría de Movilidad (Transportes Aranjuez Santa Cruz, marzo de 2026), guardado en S3 Raw&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#ED7100&quot;&gt;simulación actual&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="110" width="220" x="40" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p_http" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;Agencia con sistema AVL&lt;/b&gt;&lt;br&gt;nos envía las posiciones (JSON o GTFS-RT)&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;receptor listo · sin agencias aún&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="85" width="220" x="40" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="p_feed" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Agencia con API o feed GTFS-RT&lt;/b&gt;&lt;br&gt;nosotros la consultamos&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;etapa 3 · planeada&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="220" x="40" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="p_stream" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Agencia con stream WebSocket / SSE&lt;/b&gt;&lt;br&gt;abrimos la conexión y ella transmite&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;etapa 4 · solo si una agencia lo exige&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="220" x="40" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="p_file" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Agencia que exporta archivos&lt;/b&gt;&lt;br&gt;(S3, SFTP)&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="220" x="40" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="p_gps" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Buses con GPS conectados directamente&lt;/b&gt;&lt;br&gt;(MQTT)&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;solo si una agencia conecta dispositivos&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="220" x="40" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="g_simbox" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fontSize=11;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=#ED7100;fontColor=#ED7100;" value="Simulación (actual)" vertex="1">
+          <mxGeometry height="135" width="310" x="335" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="i_prep" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFF4E5;strokeColor=#ED7100;strokeWidth=1.5;dashed=1;dashPattern=8 4;fontColor=#232F3E;" value="&lt;b&gt;preparar&lt;/b&gt;&lt;br&gt;CSV → particiones por hora + checkpoint" vertex="1">
+          <mxGeometry height="70" width="135" x="345" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="i_replay" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFF4E5;strokeColor=#ED7100;strokeWidth=1.5;dashed=1;dashPattern=8 4;fontColor=#232F3E;" value="&lt;b&gt;replay&lt;/b&gt;&lt;br&gt;reloj simulado, un tick por minuto" vertex="1">
+          <mxGeometry height="70" width="140" x="495" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="i_simnote" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=10;fontColor=#ED7100;" value="&lt;i&gt;mismo camino que una agencia real: API key, Idempotency-Key, reintentos&lt;/i&gt;" vertex="1">
+          <mxGeometry height="32" width="205" x="345" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="i_http" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;Receptor HTTP&lt;/b&gt; · POST /telemetry/v1/positions&lt;br&gt;API key por agencia · &lt;b&gt;202 solo con Kafka confirmado&lt;/b&gt; · Idempotency-Key · límite por fuente&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="85" width="300" x="345" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="i_poll" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Consultor (poller)&lt;/b&gt; · pregunta cada N s; ETag / If-Modified-Since, reintentos, búfer local&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;etapa 3 · planeada&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="300" x="345" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="i_stream" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Cliente de stream&lt;/b&gt; · abre y mantiene la conexión con la agencia; reconecta y retoma desde el último id&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;etapa 4 · solo si se exige&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="300" x="345" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="i_file" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Receptor de archivos&lt;/b&gt; · evento de S3 o revisión del SFTP&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="300" x="345" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="i_mqtt" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;AWS IoT Core + puente&lt;/b&gt; a telemetry.raw&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;solo si se conectan dispositivos&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="80" width="300" x="345" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="i_reg" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#AAB7B8;fontColor=#545B64;fontSize=10;" value="&lt;b&gt;Registro de fuentes&lt;/b&gt; (formato, tipo de receptor, simulada, límite, regla GTFS) y &lt;b&gt;hashes de las API keys&lt;/b&gt; · JSON en S3" vertex="1">
+          <mxGeometry height="50" width="300" x="345" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="i_norm" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;Normalizador&lt;/b&gt; · grupo ingestion-normalizer&lt;br&gt;decodificador por formato (mobi_json_v1, gtfs_rt, secretaria_json) → reglas de calidad → emparejamiento con el GTFS → EventEnvelope{VehiclePosition}&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="115" width="300" x="345" y="885" as="geometry" />
+        </mxCell>
+        <mxCell id="k_raw" parent="1" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.06;whiteSpace=wrap;html=1;fontSize=11;fixedSize=0;fillColor=#E9ECEF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;telemetry.raw&lt;/b&gt;&lt;br&gt;RawTelemetry, bytes tal como llegaron&lt;br&gt;clave: source_id" vertex="1">
+          <mxGeometry height="75" width="240" x="750" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="k_vp" parent="1" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.06;whiteSpace=wrap;html=1;fontSize=11;fixedSize=0;fillColor=#E9ECEF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;telemetry.vehicle-position&lt;/b&gt;&lt;br&gt;GTFS-RT VehiclePosition + IngestionInfo&lt;br&gt;clave: vehicle_key" vertex="1">
+          <mxGeometry height="75" width="240" x="750" y="882" as="geometry" />
+        </mxCell>
+        <mxCell id="k_rej" parent="1" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.06;whiteSpace=wrap;html=1;fontSize=11;fixedSize=0;fillColor=#E9ECEF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;telemetry.raw.rejected&lt;/b&gt;&lt;br&gt;original + reject_reason" vertex="1">
+          <mxGeometry height="60" width="240" x="750" y="990" as="geometry" />
+        </mxCell>
+        <mxCell id="k_dom" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fontSize=10;fontStyle=2;dashed=1;dashPattern=2 3;fillColor=none;strokeColor=#879196;fontColor=#545B64;" value="Eventos de dominio · planeados&lt;br&gt;los publica el relay del outbox (worker)" vertex="1">
+          <mxGeometry height="235" width="260" x="740" y="1050" as="geometry" />
+        </mxCell>
+        <mxCell id="k_op" parent="1" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.06;whiteSpace=wrap;html=1;fontSize=11;fixedSize=0;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="monitoring.operational-event" vertex="1">
+          <mxGeometry height="40" width="240" x="750" y="1092" as="geometry" />
+        </mxCell>
+        <mxCell id="k_inc" parent="1" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.06;whiteSpace=wrap;html=1;fontSize=11;fixedSize=0;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="incident.report" vertex="1">
+          <mxGeometry height="40" width="240" x="750" y="1155" as="geometry" />
+        </mxCell>
+        <mxCell id="k_jou" parent="1" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.06;whiteSpace=wrap;html=1;fontSize=11;fixedSize=0;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="journey.lifecycle" vertex="1">
+          <mxGeometry height="40" width="240" x="750" y="1220" as="geometry" />
+        </mxCell>
+        <mxCell id="a_feed" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;Feed GTFS-RT&lt;/b&gt; /monitoring/gtfs-rt&lt;br&gt;→ OpenTripPlanner, apps móvil y web" vertex="1">
+          <mxGeometry height="65" width="210" x="1110" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="a_mon" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;fillColor=#E6F2FA;strokeColor=#147EBA;" value="&lt;b&gt;monitoring&lt;/b&gt;&lt;br&gt;vehicle_state, vehículos sin señal, alertas&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado (consumidor)&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="75" width="210" x="1110" y="882" as="geometry" />
+        </mxCell>
+        <mxCell id="a_rds" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;RDS PostgreSQL&lt;/b&gt;&lt;br&gt;un esquema por módulo" vertex="1">
+          <mxGeometry height="75" width="180" x="1370" y="882" as="geometry" />
+        </mxCell>
+        <mxCell id="a_inc" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;fillColor=#FFFFFF;" value="&lt;b&gt;incidents&lt;/b&gt;&lt;br&gt;reportes de usuarios" vertex="1">
+          <mxGeometry height="55" width="150" x="1110" y="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="a_jou" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;fillColor=#FFFFFF;" value="&lt;b&gt;journeys&lt;/b&gt;&lt;br&gt;recalcula viajes activos" vertex="1">
+          <mxGeometry height="55" width="150" x="1290" y="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="a_others" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#AAB7B8;fontColor=#545B64;" value="network · transport · users · auth" vertex="1">
+          <mxGeometry height="35" width="330" x="1110" y="1110" as="geometry" />
+        </mxCell>
+        <mxCell id="a_ana" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;fillColor=#FFFFFF;" value="&lt;b&gt;analytics&lt;/b&gt;&lt;br&gt;consulta Athena" vertex="1">
+          <mxGeometry height="55" width="210" x="1110" y="1200" as="geometry" />
+        </mxCell>
+        <mxCell id="g_lsink" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fontSize=10;dashed=1;dashPattern=8 4;fillColor=#FFFBF5;strokeColor=#ED7100;fontColor=#D86613;" value="EC2 de ingesta · ingestion-lake-sink" vertex="1">
+          <mxGeometry height="175" width="250" x="1600" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="l_sink" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;lake-sink&lt;/b&gt;&lt;br&gt;grupo lake-sink: lee los tres topics de telemetría; escribe cada 2 min y confirma en Kafka después de escribir&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="130" width="220" x="1615" y="452" as="geometry" />
+        </mxCell>
+        <mxCell id="s_raw" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#EEF6E8;strokeColor=#3F8624;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;S3 Raw&lt;/b&gt; · JSON Lines con gzip&lt;br&gt;raw/telemetry (tal cual) · raw/quarantine (rechazados)&lt;br&gt;raw/undecodable · CSV histórico, GTFS, OSM&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado (lake-sink)&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="115" width="320" x="1910" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="s_tru" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#EEF6E8;strokeColor=#3F8624;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;S3 Trusted&lt;/b&gt; · Parquet por event_date y source_mode&lt;br&gt;&lt;b&gt;vehicle_position&lt;/b&gt;&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;&lt;br&gt;operational_event, report_event, journey_lifecycle_event&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;con los eventos de dominio · planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="135" width="320" x="1910" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ref" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#EEF6E8;strokeColor=#3F8624;strokeWidth=1.5;fontColor=#232F3E;dashed=1;dashPattern=2 3;" value="&lt;b&gt;S3 Refined&lt;/b&gt;&lt;br&gt;llegadas a paradas, frecuencias, tiempos de viaje, fallas de equipos&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="85" width="320" x="1910" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ath" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#EEF6E8;strokeColor=#3F8624;strokeWidth=1.5;fontColor=#232F3E;dashed=1;dashPattern=2 3;" value="&lt;b&gt;Glue Data Catalog + Athena&lt;/b&gt;&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="65" width="320" x="1910" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="f_sim1" edge="1" parent="1" source="p_sim" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#ED7100;dashed=1;dashPattern=8 4;fontColor=#ED7100;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="i_prep" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_sim2" edge="1" parent="1" source="i_prep" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#ED7100;dashed=1;dashPattern=8 4;fontColor=#ED7100;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="i_replay" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_sim3" edge="1" parent="1" source="i_replay" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#ED7100;dashed=1;dashPattern=8 4;fontColor=#ED7100;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" target="i_http" value="HTTP">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_p1" edge="1" parent="1" source="p_http" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="i_http" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;1&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_p2" edge="1" parent="1" source="p_feed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="i_poll" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_p3" edge="1" parent="1" source="p_stream" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="i_stream" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_p4" edge="1" parent="1" source="p_file" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="i_file" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_p5" edge="1" parent="1" source="p_gps" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="i_mqtt" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_r1" edge="1" parent="1" source="i_http" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="k_raw" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;2&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="322" />
+              <mxPoint x="690" y="507" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_r2" edge="1" parent="1" source="i_poll" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="k_raw" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="430" />
+              <mxPoint x="690" y="507" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_r3" edge="1" parent="1" source="i_stream" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="k_raw" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="540" />
+              <mxPoint x="690" y="507" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_r4" edge="1" parent="1" source="i_file" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="k_raw" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="650" />
+              <mxPoint x="690" y="507" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_r5" edge="1" parent="1" source="i_mqtt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="k_raw" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="760" />
+              <mxPoint x="690" y="507" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_n1" edge="1" parent="1" source="k_raw" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=0;exitY=0.8;entryX=0.85;entryY=0;" target="i_norm" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;3&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="705" y="530" />
+              <mxPoint x="705" y="875" />
+              <mxPoint x="600" y="875" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_n2" edge="1" parent="1" source="i_norm" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" target="k_vp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_n3" edge="1" parent="1" source="i_norm" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.9;entryX=0;entryY=0.5;" target="k_rej" value="inválido">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="1020" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_m1" edge="1" parent="1" source="k_vp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="a_mon" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;4&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_m2" edge="1" parent="1" source="a_mon" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="a_rds" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_m3" edge="1" parent="1" source="a_mon" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="a_feed" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_port1" edge="1" parent="1" source="a_inc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#147EBA;dashed=1;dashPattern=2 3;fontColor=#147EBA;strokeWidth=1.5;exitX=0.5;exitY=0;entryX=0.2;entryY=1;" target="a_mon" value="puerto">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_port2" edge="1" parent="1" source="a_mon" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#147EBA;dashed=1;dashPattern=2 3;fontColor=#147EBA;strokeWidth=1.5;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" target="a_jou" value="puerto">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1365" y="990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_out" edge="1" parent="1" source="g_app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=0;exitY=0.8127;entryX=1;entryY=0.5;" target="k_dom" value="outbox">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l1" edge="1" parent="1" source="g_kafka" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.1;entryX=0;entryY=0.5;" target="l_sink" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;5&lt;/span&gt; los tres topics de telemetría">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="517" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_l2" edge="1" parent="1" source="l_sink" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=0.9;exitY=0;entryX=0;entryY=0.5;" target="s_raw" value="originales + cuarentena">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1813" y="347" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_l3" edge="1" parent="1" source="l_sink" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s_tru" value="Parquet">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l4" edge="1" parent="1" source="s_tru" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s_ref" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;6&lt;/span&gt; compactación + dedupe por event_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l5" edge="1" parent="1" source="s_ref" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s_ath" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l6" edge="1" parent="1" source="s_ath" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="a_ana" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1600" y="882" />
+              <mxPoint x="1600" y="1227" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAB7B8;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=8;fontSize=11;fontColor=#232F3E;" value="&lt;b&gt;Leyenda&lt;/b&gt;&lt;br&gt;&lt;font color=&#39;#232F3E&#39;&gt;&lt;b&gt;━━&lt;/b&gt;&lt;/font&gt;&amp;nbsp; camino implementado (listo para agencias reales)&lt;br&gt;&lt;font color=&#39;#ED7100&#39;&gt;&lt;b&gt;╍╍&lt;/b&gt;&lt;/font&gt;&amp;nbsp; simulación actual: hoy es la única fuente activa&lt;br&gt;&lt;font color=&#39;#879196&#39;&gt;&lt;b&gt;┈┈&lt;/b&gt;&lt;/font&gt;&amp;nbsp; planeado o futuro, según los actores&lt;br&gt;&lt;font color=&#39;#147EBA&#39;&gt;&lt;b&gt;┈┈&lt;/b&gt;&lt;/font&gt;&amp;nbsp; puerto en proceso entre módulos (sin Kafka)&lt;br&gt;Los hexágonos son topics de Kafka; las cajas punteadas aún no existen." vertex="1">
+          <mxGeometry height="110" width="640" x="20" y="1065" as="geometry" />
+        </mxCell>
+        <mxCell id="steps" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAB7B8;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=8;fontSize=11;fontColor=#232F3E;" value="&lt;b&gt;Recorrido de una posición&lt;/b&gt;&lt;br&gt;&lt;b&gt;1&lt;/b&gt;&amp;nbsp; La agencia envía posiciones con su API key.&lt;br&gt;&lt;b&gt;2&lt;/b&gt;&amp;nbsp; El receptor guarda los bytes tal cual en telemetry.raw y responde 202 solo cuando Kafka confirma (si no, 503 + Retry-After y la agencia reintenta).&lt;br&gt;&lt;b&gt;3&lt;/b&gt;&amp;nbsp; El normalizador decodifica, valida y empareja con el GTFS; lo inválido va a telemetry.raw.rejected.&lt;br&gt;&lt;b&gt;4&lt;/b&gt;&amp;nbsp; monitoring actualiza el estado del vehículo y el feed GTFS-RT.&lt;br&gt;&lt;b&gt;5&lt;/b&gt;&amp;nbsp; lake-sink (EC2 de ingesta) copia los topics a S3 Raw y Trusted.&lt;br&gt;&lt;b&gt;6&lt;/b&gt;&amp;nbsp; La compactación arma Refined; analytics consulta con Athena." vertex="1">
+          <mxGeometry height="135" width="520" x="720" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="future" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAB7B8;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=8;fontSize=11;fontColor=#232F3E;" value="&lt;b&gt;Incorporación de agencias (futuro)&lt;/b&gt;&lt;br&gt;• El receptor depende de lo que ofrezca cada agencia: nos envía → receptor HTTP (listo); API o feed GTFS-RT → consultor (etapa 3); WebSocket/SSE → cliente de stream (etapa 4); archivos → receptor de archivos; GPS directos → MQTT con IoT Core.&lt;br&gt;• Una fuente nueva solo agrega su entrada en el registro de fuentes, su API key y, si su formato es nuevo, un decodificador. Los topics y los módulos no cambian.&lt;br&gt;• Las agencias no escriben directo en Kafka: no se expone a internet y cada una necesitaría un cliente de Kafka, credenciales propias y nuestro contrato RawTelemetry. El replay sí puede escribir directo en telemetry.raw para pruebas (--salida kafka).&lt;br&gt;• La agencia simulada está marcada como &lt;i&gt;simulada&lt;/i&gt; (source_mode = REPLAY). Con la primera agencia real, los datos simulados y los reales se separan (otro entorno o prefijo de topics)." vertex="1">
+          <mxGeometry height="165" width="580" x="1260" y="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

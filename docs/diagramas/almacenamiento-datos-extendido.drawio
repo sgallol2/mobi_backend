@@ -1,0 +1,232 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="data-storage" name="Almacenamiento de datos">
+    <mxGraphModel dx="2641" dy="1165" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2300" pageHeight="1240" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#232F3E;" value="Plataforma de Movilidad Accesible · Almacenamiento de datos: base de datos, caché y lago en S3" vertex="1">
+          <mxGeometry height="34" width="1600" x="20" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=12;fontColor=#545B64;" value="Qué se guarda, dónde y por cuánto tiempo. Complementa a flujo-telemetria.drawio, que detalla cómo llegan las posiciones de los buses. Los números siguen una búsqueda de ruta; las letras, los procesos por lotes." vertex="1">
+          <mxGeometry height="22" width="1900" x="20" y="44" as="geometry" />
+        </mxCell>
+        <mxCell id="g_src" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=#5A6C86;fontColor=#232F3E;" value="Actores y fuentes" vertex="1">
+          <mxGeometry height="1110" width="260" x="20" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="g_app" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#F3F8FC;strokeColor=#147EBA;fontColor=#147EBA;" value="Monolito backend · NestJS (módulos)" vertex="1">
+          <mxGeometry height="690" width="480" x="330" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="g_otp" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#FFFBF5;strokeColor=#ED7100;fontColor=#D86613;" value="Motor de rutas · EC2" vertex="1">
+          <mxGeometry height="100" width="500" x="890" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="g_rds" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#F8F9FA;strokeColor=#232F3E;fontColor=#232F3E;" value="RDS PostgreSQL + PostGIS · un esquema por módulo" vertex="1">
+          <mxGeometry height="575" width="500" x="890" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="g_ing" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#FFFBF5;strokeColor=#ED7100;fontColor=#D86613;" value="Ingesta en streaming" vertex="1">
+          <mxGeometry height="140" width="480" x="330" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="g_bat" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#FFFBF5;strokeColor=#ED7100;fontColor=#D86613;" value="Procesos por lotes · Python, coordinados por Airflow" vertex="1">
+          <mxGeometry height="200" width="480" x="330" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="g_lake" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#F7FBF4;strokeColor=#3F8624;fontColor=#3F8624;" value="Lago de datos · S3 + Glue + Athena" vertex="1">
+          <mxGeometry height="360" width="940" x="890" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="g_use" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=13;fillColor=#F3F8FC;strokeColor=#147EBA;fontColor=#147EBA;" value="Consumo analítico" vertex="1">
+          <mxGeometry height="360" width="370" x="1890" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="s_app" parent="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;App móvil y web&lt;/b&gt;&lt;br&gt;búsquedas, viajes, perfil de accesibilidad y reportes" vertex="1">
+          <mxGeometry height="85" width="220" x="40" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="s_bus" parent="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFF4E5;strokeColor=#ED7100;strokeWidth=1.5;dashed=1;dashPattern=8 4;fontColor=#232F3E;" value="&lt;b&gt;Agencias de transporte&lt;/b&gt;&lt;br&gt;posiciones, subidas y bajadas&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#ED7100&quot;&gt;hoy: agencia simulada&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="85" width="220" x="40" y="872" as="geometry" />
+        </mxCell>
+        <mxCell id="s_net" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;GTFS, OSM y relieve&lt;/b&gt;&lt;br&gt;Metro, Alcaldía, OpenStreetMap&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;en uso&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="75" width="220" x="40" y="1025" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ctx" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Contexto&lt;/b&gt;&lt;br&gt;centros de salud, clima, festivos y cierres viales&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="75" width="220" x="40" y="1110" as="geometry" />
+        </mxCell>
+        <mxCell id="a_jou" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;journeys&lt;/b&gt;&lt;br&gt;busca origen y destino (Photon)&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;&lt;br&gt;planifica, personaliza y sigue el viaje&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;&lt;br&gt;&lt;br&gt;OTP y la caché quedan detrás de puertos: cambiar a Redis solo reemplaza un adaptador" vertex="1">
+          <mxGeometry height="230" width="190" x="375" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="a_usr" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;users y accessibility&lt;/b&gt;&lt;br&gt;perfil y consentimientos&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="65" width="190" x="375" y="388" as="geometry" />
+        </mxCell>
+        <mxCell id="a_net" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;network&lt;/b&gt;&lt;br&gt;rutas, trazados y paradas&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado (lee archivos)&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="75" width="190" x="375" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="a_mon" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#E6F2FA;strokeColor=#147EBA;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;monitoring&lt;/b&gt;&lt;br&gt;ubica cada bus en su ruta&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="75" width="190" x="375" y="605" as="geometry" />
+        </mxCell>
+        <mxCell id="a_inc" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;fillColor=#FFFFFF;" value="&lt;b&gt;incidents&lt;/b&gt;&lt;br&gt;reportes de usuarios" vertex="1">
+          <mxGeometry height="50" width="190" x="375" y="708" as="geometry" />
+        </mxCell>
+        <mxCell id="a_mem" parent="1" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFF8DB;strokeColor=#C79A00;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;Memoria del proceso&lt;/b&gt;&lt;br&gt;trazados y viaje → ruta de las líneas con telemetría&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;hoy: catálogo de alimentadoras&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="110" width="170" x="620" y="526" as="geometry" />
+        </mxCell>
+        <mxCell id="o_otp" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;OpenTripPlanner&lt;/b&gt; · grafo en memoria: calles, relieve y horarios de 4 GTFS&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;desplegado&lt;/font&gt;&lt;/i&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt; · el backend aún no lo consulta&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="58" width="460" x="910" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="d_cac" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFF8DB;strokeColor=#C79A00;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#232F3E;" value="&lt;b&gt;Caché de rutas&lt;/b&gt; · tabla UNLOGGED con vencimiento&lt;br&gt;respuestas de OTP sin datos del usuario: 5 a 10 min · alternativas mostradas: 30 min" vertex="1">
+          <mxGeometry height="62" width="460" x="910" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="d_via" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Viajes iniciados&lt;/b&gt; · ruta elegida, tramos y progreso&lt;br&gt;30 días; última posición y restricciones se borran al terminar" vertex="1">
+          <mxGeometry height="54" width="460" x="910" y="312" as="geometry" />
+        </mxCell>
+        <mxCell id="d_usr" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;Usuarios&lt;/b&gt; · perfil de accesibilidad y consentimientos &lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;&lt;br&gt;lugares frecuentes &lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt; · mientras exista la cuenta" vertex="1">
+          <mxGeometry height="60" width="460" x="910" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="d_red" parent="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Red vigente&lt;/b&gt; · rutas, trazados, paradas y su orden, accesibilidad y centros de salud&lt;br&gt;sin horarios ni calendarios: los usa OTP&lt;br&gt;solo la versión activa; las anteriores quedan en S3 Raw" vertex="1">
+          <mxGeometry height="85" width="460" x="910" y="468" as="geometry" />
+        </mxCell>
+        <mxCell id="d_ope" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;Operación&lt;/b&gt; · último estado de cada bus &lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;&lt;br&gt;alertas &lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt; · el historial de posiciones va al lago" vertex="1">
+          <mxGeometry height="65" width="460" x="910" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="d_rep" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Reportes ciudadanos&lt;/b&gt; y su historial de estados" vertex="1">
+          <mxGeometry height="50" width="460" x="910" y="708" as="geometry" />
+        </mxCell>
+        <mxCell id="k_top" parent="1" style="shape=hexagon;perimeter=hexagonPerimeter2;size=0.06;whiteSpace=wrap;html=1;fontSize=11;fixedSize=0;fillColor=#E9ECEF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;Topics de Kafka&lt;/b&gt;&lt;br&gt;detalle en flujo-telemetria&lt;br&gt;&lt;i&gt;eventos de dominio: planeados&lt;/i&gt;" vertex="1">
+          <mxGeometry height="85" width="205" x="345" y="872" as="geometry" />
+        </mxCell>
+        <mxCell id="l_sink" parent="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#FFFFFF;strokeColor=#232F3E;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;lake-sink&lt;/b&gt;&lt;br&gt;copia los topics al lago cada 2 min&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="85" width="190" x="605" y="872" as="geometry" />
+        </mxCell>
+        <mxCell id="b_net" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Actualizar la red&lt;/b&gt; · descargar, validar, comparar, aprobar (una persona) y cargar por versión&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;scripts listos&lt;/font&gt;&lt;/i&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt; · carga en la BD y Airflow planeados&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="70" width="450" x="345" y="1032" as="geometry" />
+        </mxCell>
+        <mxCell id="b_ref" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;" value="&lt;b&gt;Preparar los datos&lt;/b&gt; · compactar, quitar duplicados, validar y calcular indicadores&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="65" width="450" x="345" y="1115" as="geometry" />
+        </mxCell>
+        <mxCell id="z_raw" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#EEF6E8;strokeColor=#3F8624;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;S3 Raw&lt;/b&gt; · sin modificar&lt;br&gt;&lt;br&gt;telemetría original y rechazados&lt;br&gt;GTFS por versión y OSM&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;&lt;br&gt;&lt;br&gt;centros de salud, clima, festivos y cierres&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="305" width="250" x="910" y="875" as="geometry" />
+        </mxCell>
+        <mxCell id="z_tru" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#EEF6E8;strokeColor=#3F8624;strokeWidth=1.5;fontColor=#232F3E;" value="&lt;b&gt;S3 Trusted&lt;/b&gt; · validado, Parquet&lt;br&gt;&lt;br&gt;vehicle_position, con subidas y bajadas&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#3F8624&quot;&gt;implementado&lt;/font&gt;&lt;/i&gt;&lt;br&gt;&lt;br&gt;operational_event, report_event, journey_lifecycle_event&lt;br&gt;resumen de búsquedas y barreras, sin usuario ni ubicación exacta&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="305" width="250" x="1235" y="875" as="geometry" />
+        </mxCell>
+        <mxCell id="z_ref" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#EEF6E8;strokeColor=#3F8624;strokeWidth=1.5;fontColor=#232F3E;dashed=1;dashPattern=2 3;" value="&lt;b&gt;S3 Refined&lt;/b&gt; · listo para usar&lt;br&gt;&lt;br&gt;llegadas a paradas, frecuencias y tiempos por tramo&lt;br&gt;fallas de equipos&lt;br&gt;demanda por zona y paradas críticas&lt;br&gt;variables para ML&lt;br&gt;predicción y valor real&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="305" width="250" x="1560" y="875" as="geometry" />
+        </mxCell>
+        <mxCell id="u_ath" parent="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;fillColor=#FFFFFF;" value="&lt;b&gt;analytics&lt;/b&gt;&lt;br&gt;consulta Refined con Athena: tableros e informes&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="85" width="330" x="1910" y="885" as="geometry" />
+        </mxCell>
+        <mxCell id="u_pre" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=11;spacing=6;fillColor=#F7F7F7;strokeColor=#879196;strokeWidth=1.5;dashed=1;dashPattern=2 3;fontColor=#545B64;fillColor=#FFFFFF;" value="&lt;b&gt;Predicción de llegadas&lt;/b&gt; · Python&lt;br&gt;1.º estimador estadístico · 2.º modelo de ML, solo si lo supera&lt;br&gt;publica en telemetry.trip-update, que consume monitoring&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#545B64&quot;&gt;planeado&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="105" width="330" x="1910" y="1060" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" edge="1" parent="1" source="s_app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.4941;entryX=0;entryY=0.1116;" target="g_app" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;1&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" edge="1" parent="1" source="a_jou" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.1043;entryX=0;entryY=0.5;startArrow=block;startFill=1;" target="o_otp" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;3&lt;/span&gt; si no está en caché">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" edge="1" parent="1" source="a_jou" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.6348;entryX=0;entryY=0.5;startArrow=block;startFill=1;" target="d_cac" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;2&lt;/span&gt; &lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;5&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f4" edge="1" parent="1" source="a_jou" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.9304;entryX=0;entryY=0.5;startArrow=block;startFill=1;" target="d_via" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;6&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f5" edge="1" parent="1" source="a_jou" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#147EBA;dashed=1;dashPattern=2 3;fontColor=#147EBA;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="a_usr" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;4&lt;/span&gt; puerto">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f6" edge="1" parent="1" source="a_usr" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.4923;entryX=0;entryY=0.5;startArrow=block;startFill=1;" target="d_usr" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7" edge="1" parent="1" source="a_net" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.24;entryX=0;entryY=0.3529;startArrow=block;startFill=1;" target="d_red" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f8" edge="1" parent="1" source="a_net" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.8267;entryX=0;entryY=0.1455;" target="a_mem" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f9" edge="1" parent="1" source="a_mon" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.2;entryX=0;entryY=0.8545;" target="a_mem" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f10" edge="1" parent="1" source="a_mon" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.76;entryX=0;entryY=0.8;startArrow=block;startFill=1;" target="d_ope" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f11" edge="1" parent="1" source="a_inc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=block;startFill=1;" target="d_rep" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f12" edge="1" parent="1" source="k_top" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=0.0585;exitY=0;entryX=0;entryY=0.5;" target="a_mon" value="posiciones">
+          <mxGeometry relative="1" x="-0.62" as="geometry">
+            <Array as="points">
+              <mxPoint x="357" y="642" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f13" edge="1" parent="1" source="g_app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=0.3958;exitY=1;entryX=0.8537;entryY=0;" target="k_top" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;7&lt;/span&gt; outbox">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f14" edge="1" parent="1" source="s_bus" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#ED7100;dashed=1;dashPattern=8 4;fontColor=#ED7100;exitX=1;exitY=0.4941;entryX=0;entryY=0.4941;" target="k_top" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f15" edge="1" parent="1" source="k_top" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.4941;entryX=0;entryY=0.4941;" target="l_sink" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f16" edge="1" parent="1" source="l_sink" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.4941;entryX=0;entryY=0.2056;" target="g_lake" value="Raw y Trusted">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f17" edge="1" parent="1" source="s_net" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.4933;entryX=0;entryY=0.4286;" target="b_net" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;A&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f18" edge="1" parent="1" source="s_ctx" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.8;" target="b_net" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="305" y="1147" />
+              <mxPoint x="305" y="1088" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f19" edge="1" parent="1" source="b_net" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.6295;" target="z_raw" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;A&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f20" edge="1" parent="1" source="b_ref" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.4923;entryX=0;entryY=0.8528;startArrow=block;startFill=1;" target="g_lake" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;C&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f21" edge="1" parent="1" source="z_raw" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=0.88;exitY=0;entryX=1;entryY=0.5;" target="d_red" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;B&lt;/span&gt; carga por versión">
+          <mxGeometry relative="1" x="-0.4" as="geometry">
+            <Array as="points">
+              <mxPoint x="1130" y="800" />
+              <mxPoint x="1412" y="800" />
+              <mxPoint x="1412" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f22" edge="1" parent="1" source="z_raw" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=0.948;exitY=0;entryX=1;entryY=0.5;" target="o_otp" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;B&lt;/span&gt; grafo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1147" y="818" />
+              <mxPoint x="1432" y="818" />
+              <mxPoint x="1432" y="149" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f23" edge="1" parent="1" source="z_raw" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="z_tru" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;C&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f24" edge="1" parent="1" source="z_tru" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="z_ref" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;C&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f25" edge="1" parent="1" source="z_ref" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.1705;entryX=0;entryY=0.4941;" target="u_ath" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f26" edge="1" parent="1" source="z_ref" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;strokeColor=#879196;dashed=1;dashPattern=2 3;fontColor=#545B64;exitX=1;exitY=0.777;entryX=0;entryY=0.4952;" target="u_pre" value="&lt;span style=&quot;background:#232F3E;color:#fff;border-radius:9px;padding:0 5px;font-weight:bold&quot;&gt;D&lt;/span&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="steps" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAB7B8;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=8;fontSize=11;fontColor=#232F3E;" value="&lt;b&gt;Recorrido de una búsqueda&lt;/b&gt;&lt;br&gt;&lt;b&gt;1&lt;/b&gt;&amp;nbsp; La app pide una ruta.&lt;br&gt;&lt;b&gt;2&lt;/b&gt;&amp;nbsp; journeys busca en la caché una respuesta de OTP para la misma consulta.&lt;br&gt;&lt;b&gt;3&lt;/b&gt;&amp;nbsp; Si no la hay, consulta OTP y guarda la respuesta.&lt;br&gt;&lt;b&gt;4&lt;/b&gt;&amp;nbsp; Lee por puertos el perfil (users), la accesibilidad de las paradas (network) y las alertas (monitoring); filtra y ordena.&lt;br&gt;&lt;b&gt;5&lt;/b&gt;&amp;nbsp; Guarda 30 min las alternativas mostradas, para recuperar la que elija la persona.&lt;br&gt;&lt;b&gt;6&lt;/b&gt;&amp;nbsp; Al iniciar el viaje, guarda solo la ruta elegida.&lt;br&gt;&lt;b&gt;7&lt;/b&gt;&amp;nbsp; Los eventos llegan al lago por Kafka, sin perfil, trazado ni ubicación exacta." vertex="1">
+          <mxGeometry height="150" width="790" x="1470" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="batch" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAB7B8;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=8;fontSize=11;fontColor=#232F3E;" value="&lt;b&gt;Procesos por lotes&lt;/b&gt;&lt;br&gt;&lt;b&gt;A&lt;/b&gt;&amp;nbsp; Descargar las fuentes y guardar el original en S3 Raw.&lt;br&gt;&lt;b&gt;B&lt;/b&gt;&amp;nbsp; Tras validar y aprobar una versión, cargar la red en la BD y construir el grafo de OTP.&lt;br&gt;&lt;b&gt;C&lt;/b&gt;&amp;nbsp; Compactar y calcular Refined cada día. El replay repite los mismos días: se excluye o deduplica por la hora original.&lt;br&gt;&lt;b&gt;D&lt;/b&gt;&amp;nbsp; Usar los tiempos observados para predecir llegadas y registrar la predicción junto al valor real." vertex="1">
+          <mxGeometry height="102" width="790" x="1470" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="why" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAB7B8;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=8;fontSize=11;fontColor=#232F3E;" value="&lt;b&gt;Decisiones&lt;/b&gt;&lt;br&gt;• &lt;b&gt;PostgreSQL como caché inicial:&lt;/b&gt; la comparten las réplicas y no agrega otro servicio. Si la base falla se vacía, y las rutas se recalculan.&lt;br&gt;• &lt;b&gt;Pasar a Redis&lt;/b&gt; si se sostienen más de 200 operaciones/s, el p95 de lectura supera 20 ms o la caché usa más del 20 % de la CPU de la base.&lt;br&gt;• &lt;b&gt;La red sin viajes ni horarios&lt;/b&gt; ocupa 4,2 MB, frente a 67 MB con el cargador actual y los 4 GTFS. El listado de rutas pesa 11 KB; el trazado se pide por ruta.&lt;br&gt;• &lt;b&gt;La limpieza diaria solo borra:&lt;/b&gt; los eventos ya se enviaron al lago." vertex="1">
+          <mxGeometry height="132" width="790" x="1470" y="372" as="geometry" />
+        </mxCell>
+        <mxCell id="priv" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAB7B8;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=8;fontSize=11;fontColor=#232F3E;" value="&lt;b&gt;Privacidad y retención&lt;/b&gt;&lt;br&gt;• El perfil de accesibilidad nunca llega al lago ni forma parte de la clave de la caché, que solo indica si la consulta es en silla.&lt;br&gt;• Las barreras se registran por parada o zona, motivo y franja horaria, sin usuario ni viaje. La app nunca consulta el lago.&lt;br&gt;• Coordenadas de desvíos: 7 días. Raw y Trusted: sin borrado automático durante el proyecto.&lt;br&gt;• Los plazos y el registro de barreras están por validar con el equipo." vertex="1">
+          <mxGeometry height="102" width="790" x="1470" y="519" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#AAB7B8;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;spacingRight=8;fontSize=11;fontColor=#232F3E;" value="&lt;b&gt;Leyenda&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#232F3E&quot;&gt;&lt;b&gt;━━&lt;/b&gt;&lt;/font&gt;&amp;nbsp; implementado&lt;br&gt;&lt;font color=&quot;#ED7100&quot;&gt;&lt;b&gt;╍╍&lt;/b&gt;&lt;/font&gt;&amp;nbsp; simulación actual: hoy es la única fuente de telemetría&lt;br&gt;&lt;font color=&quot;#879196&quot;&gt;&lt;b&gt;┈┈&lt;/b&gt;&lt;/font&gt;&amp;nbsp; planeado&lt;br&gt;&lt;font color=&quot;#147EBA&quot;&gt;&lt;b&gt;┈┈&lt;/b&gt;&lt;/font&gt;&amp;nbsp; puerto en proceso entre módulos (sin Kafka)&lt;br&gt;&lt;font color=&quot;#C79A00&quot;&gt;&lt;b&gt;■&lt;/b&gt;&lt;/font&gt;&amp;nbsp; caché: se puede perder y reconstruir&lt;br&gt;Los hexágonos son topics de Kafka; las cajas punteadas aún no existen." vertex="1">
+          <mxGeometry height="120" width="790" x="1470" y="636" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
