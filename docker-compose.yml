@@ -25,7 +25,8 @@ x-backend-image: &backend-image
 
 services:
   postgres:
-    image: postgres:16
+    # PostgreSQL 16 con PostGIS: el esquema network guarda trazados y paradas como geometry.
+    image: postgis/postgis:16-3.5
     environment:
       POSTGRES_USER: mobi
       POSTGRES_PASSWORD: mobi_dev

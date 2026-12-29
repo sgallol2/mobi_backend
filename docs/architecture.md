@@ -28,6 +28,7 @@ infrastructure ──▶ application ──▶ domain
     <modulo>.controller.ts
     dto/                      <accion>-<entidad>.dto.ts, <entidad>-response.dto.ts
     guards/, decorators/      solo en auth
+    cli/                      entrada por linea de comandos (network)
 ```
 
 | Capa | Contiene | No puede importar |
@@ -36,6 +37,9 @@ infrastructure ──▶ application ──▶ domain
 | `application/` | casos de uso (`ChangeRoleUseCase`, `ProcessVehiclePositionsUseCase`...) y puertos | TypeORM, pg, jose, express, kafkajs, protobufjs, class-validator, `@nestjs/config`, `infrastructure/`, `presentation/` |
 | `infrastructure/` | adaptadores: entidades ORM (`*.orm-entity.ts`) + mappers, Cognito/JWKS, consumidores Kafka, codificadores protobuf, lectura de GTFS | — |
 | `presentation/` | controllers, DTOs de entrada y respuesta, guards y decoradores | `infrastructure/` |
+
+`src/cli/` arranca los comandos: cada uno compone su propio modulo de Nest solo con lo que necesita, sin levantar el
+API. Van en `src/` y no en `scripts/` para que queden en la imagen de produccion (`node dist/cli/<comando>`).
 
 ## Convenciones
 

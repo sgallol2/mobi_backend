@@ -26,6 +26,12 @@ npm run start:dev
 
 > `user_incidents_test` solo se crea la primera vez que se crea el volumen de Postgres. Si el
 > volumen ya existia: `docker compose exec postgres createdb -U mobi user_incidents_test`.
+>
+> Postgres usa la imagen `postgis/postgis:16-3.5` (el esquema `network` necesita PostGIS). Si el volumen se
+> creo con `postgres:16`, ver "Cambio a PostGIS" en `docs/motor-rutas-gtfs.md`, seccion 1.1.
+>
+> `npm run network:gtfs -- <paso>` carga los GTFS en la base (pasos y opciones en esa misma seccion). El mapa y
+> monitoring todavia leen las carpetas de `NETWORK_GTFS_DIR`.
 
 ## Entorno local con Docker
 
@@ -140,11 +146,12 @@ protobuf) · `presentation/` (controllers, DTOs, guards).
 src/modules/auth/           validacion de access token (puerto TokenVerifier -> adaptador Cognito/jose), guards
 src/modules/users/          user_profile, /me, cambio de rol (solo admin)
 src/modules/accessibility/  accessibility_profile + consent_record
-src/modules/network/        Gestion de la Red: catalogo GTFS estatico vigente
+src/modules/network/        Gestion de la Red: catalogo GTFS estatico vigente y su carga en la base
 src/modules/transport/      flota y homologacion de vehiculos (frontera reservada: modelo y puerto)
 src/modules/monitoring/     Monitoreo del Transporte: consumidor Kafka, vehicle_state, feed GTFS-RT
 src/modules/incidents/      frontera reservada (sin logica)
 src/shared/                 DomainError + filtro HTTP, geometria, cargador de .proto, cliente Kafka
+src/cli/                    comandos del backend compilado (network-gtfs: carga del GTFS)
 src/database/migrations/    esquema (synchronize apagado)
 infra/otp/                  motor de rutas OTP (EC2 y docker-compose); como usarlo desde el backend en su README
 infra/cognito/              user pool y app client

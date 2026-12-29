@@ -109,39 +109,42 @@ Las flechas punteadas entre esquemas son referencias por ID resueltas mediante p
 
 ### 1A. Nucleo GTFS
 
-Las columnas `geometry` de este modulo (`shape.geom`, `stop.geom`, `street_attribute_override.geom`) requieren la extension PostGIS. La carga de estas tablas desde un `gtfs.zip` esta en [motor-rutas-gtfs.md, seccion 1.1](motor-rutas-gtfs.md#11-carga-del-gtfs-en-el-backend).
+**Implementado** (migraciones `InitNetwork` y `NetworkStaging`, 29 de diciembre de 2026). Las tablas guardan lo que necesitan el mapa y monitoring, no una copia del GTFS: el `gtfs.zip` original se conserva.
+
+- **Sin horarios:** `stop_times`, `frequencies` y los calendarios los usa OTP desde los zips. De `stop_times` solo queda el orden de las paradas.
+- **`route_pattern`** agrupa los viajes con la misma ruta, sentido, trazado y paradas. En los 4 feeds actuales, 99.343 viajes comparten 202 patrones.
+- **IDs como vienen en el GTFS**, sin prefijo. `feed_id` dice de que feed es cada fila y la clave primaria impide que dos feeds repitan un ID.
+- **Una version activa por feed.** Las tablas solo guardan esa version.
+- **`network_staging`** tiene las mismas tablas, sin `feed_version`, mas `staged_feed` (que version de cada feed esta preparada). Alli se carga una version antes de activarla.
+
+`shape.geom` y `stop.geom` requieren PostGIS. La carga desde un `gtfs.zip` esta en [motor-rutas-gtfs.md, seccion 1.1](motor-rutas-gtfs.md#11-carga-del-gtfs-en-el-backend).
 
 ```mermaid
 erDiagram
     agency ||--o{ route : "opera"
-    route ||--o{ trip : "tiene"
-    shape ||--o{ trip : "traza"
-    service_calendar ||--o{ calendar_date : "excepciones"
-    service_calendar ||--o{ trip : "rige"
-    trip ||--o{ stop_time : "horarios"
-    trip ||--o{ frequency : "intervalos"
-    stop ||--o{ stop_time : "sirve"
+    route ||--o{ route_pattern : "recorridos"
+    shape ||--o{ route_pattern : "traza"
+    route_pattern ||--o{ route_pattern_stop : "paradas en orden"
+    stop ||--o{ route_pattern_stop : "sirve"
+    route_pattern ||--o{ trip : "agrupa"
     stop ||--o{ stop : "parent_station"
-    level ||--o{ stop : "ubica"
-    stop ||--o{ pathway : "from_stop"
-    stop ||--o{ pathway : "to_stop"
-    stop ||--o{ transfer : "from_stop"
-    stop ||--o{ transfer : "to_stop"
 
     feed_version {
         uuid feed_version_id PK
-        string feed_id "metro | alimentadoras | unificado"
+        string feed_id "metro | alimentadoras | integrados | buses; UK con version"
         string version "identificador de la version publicada"
-        string s3_uri "gtfs.zip en S3 Raw"
-        string checksum_sha256
-        string validation_status "PASSED | WARNINGS | FAILED"
+        string source_uri "gtfs.zip: ruta del disco o s3://"
+        string checksum_sha256 UK
+        string validation_status "PENDING | PASSED | WARNINGS | FAILED"
         string validation_report_uri
-        boolean is_active "solo una version activa"
+        boolean is_active "una activa por feed_id"
+        timestamp created_at
         timestamp published_at
         string published_by
     }
     agency {
         string agency_id PK
+        string feed_id
         string agency_name
         string agency_url
         string agency_timezone
@@ -149,7 +152,8 @@ erDiagram
         string agency_phone
     }
     route {
-        string route_id PK "prefijado por feed"
+        string route_id PK
+        string feed_id
         string agency_id FK
         string route_short_name
         string route_long_name
@@ -158,85 +162,65 @@ erDiagram
         string route_color
         string route_text_color
         int route_sort_order
-        string service_category "METRO | METROCABLE | TRANVIA | TRONCAL | ALIMENTADORA | OTRO"
     }
     shape {
         string shape_id PK
-        geometry geom "linestring; al exportar se generan shape_pt"
-        float length_m
-        uuid provenance_id FK "data_provenance, diagrama 1B"
+        string feed_id
+        geometry geom "linestring"
+        float length_m "columna generada"
     }
-    service_calendar {
-        string service_id PK
-        boolean monday
-        boolean tuesday
-        boolean wednesday
-        boolean thursday
-        boolean friday
-        boolean saturday
-        boolean sunday
-        date start_date
-        date end_date
+    stop {
+        string stop_id PK
+        string feed_id
+        string stop_code
+        string stop_name
+        string stop_desc
+        float stop_lat
+        float stop_lon
+        geometry geom "columna generada"
+        int location_type "0 parada | 1 estacion | 2 acceso | 3 nodo | 4 area de abordaje"
+        string parent_station FK
+        int wheelchair_boarding "valor del feed fuente: 0 | 1 | 2"
     }
-    calendar_date {
-        string service_id PK, FK
-        date date PK
-        int exception_type "1 agrega | 2 elimina"
+    route_pattern {
+        uuid pattern_id PK "cambia en cada carga"
+        string feed_id
+        string route_id FK
+        int direction_id
+        string shape_id FK
+    }
+    route_pattern_stop {
+        uuid pattern_id PK, FK
+        int stop_sequence PK "1, 2, 3..."
+        string stop_id FK
     }
     trip {
         string trip_id PK
-        string route_id FK
-        string service_id FK
-        string shape_id FK
-        string fleet_type_id "ref logica a transport.fleet_type; flota planificada, si se conoce"
-        int direction_id
+        string feed_id
+        uuid pattern_id FK "de aqui salen su ruta, trazado y paradas"
         string trip_headsign
-        string trip_short_name
-        int wheelchair_accessible "0 desconocido | 1 si | 2 no; lo calcula el compilador"
-        int bikes_allowed
-        uuid provenance_id FK "data_provenance, diagrama 1B; proveniencia del horario"
+        int wheelchair_accessible "0 desconocido | 1 si | 2 no"
     }
-    stop_time {
-        string trip_id PK, FK
-        int stop_sequence PK
-        string stop_id FK
-        string arrival_time "HH:MM:SS, puede superar 24:00"
-        string departure_time "HH:MM:SS"
-        int timepoint "1 exacto | 0 aproximado"
-        int pickup_type
-        int drop_off_type
-        float shape_dist_traveled
-    }
-    frequency {
-        uuid frequency_id PK "UK trip_id + start_time"
-        string trip_id FK
-        string start_time
-        string end_time
-        int headway_secs
-        int exact_times "0 por intervalo | 1 horario exacto"
-        uuid provenance_id FK "data_provenance, diagrama 1B"
+```
+
+**Previsto, sin implementar.** Tablas para la circulacion dentro de las estaciones y los transbordos:
+
+```mermaid
+erDiagram
+    level ||--o{ stop : "ubica"
+    stop ||--o{ pathway : "from_stop"
+    stop ||--o{ pathway : "to_stop"
+    stop ||--o{ transfer : "from_stop"
+    stop ||--o{ transfer : "to_stop"
+
+    stop {
+        string stop_id PK "definida en el diagrama anterior"
+        string level_id FK
     }
     level {
         string level_id PK
         float level_index
         string level_name
-    }
-    stop {
-        string stop_id PK "prefijado por feed"
-        string stop_code
-        string stop_name
-        string tts_stop_name "texto para lectores de pantalla"
-        string stop_desc
-        float stop_lat
-        float stop_lon
-        geometry geom "columna generada"
-        string zone_id
-        int location_type "0 parada | 1 estacion | 2 acceso | 3 nodo | 4 area de abordaje"
-        string parent_station FK
-        string level_id FK
-        string platform_code
-        int wheelchair_boarding "valor del feed fuente: 0 | 1 | 2"
-        uuid provenance_id FK "data_provenance, diagrama 1B"
     }
     pathway {
         string pathway_id PK
@@ -263,6 +247,15 @@ erDiagram
         int min_transfer_time "segundos"
     }
 ```
+
+Y columnas en las tablas actuales:
+
+| Tabla | Columna | Para que |
+|---|---|---|
+| `shape`, `stop`, `trip` | `provenance_id` | Origen del dato (`data_provenance`, diagrama 1B) |
+| `trip` | `fleet_type_id` | Flota planificada, si se conoce (referencia logica a `transport.fleet_type`) |
+| `route` | `service_category` | METRO, METROCABLE, TRANVIA, TRONCAL, ALIMENTADORA u OTRO |
+| `stop` | `tts_stop_name`, `platform_code`, `zone_id` | Texto para lectores de pantalla, anden y zona |
 
 ### 1B. Accesibilidad de infraestructura, proveniencia y exportacion al motor
 
