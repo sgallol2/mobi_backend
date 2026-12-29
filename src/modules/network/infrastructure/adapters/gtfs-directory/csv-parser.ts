@@ -1,28 +1,108 @@
-/** CSV de GTFS (RFC 4180: comillas dobles, comas y saltos de linea dentro de campos). */
+import { closeSync, openSync, readSync } from 'fs';
+import { StringDecoder } from 'string_decoder';
+
+/**
+ * CSV de GTFS (RFC 4180: comillas dobles, comas y saltos de linea dentro de campos), por trozos: el
+ * texto puede cortarse en cualquier caracter.
+ */
+class CsvSplitter {
+  private row: string[] = [];
+  private field = '';
+  private quoted = false;
+  /** Comilla dentro de un campo entre comillas: cierra el campo o escapa a la siguiente. */
+  private quotePending = false;
+  private skipLineFeed = false;
+  private atStart = true;
+
+  constructor(private readonly onRow: (fields: string[]) => void) {}
+
+  push(chunk: string): void {
+    let i = 0;
+    if (this.atStart && chunk.length) {
+      this.atStart = false;
+      if (chunk.charCodeAt(0) === 0xfeff) i = 1; // BOM
+    }
+    for (; i < chunk.length; i++) {
+      const c = chunk[i];
+      if (this.quotePending) {
+        this.quotePending = false;
+        if (c === '"') { this.field += '"'; continue; }
+        this.quoted = false;
+      }
+      if (this.skipLineFeed) {
+        this.skipLineFeed = false;
+        if (c === '\n') continue;
+      }
+      if (this.quoted) {
+        if (c === '"') this.quotePending = true;
+        else this.field += c;
+      } else if (c === '"') this.quoted = true;
+      else if (c === ',') { this.row.push(this.field); this.field = ''; }
+      else if (c === '\n' || c === '\r') {
+        this.skipLineFeed = c === '\r';
+        this.endRow();
+      } else this.field += c;
+    }
+  }
+
+  end(): void {
+    if (this.field !== '' || this.row.length) this.endRow();
+  }
+
+  private endRow(): void {
+    this.row.push(this.field);
+    this.field = '';
+    if (this.row.some((x) => x !== '')) this.onRow(this.row);
+    this.row = [];
+  }
+}
+
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let quoted = false;
-  const src = text.replace(/^﻿/, '');
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i];
-    if (quoted) {
-      if (c === '"' && src[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && src[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.some((x) => x !== '')) rows.push(row);
-      row = [];
-    } else field += c;
-  }
-  if (field !== '' || row.length) { row.push(field); if (row.some((x) => x !== '')) rows.push(row); }
+  const splitter = new CsvSplitter((r) => rows.push(r));
+  splitter.push(text);
+  splitter.end();
   const [header, ...data] = rows;
   if (!header) return [];
   const keys = header.map((h) => h.trim());
   return data.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
+}
+
+/**
+ * Recorre un CSV en disco sin cargarlo entero y entrega de cada fila solo `columns`. Para archivos
+ * grandes como stop_times.txt.
+ */
+export function* readCsvColumns(
+  path: string,
+  columns: readonly string[],
+  chunkBytes = 64 * 1024,
+): Generator<Record<string, string>> {
+  let positions: number[] | null = null;
+  let pending: Record<string, string>[] = [];
+  const splitter = new CsvSplitter((fields) => {
+    if (!positions) {
+      const header = fields.map((h) => h.trim());
+      positions = columns.map((c) => header.indexOf(c));
+      return;
+    }
+    const row: Record<string, string> = {};
+    for (let i = 0; i < columns.length; i++) row[columns[i]] = (fields[positions[i]] ?? '').trim();
+    pending.push(row);
+  });
+  const decoder = new StringDecoder('utf8');
+  const buffer = Buffer.alloc(chunkBytes);
+  const file = openSync(path, 'r');
+  try {
+    let bytes: number;
+    while ((bytes = readSync(file, buffer, 0, chunkBytes, null)) > 0) {
+      splitter.push(decoder.write(buffer.subarray(0, bytes)));
+      yield* pending;
+      pending = [];
+    }
+    splitter.push(decoder.end());
+    splitter.end();
+    yield* pending;
+  } finally {
+    closeSync(file);
+  }
 }

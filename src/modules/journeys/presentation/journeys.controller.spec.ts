@@ -7,6 +7,7 @@ import { GEOCODER, Geocoder } from '../../../shared/application/ports/geocoder.p
 import { UnavailableError } from '../../../shared/domain/domain-error';
 import { DomainErrorFilter } from '../../../shared/presentation/domain-error.filter';
 import { FindPlaceAtPointUseCase } from '../application/use-cases/find-place-at-point.use-case';
+import { PlanJourneyUseCase } from '../application/use-cases/plan-journey.use-case';
 import { SearchPlacesUseCase } from '../application/use-cases/search-places.use-case';
 import { JourneysController } from './journeys.controller';
 
@@ -24,6 +25,7 @@ describe('JourneysController: lugares', () => {
         SearchPlacesUseCase,
         FindPlaceAtPointUseCase,
         { provide: GEOCODER, useValue: geocoder },
+        { provide: PlanJourneyUseCase, useValue: { execute: jest.fn() } },
         { provide: APP_FILTER, useClass: DomainErrorFilter },
       ],
     }).compile();

@@ -17,6 +17,7 @@ definido. El detalle por ruta esta en [rutas-por-conseguir.csv](../../poc/routin
 | 2 | [Recorridos por actualizar](#2-recorridos-por-actualizar) (6) | Indicar una calle o un paradero por donde el bus ya no pasa |
 | 3 | [Horarios por mejorar](#3-horarios-por-mejorar) | Prometer una espera distinta de la real |
 | 4 | [Accesibilidad](#4-accesibilidad) | No poder confirmar que una persona en silla puede hacer el viaje |
+| 5 | [Trazados por confirmar](#5-trazados-por-confirmar) (1) | Dibujar un pico que quizas no existe |
 
 No se ha pedido ninguno de estos datos a las entidades.
 
@@ -56,6 +57,12 @@ y conseguir telemetria posterior a julio.
 | Paraderos de bus | Desconocida. OpenStreetMap trae `wheelchair` en 23 de 410 | Secretaria de Movilidad o levantamiento en campo |
 | Buses | Desconocida. Hay 44 placas por confirmar en `raw/flota/` | Empresas operadoras |
 | Trenes, cables y estaciones | El Metro marca todas sus paradas como accesibles y no informa los vehiculos | Metro de Medellin |
+
+### 5. Trazados por confirmar
+
+| Dato | Que se ve hoy | Efecto |
+|---|---|---|
+| Trazado `L2_iti08` (Metroplus), `shapes.txt` del feed del Metro, `shape_pt_sequence` 32 | Quiebre de ida y vuelta de unos 320 m. **Sin confirmar** que sea un error | Posible pico en el dibujo de la ruta |
 
 ## Supuestos en uso
 
