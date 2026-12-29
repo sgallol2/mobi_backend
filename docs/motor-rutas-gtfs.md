@@ -48,16 +48,16 @@ Origen de los datos que no vienen en el zip:
 
 ### 1.1 Carga del GTFS en el backend
 
-**Estado actual.** El comando `npm run network:gtfs` carga los GTFS en las tablas del esquema `network` (ver "Comando de carga"), pero **nada las lee todavia**: el adaptador `GtfsDirectorySource` sigue leyendo los `.txt` descomprimidos de las carpetas de `NETWORK_GTFS_DIR` (separadas por comas; por defecto `ingestion/data/gtfs/alimentadoras-2026.12.1`) una sola vez al arrancar y arma el `NetworkCatalog` en memoria. De ahi salen `GET /network/routes`, los mapas GeoJSON y el emparejamiento de monitoring. Lo siguiente es que el mapa y monitoring lean de la base.
+**Estado actual.** El comando `npm run network:gtfs` carga los GTFS en las tablas del esquema `network` (ver "Comando de carga"). El mapa (`GET /network/...`) y monitoring leen de ellas. El backend ya no carga archivos GTFS al arrancar ni usa `NETWORK_GTFS_DIR`.
 
 **Diseno objetivo (actualizado el 29 de diciembre de 2026): la base como fuente de verdad; en memoria, solo lo que usa monitoring.**
 
 - Las tablas del esquema `network` guardan la version activa (diagramas 1A y 1B). Son la unica forma de referenciar el nucleo GTFS desde `stop_accessibility`, `equipment`, `pathway` y `data_provenance`, de combinar varios feeds (Metro y alimentadoras) y de que el compilador de exportacion (seccion 2) lea todo junto.
 - **Mapa:** los endpoints de red leen de la base. Son pocos datos y la app ya puede guardar la respuesta 5 minutos (`Cache-Control`).
-- **monitoring:** empareja cada posicion, asi que conserva en memoria los trazados y viajes de las lineas con telemetria, y no la red completa. Los carga de la base y los reemplaza al activar una version nueva, sin reiniciar.
+- **monitoring:** empareja cada posicion, asi que conserva en memoria los trazados y viajes de las rutas con telemetria, y no la red completa. Pide cada ruta con su primer evento y, cada minuto, revisa si se activo otra version.
 - **Sin horarios en la base:** `stop_times` (unas 882.000 filas en los 4 feeds) y los calendarios los usa OTP desde los zips. De `stop_times` solo se guarda el orden de las paradas, en `route_pattern`. Si el compilador de exportacion (seccion 2) los necesita, los lee del `gtfs.zip` de la version activa.
 - **Una version activa por feed** (metro, alimentadoras, integrados, buses), no una sola para todos.
-- `GtfsDirectorySource` se conserva para pruebas y para correr sin base.
+- `GtfsDirectorySource` (lee GTFS descomprimidos) se conserva solo para pruebas.
 
 **Comando de carga.** Un GTFS a la vez, desde la carpeta del backend y con `DATABASE_URL` en el entorno o en `.env`:
 
@@ -113,8 +113,6 @@ npm run migration:run
 **Decisiones pendientes.**
 
 - **Integridad con la extension.** Si `stop_accessibility`, `equipment` o `pathway` tienen clave foranea real hacia `stop`, el reemplazo del paso 6 falla cuando una parada desaparece. Opciones: referencias logicas validadas en el paso 4, o claves diferibles con los huerfanos resueltos antes de activar.
-- **Recarga entre procesos.** Con `APP_ROLE` `api` y `worker` en procesos separados, la activacion debe llegar a los dos (p. ej. `LISTEN/NOTIFY` de PostgreSQL o un evento por el outbox).
-- **Cuando hacerlo.** La prueba de concepto del motor no lo necesita: OTP lee los zips fijados en `versions.json`. Es necesario cuando empiece la exportacion con accesibilidad (seccion 2) o la carga del Metro en network.
 
 ## 2. Flujo: de las tablas de network y transport al calculo de rutas
 

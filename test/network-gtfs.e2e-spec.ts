@@ -8,6 +8,7 @@ import { InitNetwork1765500000000 } from '../src/database/migrations/17655000000
 import { NetworkStaging1765600000000 } from '../src/database/migrations/1765600000000-NetworkStaging';
 import { NetworkGtfsModule } from '../src/cli/network-gtfs.module';
 import { NetworkGtfsCli } from '../src/modules/network/presentation/cli/network-gtfs.cli';
+import { PostgresNetworkRepository } from '../src/modules/network/infrastructure/adapters/postgres/postgres-network.repository';
 import { gtfs, zip } from './helpers/gtfs-zip';
 
 /** Carga del GTFS contra PostGIS, en una base propia que la prueba crea y borra. */
@@ -133,6 +134,49 @@ describe('network:gtfs (e2e)', () => {
     await prepare('metro', 'v2', gtfs('v2'));
     const none = { added: { total: 0 }, removed: { total: 0 }, changed: { total: 0 } };
     expect(await cli('comparar --feed metro --version v2')).toMatchObject({ routes: none, stops: none, trips: { added: 0, removed: 0 } });
+  });
+
+  it('el mapa lee la version activa de cada feed', async () => {
+    const network = new PostgresNetworkRepository(ds);
+    expect(await network.activeFeeds()).toEqual([]);
+    expect(await network.listRouteMaps()).toEqual([]);
+    await prepare('metro', 'v1', gtfs('v1'));
+    expect(await network.findRouteMap('R1')).toBeNull(); // preparada, sin activar
+    await publish('metro', 'v1');
+
+    // Un viaje corto que empieza en la segunda parada no cambia el orden del recorrido completo.
+    const buses = gtfs('b1', 'B-');
+    buses['trips.txt'] = buses['trips.txt'].replace('\n', '\nB-R1,L,B-T0,B-S1,0\n');
+    buses['stops.txt'] += 'B-P3,Tres,6.26,-75.56,,\n';
+    buses['stop_times.txt'] += 'B-T0,4:00:00,4:00:00,B-P2,1\nB-T0,4:09:00,4:09:00,B-P3,2\nB-T1,5:20:00,5:20:00,B-P3,3\n';
+    await prepare('buses', 'b1', buses);
+    await publish('buses', 'b1');
+
+    expect(await network.activeFeeds()).toEqual([{ feedId: 'buses', version: 'b1' }, { feedId: 'metro', version: 'v1' }]);
+    expect((await network.listRoutes()).map((r) => r.routeId)).toEqual(['B-R1', 'R1']);
+    expect(await network.findRouteMap('R1')).toEqual({
+      version: 'v1',
+      route: { routeId: 'R1', shortName: '1', longName: 'Parque, Estación', type: 3, color: '00AA00', textColor: null },
+      shapes: [{ shapeId: 'S1', points: [[6.24, -75.58], [6.25, -75.57]] }],
+      stops: [
+        { stopId: 'P1', code: null, name: 'Uno', desc: null, lat: 6.24, lon: -75.58, wheelchairBoarding: 'UNKNOWN' },
+        { stopId: 'P2', code: null, name: 'Dos', desc: null, lat: 6.25, lon: -75.57, wheelchairBoarding: 'UNKNOWN' },
+      ],
+    });
+    const all = await network.listRouteMaps();
+    expect(all.map((m) => [m.route.routeId, m.version, m.stops.map((s) => s.stopId)])).toEqual([
+      ['B-R1', 'b1', ['B-P1', 'B-P2', 'B-P3']],
+      ['R1', 'v1', ['P1', 'P2']],
+    ]);
+    expect(all[1]).toEqual(await network.findRouteMap('R1'));
+    expect(await network.findRouteMap('no-existe')).toBeNull();
+
+    // Lo que usa monitoring: solo las rutas pedidas, con el trazado de cada viaje.
+    expect(await network.findRouteLines(['R1', 'no-existe'])).toEqual([{
+      routeId: 'R1', feedId: 'metro', version: 'v1',
+      shapes: new Map([['S1', [[6.24, -75.58], [6.25, -75.57]]]]),
+      trips: new Map([['T1', 'S1'], ['T2', 'S1']]),
+    }]);
   });
 
   it('una version invalida no se prepara ni se activa', async () => {

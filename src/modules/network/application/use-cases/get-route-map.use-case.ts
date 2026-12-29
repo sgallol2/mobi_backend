@@ -1,16 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { NotFoundError } from '../../../../shared/domain/domain-error';
 import { RouteMap } from '../../domain/entities/network-catalog.entity';
-import { GTFS_FEED_SOURCE, GtfsFeedSource } from '../ports/gtfs-feed-source.port';
+import { NETWORK_REPOSITORY, NetworkRepository } from '../ports/network.repository';
 
 /** Trazados y paraderos de una ruta de la red vigente, para dibujarla en un mapa. */
 @Injectable()
 export class GetRouteMapUseCase {
-  constructor(@Inject(GTFS_FEED_SOURCE) private readonly source: GtfsFeedSource) {}
+  constructor(@Inject(NETWORK_REPOSITORY) private readonly network: NetworkRepository) {}
 
-  /** @throws NotFoundError si no hay GTFS cargado o la ruta no existe en el */
-  execute(routeId: string): RouteMap {
-    const map = this.source.current()?.routeMap(routeId);
+  /** @throws NotFoundError si la ruta no existe en la red vigente */
+  async execute(routeId: string): Promise<RouteMap> {
+    const map = await this.network.findRouteMap(routeId);
     if (!map) throw new NotFoundError('Ruta no encontrada en la red vigente', { routeId });
     return map;
   }

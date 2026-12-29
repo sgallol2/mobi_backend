@@ -33,7 +33,8 @@ export class ProcessVehiclePositionsUseCase {
   ) {}
 
   async execute(events: VehiclePositionEvent[], now: Date = new Date()): Promise<ProcessVehiclePositionsResult> {
-    const net = this.network.current();
+    const routeIds = new Set(events.flatMap((e) => e.routeId ?? []));
+    const net = await this.network.linesOf(routeIds);
     const updates: StateUpdate[] = [];
     let rejected = 0;
 
@@ -44,9 +45,10 @@ export class ProcessVehiclePositionsUseCase {
         rejected++;
         continue;
       }
-      if (net && ev.gtfsVersion && ev.gtfsVersion !== net.version && !this.warnedVersions.has(ev.gtfsVersion)) {
+      const version = ev.routeId ? net?.get(ev.routeId)?.version : undefined;
+      if (version && ev.gtfsVersion && ev.gtfsVersion !== version && !this.warnedVersions.has(ev.gtfsVersion)) {
         this.warnedVersions.add(ev.gtfsVersion);
-        this.log.warn(`Evento con gtfs_version=${ev.gtfsVersion}; catalogo cargado=${net.version}`);
+        this.log.warn(`Evento con gtfs_version=${ev.gtfsVersion}; version vigente de la ruta ${ev.routeId}=${version}`);
       }
       const match = matchToNetwork(ev, net, this.settings.shapeToleranceM);
       const state = createVehicleState(ev, match, { networkAvailable: net !== null, now, freshness: this.settings });

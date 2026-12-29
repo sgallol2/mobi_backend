@@ -1,5 +1,6 @@
 // ── External imports ────────────────────────────────────────────────────
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import compression from 'compression';
 import type { NextFunction, Request, Response } from 'express';
 
 // ── Internal imports ────────────────────────────────────────────────────
@@ -20,6 +21,9 @@ export function configureApp(app: INestApplication, role: AppRole = 'all', corsO
       res.status(404).json({ statusCode: 404, message: `APP_ROLE=${role} only exposes ${HEALTH_PATH}` });
     });
   }
+
+  // Network GeoJSON shrinks to about a sixth of its size when compressed
+  app.use('/network', compression());
 
   // Global validation pipe
   app.useGlobalPipes(

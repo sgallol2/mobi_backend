@@ -35,14 +35,13 @@ class InMemoryVehicleStateRepository implements VehicleStateRepository {
   async get(k: string) { return this.states.get(k) ?? null; }
 }
 
-const catalog: NetworkSnapshot = {
+const catalog: NetworkSnapshot = new Map([['90210', {
   version: 'alimentadoras-2026.12.1',
-  hasRoute: (r) => r === '90210',
-  routeOfTrip: (t) => (t === '90210_CIRCULAR' ? '90210' : null),
-  shapeOfTrip: () => [[6.28, -75.55], [6.29, -75.55]],
-  tripsOfRoute: () => ['90210_CIRCULAR'],
-};
-const network: NetworkCatalogPort = { current: () => catalog };
+  shapes: new Map([['S', [[6.28, -75.55], [6.29, -75.55]]]]),
+  trips: new Map([['90210_CIRCULAR', 'S']]),
+}]]);
+const linesOf = jest.fn(async (_: ReadonlySet<string>): Promise<NetworkSnapshot | null> => catalog);
+const network: NetworkCatalogPort = { linesOf };
 const settings = { shapeToleranceM: 50, freshS: 180, staleS: 900 };
 const NOW = new Date('2026-12-09T12:10:00Z');
 
@@ -127,11 +126,17 @@ describe('ProcessVehiclePositionsUseCase', () => {
   });
 
   it('sin catalogo de la red marca NETWORK_UNAVAILABLE', async () => {
-    const offline = new ProcessVehiclePositionsUseCase(repo, { current: () => null }, settings);
+    const offline = new ProcessVehiclePositionsUseCase(repo, { linesOf: async () => null }, settings);
     await offline.execute([ev()], NOW);
     const s = repo.states.get('secretaria_aranjuez:6522')!;
     expect(s.matchStatus).toBe('UNMATCHED');
     expect(s.qualityFlags).toEqual(['NETWORK_UNAVAILABLE']);
+  });
+
+  it('pide a la red solo las rutas del lote, una vez por lote', async () => {
+    linesOf.mockClear();
+    await process.execute([ev(), ev({ vehicleKey: 's:9' }), ev({ routeId: null, tripId: null })], NOW);
+    expect(linesOf.mock.calls).toEqual([[new Set(['90210'])]]);
   });
 
   it('rechaza coordenadas invalidas sin persistirlas', async () => {

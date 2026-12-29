@@ -69,11 +69,11 @@ conecta `photonGeocoderProvider` en su `*.module.ts`.
   infraestructura ni sus puertos.
 - Si un modulo necesita datos de otro, define **su propio puerto** y un adaptador que llama al caso
   de uso exportado: `monitoring` declara `NetworkCatalogPort` y `NetworkModuleCatalogAdapter` llama a
-  `GetActiveNetworkCatalogUseCase` de `network`. Si `network` pasa a ser un servicio aparte, solo
+  `GetRouteLinesUseCase` y `ListActiveFeedsUseCase` de `network`. Si `network` pasa a ser un servicio aparte, solo
   cambia ese adaptador.
 
 ```
-network ──GetActiveNetworkCatalogUseCase──▶ monitoring ◀── Kafka telemetry.vehicle-position
+network ──GetRouteLines / ListActiveFeeds──▶ monitoring ◀── Kafka telemetry.vehicle-position
 transport (flota; homologacion de vehicle_id pendiente) ─ ─ ─▶ monitoring
 users ──ProvisionUserUseCase──▶ auth ──guards/decoradores──▶ controllers de todos los modulos
 ```

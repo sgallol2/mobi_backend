@@ -1,15 +1,14 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { GtfsFeedSource } from '../../../application/ports/gtfs-feed-source.port';
 import { NetworkCatalog } from '../../../domain/entities/network-catalog.entity';
 import { parseCsv, readCsvColumns } from './csv-parser';
 
 /**
- * Adaptador provisional: lee uno o varios GTFS descomprimidos de disco (routes, trips, shapes, stops,
+ * Para pruebas y comprobaciones: el backend lee la red de la base (PostgresNetworkRepository). Lee uno o varios GTFS descomprimidos de disco (routes, trips, shapes, stops,
  * stop_times, feed_info) y junta sus filas en un solo catalogo. Varios directorios van separados por
- * comas; la version del catalogo es la del primero. Se carga una vez al arrancar.
+ * comas; la version del catalogo es la del primero.
  */
-export class GtfsDirectorySource implements GtfsFeedSource {
+export class GtfsDirectorySource {
   private readonly catalog: NetworkCatalog | null;
 
   constructor(dirs: string | undefined) {
