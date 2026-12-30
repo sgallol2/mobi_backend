@@ -9,7 +9,7 @@ Los campos del API van en camelCase. Un token invalido o vencido responde `401` 
 | Metodo y ruta | Rol | Descripcion |
 |---|---|---|
 | `GET /health` | publico | Estado del servicio y de la base de datos |
-| `POST /journeys/plan` | cualquiera | Planifica una ruta. Ver `src/modules/journeys/README.md` |
+| `POST /journeys/plan` | cualquiera | Planifica una ruta y guarda el viaje como `PLANNED` (`journeyId`, `itineraryId`). Ver `src/modules/journeys/README.md` |
 | `GET /legal/documents` | publico | Versiones vigentes: `{ termsOfService: { version }, personalDataPolicy: { version } }` |
 | `GET /accessibility/policy` | publico | Version vigente de la politica de datos de accesibilidad: `{ version }` |
 | `GET /me` | cualquiera (*) | Perfil de aplicacion. Se crea con rol `citizen` en la primera peticion. Incluye `registeredAt` |

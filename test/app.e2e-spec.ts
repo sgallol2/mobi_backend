@@ -6,6 +6,7 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { InitUsers1765200000000 } from '../src/database/migrations/1765200000000-InitUsers';
 import { UserRegistration1765400000000 } from '../src/database/migrations/1765400000000-UserRegistration';
+import { InitJourneys1765700000000 } from '../src/database/migrations/1765700000000-InitJourneys';
 import { JWKS_PROVIDER } from '../src/modules/auth/infrastructure/adapters/cognito/jwks.provider';
 import { SignOptions, TestKeys, createTestKeys, signToken } from './helpers/tokens';
 
@@ -45,7 +46,8 @@ describe('MOBI backend (e2e)', () => {
     const mig = new DataSource({
       type: 'postgres',
       url: process.env.DATABASE_URL,
-      migrations: [InitUsers1765200000000, UserRegistration1765400000000],
+      // Viajes: la expiracion consulta sus tablas al arrancar la aplicacion.
+      migrations: [InitUsers1765200000000, UserRegistration1765400000000, InitJourneys1765700000000],
     });
     await mig.initialize();
     await mig.dropDatabase();

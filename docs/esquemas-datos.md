@@ -13,7 +13,7 @@ Los diagramas de los modulos solo incluyen lo que entra en el piloto (este o no 
 | network | Existe. Lee el GTFS de un directorio; aun sin tablas | `network` | GTFS de referencia, accesibilidad de infraestructura, proveniencia, versiones y exportaciones al motor | No publica ni consume; exporta snapshot a S3 Raw |
 | transport | Existe. Solo dominio y puertos; aun sin tablas | `transport` | Identidad de vehiculos, flota y su accesibilidad, homologacion de IDs de telemetria con GTFS | No |
 | monitoring | Existe. `vehicle_state` y `processed_event` en el esquema `transport_monitoring`, por renombrar a `monitoring` | `monitoring` | Ultimo estado por vehiculo, alertas consolidadas, predicciones (TripUpdate) | Consume `telemetry.*`; publica `monitoring.operational-event` para el lago. Recibe los eventos de incidents por puerto |
-| journeys | Existe, solo con la busqueda de origen y destino; sin tablas | `journeys` | Viaje, itinerarios, progreso del viaje activo y eventos del ciclo de vida | Publica `journey.lifecycle` para el lago. Recibe los eventos de monitoring por puerto |
+| journeys | Existe, con busqueda de origen y destino y planificacion; tablas `journey`, `journey_constraint_snapshot` e `itinerary` | `journeys` | Viaje, itinerarios, progreso del viaje activo y eventos del ciclo de vida | Publica `journey.lifecycle` para el lago. Recibe los eventos de monitoring por puerto |
 | users | Existe, con tablas en `public`. El perfil de accesibilidad todavia esta en el modulo `accessibility`, por fusionar en users | `users` | Perfil de aplicacion, vinculo con Cognito, rol, preferencias de notificacion y de interfaz, consentimientos y perfil de accesibilidad (dato sensible) | No; el perfil de accesibilidad nunca sale por Kafka ni llega a S3 |
 | incidents | Existe como frontera reservada, sin logica | `incidents` | Reportes ciudadanos y su historial de estados | Publica `incident.report` para el lago |
 | auth | Existe | sin esquema | Ninguno: valida JWT de Cognito, sin estado | No |
@@ -555,6 +555,19 @@ erDiagram
 ```
 
 ## 4. Modulo journeys: esquema `journeys`
+
+**Implementado en parte** (migracion `InitJourneys`): `journey`, `journey_constraint_snapshot` e `itinerary`. El
+diagrama es el diseño completo. Lo que cambia en lo ya creado:
+
+- **Guardar al buscar, desarmar al iniciar.** `itinerary.detail` (JSONB) y `detail_version` guardan cada
+  alternativa completa. Al iniciar el viaje, solo la elegida pasa a `itinerary_leg` y sus tablas, y se borran los
+  demas `detail` (por implementar).
+- **`journey.gtfs_versions`** (JSONB, version vigente por feed) en lugar de `gtfs_version`. Sin `routing_export_id`
+  mientras no exista `routing_export`.
+- **Origen y destino admiten nulo**, para borrarlos cuando un viaje no iniciado expire. Vence 24 horas despues de lo mas tardio entre `created_at` y
+  `requested_time`; se borran tambien `detail` y `journey_constraint_snapshot` (migracion `IndexPlannedJourneys`).
+- En `itinerary` faltan los campos de re-ranking y tiempo real; `journey_constraint_snapshot` no tiene aun
+  `max_transfers` ni `avoid_crowding`, que el perfil no declara.
 
 ```mermaid
 erDiagram
