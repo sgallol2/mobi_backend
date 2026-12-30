@@ -160,3 +160,25 @@ def cargar_config_lake_sink(texto: str, base_dir: str = ".") -> ConfigLakeSink:
         zona_horaria=d.get("zona_horaria", "America/Bogota"),
         base_dir=base_dir,
     )
+
+
+@dataclass(frozen=True)
+class ConfigHistorico:
+    source_id: str
+    fuente: dict                     # tipo + ubicaciones de los CSV, como en el replay
+    gtfs_uri: str
+    fuentes_uri: str                 # registro de fuentes: regla de rutas y flota accesible
+    lago_uri: str
+    zona_horaria: str = "America/Bogota"
+    base_dir: str = "."
+
+    @property
+    def zona(self) -> ZoneInfo:
+        return ZoneInfo(self.zona_horaria)
+
+    def resolver(self, uri: str) -> str:
+        return resolver_uri(self.base_dir, uri)
+
+
+def cargar_config_historico(texto: str, base_dir: str = ".") -> ConfigHistorico:
+    return ConfigHistorico(**json.loads(texto), base_dir=base_dir)

@@ -33,6 +33,9 @@ class S3Falso:
     def put_object(self, Bucket, Key, Body):
         self.objetos[(Bucket, Key)] = Body
 
+    def delete_object(self, Bucket, Key):
+        self.objetos.pop((Bucket, Key), None)
+
     def get_paginator(self, _nombre):
         s3 = self
 
@@ -53,6 +56,8 @@ def test_almacen_s3_con_prefijo():
         a.escribir(f"replay/x/{n}.json", b"{}")
     assert ("bucket", "trabajo/replay/x/0.json") in s3.objetos
     assert a.listar("replay/x") == ["replay/x/0.json", "replay/x/1.json", "replay/x/2.json"]
+    a.borrar("replay/x/1.json")
+    assert a.listar("replay/x") == ["replay/x/0.json", "replay/x/2.json"]
 
 
 def test_preparar_y_tick_sobre_s3(entorno, cadena):

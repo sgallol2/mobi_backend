@@ -14,6 +14,10 @@ replay tambien http(s)://<receptor> (API key en INGESTION_API_KEY).
         consume telemetry.raw (KAFKA_BOOTSTRAP) y publica en telemetry.vehicle-position
   python -m ingestion lake-sink  --config ingestion/config/lake_sink.local.json [--cada 120]
         copia los topics de telemetria al lago (S3 Raw y Trusted, o una carpeta local)
+  python -m ingestion historico  --config ingestion/config/historico.local.json [--lago s3://...]
+        carga los CSV historicos en Trusted, un archivo por dia; se puede repetir
+  python -m ingestion compactar  --config ingestion/config/lake_sink.local.json [--lago s3://...]
+        [--simular]  une los archivos pequenos de Trusted en uno por dia (solo dias cerrados)
   python -m ingestion tick       --config ... [--ahora 2026-12-09T07:30:00-05:00] [--salida ...]
   python -m ingestion simular    --config ... --desde 2026-12-09T06:00:00-05:00 \\
         --hasta 2026-12-09T07:00:00-05:00 [--cada 60] [--salida jsonl:out/eventos.jsonl]
@@ -33,12 +37,13 @@ import logging
 import signal
 import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from ..credentials import nueva_clave
 from .wiring import (PublicadorNormalizando, armar_normalizador, armar_receptor, bucle_lake_sink,
                      bucle_normalizar, bucle_replay, cargar, cargar_lake_sink, cargar_normalizador,
-                     cargar_receptor, correr_preparar,
-                     correr_tick, publicador, publicador_receptor, salida_replay)
+                     cargar_historico_config, cargar_receptor, correr_compactar,
+                     correr_historico, correr_preparar, correr_tick, publicador, publicador_receptor, salida_replay)
 
 
 def _instante(texto: str | None) -> datetime | None:
@@ -70,6 +75,12 @@ def main(argv=None):
     lago = sub.add_parser("lake-sink")
     lago.add_argument("--config", required=True)
     lago.add_argument("--cada", type=int, help="segundos maximos entre escrituras (anula cada_s)")
+    for nombre in ("historico", "compactar"):
+        p = sub.add_parser(nombre)
+        p.add_argument("--config", required=True)
+        p.add_argument("--lago", help="raiz del lago: s3://bucket o carpeta (anula lago_uri)")
+        if nombre == "compactar":
+            p.add_argument("--simular", action="store_true", help="informa sin escribir ni borrar")
     for nombre in ("recibir", "preparar", "replay", "normalizar", "tick", "simular"):
         p = sub.add_parser(nombre)
         p.add_argument("--config", required=True)
@@ -103,6 +114,17 @@ def main(argv=None):
         if a.cada:
             cfg_lago = dataclasses.replace(cfg_lago, cada_s=a.cada)
         bucle_lake_sink(cfg_lago)
+        return
+
+    if a.cmd in ("historico", "compactar"):
+        cfg_lote = (cargar_historico_config if a.cmd == "historico" else cargar_lake_sink)(a.config)
+        if a.lago:
+            # Una carpeta es relativa a donde se ejecuta, no al archivo de configuracion.
+            uri = a.lago if a.lago.startswith("s3://") else str(Path(a.lago).resolve())
+            cfg_lote = dataclasses.replace(cfg_lote, lago_uri=uri)
+        r = (correr_historico(cfg_lote) if a.cmd == "historico"
+             else {"simulado": a.simular, "particiones": correr_compactar(cfg_lote, a.simular)})
+        print(json.dumps(r, ensure_ascii=False, indent=2))
         return
 
     if a.cmd == "recibir":

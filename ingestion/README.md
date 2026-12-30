@@ -37,9 +37,9 @@ GTFS-RT) es la etapa 3 del plan, al final de este documento.
 | Capa | Modulos | Responsabilidad |
 |---|---|---|
 | Dominio | `domain/telemetry.py`, `quality.py`, `replay_clock.py` | Modelo interno (`TelemetryRecord`), banderas de calidad, depuracion, fuera de orden y reloj de reproduccion |
-| Aplicacion | `application/ports.py`, `prepare.py`, `tick.py`, `receive.py`, `normalize.py`, `lake_sink.py`, `config.py` | Puertos (`Almacen`, `FuenteTelemetria`, `Publicador`, `CodificadorRecepcion`, `SalidaReplay`, `RegistroFuentes`, `Credenciales`, `Limitador`, `RegistroIdempotencia`, `Metricas`, `Decodificador`, `ReferenciaGtfs`, `CodificadorEventos`) y casos de uso: preparar, tick del replay, recibir, normalizar y lake-sink (`TraductorLago`, `SerializadorLago`) |
-| Infraestructura | `infrastructure/*`, `infrastructure/contracts/` (codigo generado) | CSV de la Secretaria, S3 o disco, `RawTelemetry` (`raw_codec.py`), decodificadores, registro de fuentes y credenciales en JSON, limitador, idempotencia y metricas en memoria, cliente HTTP del replay, catalogo GTFS (zip), codificador GTFS-RT, consumidor y publicador de Kafka, memoria, JSONL, formatos del lago (`lake_formats.py`: JSONL.gz y Parquet) |
-| Entrada (adaptadores primarios) | `infrastructure/http_receiver.py` (FastAPI), `entrypoints/cli.py`, `wiring.py` | Procesos `recibir`, `replay`, `normalizar` y `lake-sink`, y comandos `crear-clave`, `preparar`, `tick`, `simular` |
+| Aplicacion | `application/ports.py`, `prepare.py`, `tick.py`, `receive.py`, `normalize.py`, `lake_sink.py`, `historical_load.py`, `compact.py`, `config.py` | Puertos (`Almacen`, `FuenteTelemetria`, `Publicador`, `CodificadorRecepcion`, `SalidaReplay`, `RegistroFuentes`, `Credenciales`, `Limitador`, `RegistroIdempotencia`, `Metricas`, `Decodificador`, `ReferenciaGtfs`, `CodificadorEventos`) y casos de uso: preparar, tick del replay, recibir, normalizar, lake-sink (`TraductorLago`, `SerializadorLago`), carga del historico (`TraductorHistorico`) y compactacion (`CombinadorLago`) |
+| Infraestructura | `infrastructure/*`, `infrastructure/contracts/` (codigo generado) | CSV de la Secretaria, S3 o disco, `RawTelemetry` (`raw_codec.py`), decodificadores, registro de fuentes y credenciales en JSON, limitador, idempotencia y metricas en memoria, cliente HTTP del replay, catalogo GTFS (zip), codificador GTFS-RT, consumidor y publicador de Kafka, memoria, JSONL, formatos del lago (`lake_formats.py`: JSONL.gz y Parquet; `lake_historical.py`: filas del historico) |
+| Entrada (adaptadores primarios) | `infrastructure/http_receiver.py` (FastAPI), `entrypoints/cli.py`, `wiring.py` | Procesos `recibir`, `replay`, `normalizar` y `lake-sink`, y comandos `crear-clave`, `preparar`, `tick`, `simular`, `historico` y `compactar` |
 
 Una fuente nueva es un receptor (si llega por otro protocolo), un decodificador (si llega en otro
 formato) y una entrada en el registro de fuentes. El resto no cambia.
@@ -55,6 +55,29 @@ formato) y una entrada en el registro de fuentes. El resto no cambia.
 3. Escribe `replay/<source_id>/particiones/<fecha>/<hora>.jsonl.gz` ordenadas por instante,
    `cuarentena.jsonl.gz` (solo registros sin instante) y `manifest.json`. No valida coordenadas ni
    quita duplicados: eso lo hace el normalizador, igual que con cualquier agencia.
+
+**Historico** (comando `historico`; una vez por fuente, o cuando llega un CSV nuevo): carga los CSV
+en Trusted sin pasar por Kafka, un archivo por dia real, con `source_mode=HISTORICAL`. Repetirlo
+reescribe los mismos archivos.
+
+```
+python -m ingestion historico --config ingestion/config/historico.local.json
+```
+
+Con los CSV de marzo de 2026: 246.048 filas en 12 dias, 19 MB y unos 30 s. Las subidas (190.460) y
+bajadas (166.929) coinciden con el CSV. A 23.422 filas les falta el despacho (`NO_DISPATCH`), casi todas
+del 16 de marzo, que RECORRIDOS casi no trae: su hora de salida sale del nombre del archivo.
+
+**Compactar** (comando `compactar`; una vez al dia, despues de medianoche): une los archivos pequenos de
+lake-sink en uno por dia y `source_mode`, sin `event_id` repetidos. No toca el dia en curso ni el
+historico. **Borra los originales** despues de comprobar el archivo unido; `--simular` solo informa.
+
+```
+python -m ingestion compactar --config ingestion/config/lake_sink.local.json --simular
+```
+
+Los dos aceptan `--lago s3://<bucket>` para trabajar sobre el lago de AWS con las credenciales de la
+terminal. Todavia ningun proceso los ejecuta solo.
 
 **Tick del receptor de replay** (proceso `replay`, cada `--cada` segundos):
 
@@ -309,8 +332,8 @@ memoria de un solo proceso), y la cuota de Kafka por `client.id`.
 
 ### Fuera de las etapas
 
-- `lake-sink`: hecho (seccion 5.7 de `docs/eventos-kafka.md`). Faltan las tablas en Glue/Athena y la
-  compactacion de Trusted a Refined.
+- `lake-sink`: hecho (seccion 5.7 de `docs/eventos-kafka.md`). Carga del historico y compactacion de
+  Trusted: hechas. Faltan las tablas en Glue/Athena y Refined.
 - Separar datos reales y simulados cuando llegue la primera fuente en vivo (entorno, prefijo de
   topics o topic aparte para replays).
 - Decidir si el registro de fuentes pasa a una tabla de transport.
@@ -323,5 +346,7 @@ memoria de un solo proceso), y la cuota de Kafka por `client.id`.
 - Desplegar `infra/ingestion` (EC2 de ingesta con el receptor) en el Learner Lab y repetir la
   prueba de punta a punta contra AWS (la local esta en `src/modules/monitoring/README.md`).
 - Paso 7 de la seccion 6.3: hecho con lake-sink; faltan Glue, Athena y Refined.
+- Confirmar con la Secretaria o el operador si la hora y la posicion de PASAJEROS son de la apertura
+  o del cierre de puertas, y que diferencia hay entre `041 D` y `041 I`. Afecta a Refined.
 - Confirmar con el equipo la extension de `IngestionInfo` (campos 7-11) y la lista de flota
   accesible con el operador.

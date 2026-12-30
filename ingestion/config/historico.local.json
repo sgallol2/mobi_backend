@@ -1,0 +1,12 @@
+{
+  "source_id": "secretaria_aranjuez",
+  "zona_horaria": "America/Bogota",
+  "fuente": {
+    "tipo": "secretaria_csv",
+    "pasajeros": "../data/raw/secretaria/PASAJEROS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv",
+    "recorridos": "../data/raw/secretaria/RECORRIDOS_TRANSPORTES_ARANJUEZ_SANTA_CRUZ.csv"
+  },
+  "gtfs_uri": "../data/gtfs/alimentadoras-2026.12.1/gtfs.zip",
+  "fuentes_uri": "fuentes.local.json",
+  "lago_uri": "../data/lago"
+}

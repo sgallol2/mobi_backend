@@ -13,7 +13,7 @@ posicion en Kafka: si el proceso cae antes, se relee y se vuelve a escribir (al 
 
 Nombre de archivo: part-<topic>-<particion>-<primer offset>-<ultimo offset>. Releer exactamente el
 mismo tramo sobrescribe el mismo archivo; si el tramo releido se corta distinto quedan filas
-repetidas, que la compactacion de Trusted a Refined elimina por event_id (o raw_id en Raw).
+repetidas, que la compactacion de Trusted (compact.py) elimina por event_id.
 Nada se descarta: lo que no se puede leer queda en raw/undecodable.
 """
 

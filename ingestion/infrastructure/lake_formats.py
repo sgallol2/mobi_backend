@@ -26,7 +26,7 @@ from zoneinfo import ZoneInfo
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from ..application.ports import FilaLago, MensajeConsumido
+from ..application.ports import ArchivoUnido, FilaLago, MensajeConsumido
 from .contracts import envelope, gtfs_rt
 from .raw_codec import CodificadorRaw
 
@@ -203,3 +203,25 @@ class SerializadorArchivos:
             return buf.getvalue(), "parquet"
         texto = "".join(json.dumps(f, ensure_ascii=False, default=_json) + "\n" for f in filas)
         return gzip.compress(texto.encode("utf-8")), "jsonl.gz"
+
+
+class CombinadorParquet:
+    """Une archivos de Trusted. De un event_id repetido queda el de menor offset de Kafka, para que
+    el resultado no dependa del orden de los archivos."""
+
+    def combinar(self, archivos: list[bytes]) -> ArchivoUnido:
+        t = pa.concat_tables([pq.read_table(io.BytesIO(a)) for a in archivos],
+                             promote_options="default")
+        t = t.sort_by([(c, "ascending") for c in ("event_id", "kafka_partition", "kafka_offset")])
+        ids = t["event_id"].to_pylist()
+        unida = t.take([i for i, e in enumerate(ids) if i == 0 or e != ids[i - 1]])
+        # Las posiciones de un bus juntas y en orden: comprime mejor y es como se analizan.
+        unida = unida.sort_by([(c, "ascending") for c in ("vehicle_key", "event_ts", "event_id")])
+        buf = io.BytesIO()
+        pq.write_table(unida, buf, compression="snappy")
+        datos = buf.getvalue()
+
+        escritos = pq.read_table(io.BytesIO(datos), columns=["event_id"])["event_id"].to_pylist()
+        if len(escritos) != len(set(ids)) or set(escritos) != set(ids):
+            raise RuntimeError("El archivo unido no tiene los mismos eventos que los originales")
+        return ArchivoUnido(datos, filas_leidas=len(ids), filas=len(escritos))

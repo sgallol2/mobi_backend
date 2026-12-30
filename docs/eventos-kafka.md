@@ -309,10 +309,23 @@ Consumidor con su propio grupo (`lake-sink`) sobre los tres topics de telemetria
 - **Donde corre:** en la EC2 de ingesta, contenedor `ingestion-lake-sink` de la misma imagen. No en la EC2 de Kafka: alli compite por memoria con el broker (unos 550 MB del JVM en una `t3.small`) y un fallo suyo podria tumbar toda la telemetria; en la de ingesta solo atrasa el lago. Usa unos 40 MB.
 - **Por que no Kafka Connect:** seria otro proceso JVM, y escribir Parquet desde protobuf exige un convertidor y un registro de esquemas. En Python se reutilizan los contratos generados y `pyarrow`.
 - **Escritura y confirmacion:** acumula lo leido y escribe cada `cada_s` segundos (120 en AWS, 60 en el compose local) o al llegar a `max_mensajes`. Ese intervalo es el atraso maximo del lago: con 120 s, analytics ve datos de hace dos minutos como mucho. Bajarlo mas multiplica los archivos pequenos (uno por particion de Kafka y por fecha en cada escritura: unos 3.600 al dia con 120 s, 10.800 con 30 s), que hacen mas lentas las consultas de Athena; la compactacion los une en archivos diarios. Las vistas en tiempo real (posicion actual de cada bus) no salen del lago sino de monitoring. Confirma los offsets solo despues de escribir todo; si S3 falla, el proceso termina sin confirmar y Docker lo reinicia (al menos una vez). Al detenerse (`docker stop`) escribe lo pendiente.
-- **Idempotencia:** un archivo por dataset, particion del lago y particion de Kafka, llamado `part-<topic>-<particion>-<primer offset>-<ultimo offset>`. Releer el mismo tramo sobrescribe el mismo archivo; si el tramo se corta distinto quedan filas repetidas, que la compactacion a Refined elimina por `event_id` (o `raw_id` en Raw).
+- **Idempotencia:** un archivo por dataset, particion del lago y particion de Kafka, llamado `part-<topic>-<particion>-<primer offset>-<ultimo offset>`. Releer el mismo tramo sobrescribe el mismo archivo; si el tramo se corta distinto quedan filas repetidas, que la compactacion de Trusted elimina por `event_id`. En Raw no hay compactacion: al releerlo se descartan por `raw_id`.
 - **Fechas de particion locales** (`America/Bogota`): el dia de servicio no se parte a las 19:00, que es la medianoche UTC. `source_mode` como particion separa lo simulado de lo real sin filtrar cada consulta.
 - **Coordenadas:** GTFS-RT las lleva en float32; se guardan redondeadas a 6 decimales (~0,1 m).
-- **Pendiente:** tablas en Glue Data Catalog (o crawler) para consultar con Athena, compactacion de Trusted a Refined, y seudonimizar `user_id` cuando se agreguen los topics de dominio (hoy la configuracion rechaza topics que no sabe escribir).
+- **Pendiente:** tablas en Glue Data Catalog (o crawler) para consultar con Athena, las tablas de Refined, y seudonimizar `user_id` cuando se agreguen los topics de dominio (hoy la configuracion rechaza topics que no sabe escribir).
+
+#### Trabajos por lotes sobre Trusted
+
+No pasan por Kafka. Son comandos que terminan y se pueden repetir (despues los puede ordenar Airflow). Detalle de uso en [ingestion/README.md](../ingestion/README.md).
+
+| Comando | Que hace | Resultado en `trusted/vehicle_position/` |
+|---|---|---|
+| `historico` | Carga los CSV de la Secretaria con el mismo lector, reglas de calidad y codificador que la telemetria en vivo | `event_date=<fecha real>/source_mode=HISTORICAL/historico-<fuente>.parquet`, uno por dia |
+| `compactar` | Une los archivos de lake-sink de cada dia cerrado y quita los `event_id` repetidos | `event_date=<dia>/source_mode=<modo>/compact.parquet` |
+
+- **`HISTORICAL` solo existe en el lago**, no en el contrato de Kafka. Separa los datos reales de marzo de 2026 de sus repeticiones en el replay (`REPLAY`), que tienen otra fecha y otro `event_id`. Quedan nulas las columnas que solo existen al pasar por el receptor y Kafka: `ingest_ts`, `trace_id`, `replay_run_id`, `kafka_partition` y `kafka_offset`.
+- **Compactar no es calcular Refined:** los datos son los mismos, en menos archivos.
+- **No se pierden filas:** los originales se borran despues de releer el archivo unido. Durante ese momento, o si el proceso cae antes de borrar, una consulta puede ver filas repetidas; la siguiente corrida las quita.
 
 ### 5.8 Receptor: componente aparte y lenguaje
 

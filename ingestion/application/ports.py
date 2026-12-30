@@ -26,6 +26,7 @@ class Almacen(Protocol):
     def leer(self, ruta: str) -> bytes | None: ...
     def escribir(self, ruta: str, datos: bytes) -> None: ...
     def listar(self, prefijo: str) -> list[str]: ...
+    def borrar(self, ruta: str) -> None: ...
 
 
 class FuenteTelemetria(Protocol):
@@ -224,3 +225,24 @@ class SerializadorLago(Protocol):
     """Filas de un dataset -> bytes de un archivo (JSONL comprimido o Parquet) y su extension."""
 
     def serializar(self, dataset: str, filas: list[dict]) -> tuple[bytes, str]: ...
+
+
+# --- Trabajos por lotes sobre el lago -----------------------------------------------------------
+
+class TraductorHistorico(Protocol):
+    """Registro de un historico -> fila de Trusted, igual a la que deja lake-sink."""
+
+    def traducir(self, registro: TelemetryRecord) -> FilaLago: ...
+
+
+@dataclass(frozen=True)
+class ArchivoUnido:
+    datos: bytes
+    filas_leidas: int
+    filas: int                            # sin repetidas
+
+
+class CombinadorLago(Protocol):
+    """Une archivos de una particion y quita filas con el mismo event_id. Lanza si falta alguna."""
+
+    def combinar(self, archivos: list[bytes]) -> ArchivoUnido: ...

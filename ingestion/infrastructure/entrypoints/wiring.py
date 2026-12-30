@@ -9,8 +9,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ...application.config import (Config, ConfigLakeSink, ConfigNormalizador, ConfigReceptor,
-                                   cargar_config, cargar_config_lake_sink,
+from ...application.config import (Config, ConfigHistorico, ConfigLakeSink, ConfigNormalizador,
+                                   ConfigReceptor, cargar_config, cargar_config_historico,
+                                   cargar_config_lake_sink,
                                    cargar_config_normalizador, cargar_config_receptor,
                                    resolver_uri)
 from ...application.lake_sink import LakeSink
@@ -44,7 +45,7 @@ def cargar(uri_config: str) -> Config:
     return cargar_config(leer_objeto(uri_config).decode("utf-8"), base_dir=_base(uri_config))
 
 
-def fuente(cfg: Config):
+def fuente(cfg: Config | ConfigHistorico):
     f = cfg.fuente
     if f["tipo"] != "secretaria_csv":
         raise ValueError(f"Tipo de fuente no soportado: {f['tipo']}")
@@ -227,6 +228,38 @@ def armar_receptor(cfg: ConfigReceptor, pub) -> tuple[Receptor, MetricasMemoria]
         receiver_id=cfg.receiver_id or f"http:{socket.gethostname()}",
         topic=cfg.topic, max_bytes=cfg.max_bytes)
     return receptor, metricas
+
+
+# --- Trabajos por lotes sobre el lago -----------------------------------------------------------
+
+def cargar_historico_config(uri_config: str) -> ConfigHistorico:
+    return cargar_config_historico(leer_objeto(uri_config).decode("utf-8"),
+                                   base_dir=_base(uri_config))
+
+
+def correr_historico(cfg: ConfigHistorico) -> dict:
+    from ...application.historical_load import cargar_historico
+    from ..lake_formats import SerializadorArchivos
+    from ..lake_historical import TraductorHistoricoProtobuf
+
+    registrada = cargar_registro(cfg.resolver(cfg.fuentes_uri)).obtener(cfg.source_id)
+    if registrada is None:
+        raise ValueError(f"La fuente {cfg.source_id} no esta en el registro de fuentes")
+    referencia = ReferenciaGtfsZip(leer_objeto(cfg.resolver(cfg.gtfs_uri)),
+                                   registrada.gtfs_regla_codigo_ruta)
+    return cargar_historico(fuente(cfg), cfg.source_id, registrada.caja_valida,
+                            TraductorHistoricoProtobuf(registrada, referencia),
+                            SerializadorArchivos(), abrir_almacen(cfg.resolver(cfg.lago_uri)))
+
+
+def correr_compactar(cfg: ConfigLakeSink, simular: bool = False) -> list[dict]:
+    from zoneinfo import ZoneInfo
+
+    from ...application.compact import compactar
+    from ..lake_formats import DATASET_VEHICLE_POSITION, CombinadorParquet
+
+    return compactar(abrir_almacen(cfg.resolver(cfg.lago_uri)), CombinadorParquet(),
+                     DATASET_VEHICLE_POSITION, ZoneInfo(cfg.zona_horaria), simular)
 
 
 # --- lake-sink --------------------------------------------------------------------------------

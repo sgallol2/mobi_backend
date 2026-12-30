@@ -822,7 +822,7 @@ auth valida los JWT emitidos por Amazon Cognito (firma con JWKS, emisor, audienc
 
 Tablas registradas en Glue Data Catalog y consultadas con Athena. Una base de Glue por zona: `raw`, `trusted`, `refined`. Las relaciones del diagrama son de derivacion entre datasets, no claves foraneas.
 
-`vehicle_position` es la que hoy escribe lake-sink (Parquet, [eventos-kafka.md](eventos-kafka.md) seccion 5.7): tiene solo lo que viaja en el evento. El vehiculo de transport, el estado y la confianza del emparejamiento con la red los calcula monitoring y no salen por Kafka; si analytics los necesita, se derivan en Refined o se agregan al evento.
+`vehicle_position` es la que hoy escriben lake-sink y la carga del historico (Parquet, [eventos-kafka.md](eventos-kafka.md) seccion 5.7): tiene solo lo que viaja en el evento. El vehiculo de transport, el estado y la confianza del emparejamiento con la red los calcula monitoring y no salen por Kafka; si analytics los necesita, se derivan en Refined o se agregan al evento.
 
 ```mermaid
 erDiagram
@@ -866,7 +866,7 @@ erDiagram
         int kafka_partition
         bigint kafka_offset
         date event_date "particion, fecha local"
-        string source_mode "particion: LIVE | REPLAY | SIMULATED"
+        string source_mode "particion: LIVE | REPLAY | SIMULATED | HISTORICAL (carga de CSV)"
     }
     operational_event {
         string event_id PK "trusted; copia de monitoring.operational-event"

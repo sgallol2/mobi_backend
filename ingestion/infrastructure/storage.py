@@ -27,6 +27,9 @@ class AlmacenLocal:
         return sorted(str(p.relative_to(self.raiz)).replace("\\", "/")
                       for p in base.rglob("*") if p.is_file() and not p.name.endswith(".tmp"))
 
+    def borrar(self, ruta: str) -> None:
+        (self.raiz / ruta).unlink(missing_ok=True)
+
 
 class AlmacenS3:
     def __init__(self, bucket: str, prefijo: str = "", cliente=None):
@@ -56,6 +59,9 @@ class AlmacenS3:
                 k = o["Key"]
                 claves.append(k[len(self.prefijo) + 1:] if self.prefijo else k)
         return sorted(claves)
+
+    def borrar(self, ruta: str) -> None:
+        self.s3.delete_object(Bucket=self.bucket, Key=self._clave(ruta))
 
 
 def abrir_almacen(uri: str):
