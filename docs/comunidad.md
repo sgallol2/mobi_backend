@@ -350,3 +350,20 @@ No se usa en la primera version:
 - [esquemas-datos.md](esquemas-datos.md): secciones 0.1, 0.3.1, 0.4, 3, 6 y 8.
 - [eventos-kafka.md](eventos-kafka.md): secciones 2, 3.1, 4 y 7.
 - [contract.md](contract.md): decision abierta 4 (duplicados y entidad incidente quedan resueltos; fotos sigue abierta).
+
+## 14. Herramientas de reportes ciudadanos evaluadas
+
+Se revisaron un estandar y tres plataformas de codigo abierto. Revision de su documentacion publica, sin instalarlas (30 de diciembre de 2026).
+
+| Herramienta | Que es | Por que no se implementa |
+|---|---|---|
+| [Open311 (GeoReport v2)](https://wiki.open311.org/GeoReport_v2/) | Estandar abierto, no un programa: define la API con la que una app envia solicitudes georreferenciadas a una ciudad y consulta su estado | Modela solicitudes que atiende una entidad. No cubre los votos, la vigencia ni las alertas que necesita la comunidad; habria que extenderlo |
+| [FixMyStreet](https://fixmystreet.org/) | Plataforma de mySociety (Reino Unido) para marcar en un mapa problemas de la calle. Los envia a la autoridad responsable por correo u Open311 | Su objetivo es que una autoridad repare algo. Su documentacion no menciona confirmacion por votos ni vencimiento, y esta hecha sobre todo en Perl, que el proyecto no usa |
+| [Mark-a-Spot](https://github.com/markaspot/mark-a-spot) | Plataforma municipal de Civic Patches (Alemania) sobre Drupal 11, con licencia GPL y API Open311. Agrupa reportes en el mapa | Agrega otra aplicacion (Drupal) con sus propios datos. Su documentacion no menciona votos ni vencimiento, y el panel para el personal no es parte de la version abierta |
+| [Pinpoint 311](https://pinpoint311.org/) | Sistema de solicitudes para municipios, con licencia MIT, API Open311, FastAPI y PostGIS. Antes de enviar muestra reportes similares cercanos para unirse a uno | Es la mas parecida en la agrupacion, pero gestiona solicitudes por dependencia municipal. No menciona votos de los usuarios ni vencimiento, y suma otra aplicacion con Redis y Celery |
+
+**Motivo comun.** Estas herramientas buscan que una entidad resuelva un problema, en dias o semanas. La comunidad busca saber que pasa ahora y si afecta un viaje: la validan otros usuarios, vence en minutos u horas y genera una alerta para las rutas. Adoptar una exigiria mantener otro sistema, integrarlo con los usuarios de Cognito y el GTFS, y construir de todas formas los votos por cercania, la reputacion, el vencimiento y las alertas.
+
+**En su lugar:** el modulo `incidents`, con PostGIS para ubicar y agrupar reportes, y `monitoring` para publicar las alertas en GTFS-Realtime.
+
+**Cuando reconsiderarlo:** Open311 serviria para enviar a la Alcaldia las solicitudes de correccion (p. ej. una parada dañada), si su sistema lo acepta.
