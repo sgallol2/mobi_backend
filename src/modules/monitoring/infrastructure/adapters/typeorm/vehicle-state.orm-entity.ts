@@ -1,7 +1,7 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 /** Esquema propio del contexto: ningun otro modulo lee ni escribe estas tablas. */
-export const MONITORING_SCHEMA = 'transport_monitoring';
+export const MONITORING_SCHEMA = 'monitoring';
 
 /** Mapeo de vehicle_state. Detalle de infraestructura: el dominio usa VehicleState. */
 @Entity({ name: 'vehicle_state', schema: MONITORING_SCHEMA })

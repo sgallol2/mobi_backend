@@ -4,6 +4,8 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { configureApp } from '../src/app.setup';
 import { InitUsers1765200000000 } from '../src/database/migrations/1765200000000-InitUsers';
+import { InitTransportMonitoring1765300000000 } from '../src/database/migrations/1765300000000-InitTransportMonitoring';
+import { ModuleSchemas1765900000000 } from '../src/database/migrations/1765900000000-ModuleSchemas';
 import { UserRegistration1765400000000 } from '../src/database/migrations/1765400000000-UserRegistration';
 import { InitNetwork1765500000000 } from '../src/database/migrations/1765500000000-InitNetwork';
 import { InitJourneys1765700000000 } from '../src/database/migrations/1765700000000-InitJourneys';
@@ -42,10 +44,12 @@ describe('journeys (e2e)', () => {
     process.env.DATABASE_URL = url.toString();
     const migrations = [
       InitUsers1765200000000,
+      InitTransportMonitoring1765300000000,
       UserRegistration1765400000000,
       InitNetwork1765500000000,
       InitJourneys1765700000000,
       IndexPlannedJourneys1765800000000,
+      ModuleSchemas1765900000000,
     ];
     const mig = await new DataSource({ type: 'postgres', url: url.toString(), migrations }).initialize();
     await mig.runMigrations();

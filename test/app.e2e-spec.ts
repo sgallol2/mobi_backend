@@ -5,6 +5,8 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { InitUsers1765200000000 } from '../src/database/migrations/1765200000000-InitUsers';
+import { InitTransportMonitoring1765300000000 } from '../src/database/migrations/1765300000000-InitTransportMonitoring';
+import { ModuleSchemas1765900000000 } from '../src/database/migrations/1765900000000-ModuleSchemas';
 import { UserRegistration1765400000000 } from '../src/database/migrations/1765400000000-UserRegistration';
 import { InitJourneys1765700000000 } from '../src/database/migrations/1765700000000-InitJourneys';
 import { JWKS_PROVIDER } from '../src/modules/auth/infrastructure/adapters/cognito/jwks.provider';
@@ -38,7 +40,7 @@ describe('MOBI backend (e2e)', () => {
   }
   async function withRole(sub: string, role: string): Promise<string> {
     const { userId } = await me(sub);
-    await ds.query('UPDATE user_profile SET role = $2 WHERE user_id = $1', [userId, role]);
+    await ds.query('UPDATE users.user_profile SET role = $2 WHERE user_id = $1', [userId, role]);
     return userId;
   }
 
@@ -47,10 +49,18 @@ describe('MOBI backend (e2e)', () => {
       type: 'postgres',
       url: process.env.DATABASE_URL,
       // Viajes: la expiracion consulta sus tablas al arrancar la aplicacion.
-      migrations: [InitUsers1765200000000, UserRegistration1765400000000, InitJourneys1765700000000],
+      migrations: [
+        InitUsers1765200000000,
+        InitTransportMonitoring1765300000000,
+        UserRegistration1765400000000,
+        InitJourneys1765700000000,
+        ModuleSchemas1765900000000,
+      ],
     });
     await mig.initialize();
-    await mig.dropDatabase();
+    // dropDatabase() no borra los esquemas de los modulos (no hay entidades en este DataSource).
+    await mig.query('DROP SCHEMA IF EXISTS users, journeys, monitoring, transport_monitoring, public CASCADE');
+    await mig.query('CREATE SCHEMA public');
     await mig.runMigrations();
     await mig.destroy();
 
@@ -70,7 +80,7 @@ describe('MOBI backend (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await ds.query('TRUNCATE legal_acceptance, consent_record, accessibility_profile, user_profile CASCADE');
+    await ds.query('TRUNCATE users.legal_acceptance, users.consent_record, users.accessibility_profile, users.user_profile CASCADE');
   });
 
   describe('autenticacion', () => {
@@ -114,7 +124,7 @@ describe('MOBI backend (e2e)', () => {
       expect(first.role).toBe('citizen');
       const second = await me('sub-new');
       expect(second.userId).toBe(first.userId);
-      expect(await count('user_profile')).toBe(1);
+      expect(await count('users.user_profile')).toBe(1);
     });
 
     it('peticiones simultaneas con el mismo sub nuevo crean una sola fila', async () => {
@@ -124,7 +134,7 @@ describe('MOBI backend (e2e)', () => {
       );
       expect(results.every((r) => r.status === 200)).toBe(true);
       expect(new Set(results.map((r) => r.body.userId)).size).toBe(1);
-      expect(await count('user_profile')).toBe(1);
+      expect(await count('users.user_profile')).toBe(1);
     });
   });
 
@@ -164,7 +174,7 @@ describe('MOBI backend (e2e)', () => {
         .expect(200);
       expect(res.body.role).toBe('reviewer');
       const [row] = await ds.query(
-        'SELECT role_updated_by, role_updated_at FROM user_profile WHERE user_id = $1',
+        'SELECT role_updated_by, role_updated_at FROM users.user_profile WHERE user_id = $1',
         [userId],
       );
       expect(row.role_updated_by).toBe(adminId);
@@ -208,7 +218,7 @@ describe('MOBI backend (e2e)', () => {
         api().patch(`/users/${a}/role`).set('Authorization', await bearer('admin-b')).send({ role: 'citizen' }),
       ]);
       expect([r1.status, r2.status].filter((s) => s === 200)).toHaveLength(1);
-      const [{ n }] = await ds.query("SELECT count(*)::int AS n FROM user_profile WHERE role = 'admin'");
+      const [{ n }] = await ds.query("SELECT count(*)::int AS n FROM users.user_profile WHERE role = 'admin'");
       expect(n).toBe(1);
     });
   });
@@ -241,19 +251,19 @@ describe('MOBI backend (e2e)', () => {
       expect(res.status).toBe(422);
       expect(res.body.code).toBe('CONSENT_REQUIRED');
       expect(res.body.currentPolicyVersion).toBe(1);
-      expect(await count('accessibility_profile')).toBe(0);
-      expect(await count('consent_record')).toBe(0);
+      expect(await count('users.accessibility_profile')).toBe(0);
+      expect(await count('users.consent_record')).toBe(0);
     });
 
     it('con una version de politica distinta tampoco (422)', async () => {
       expect((await put('c1', { ...profile, acceptedPolicyVersion: 99 })).status).toBe(422);
-      expect(await count('consent_record')).toBe(0);
+      expect(await count('users.consent_record')).toBe(0);
     });
 
     it('aceptando la politica crea consentimiento y perfil juntos', async () => {
       const res = await put('c1', { ...profile, acceptedPolicyVersion: 1 });
       expect(res.status).toBe(200);
-      const [consent] = await ds.query('SELECT purpose, policy_version, revoked_at FROM consent_record');
+      const [consent] = await ds.query('SELECT purpose, policy_version, revoked_at FROM users.consent_record');
       expect(consent).toMatchObject({ purpose: 'accessibility_profile', policy_version: 1, revoked_at: null });
       const got = await api().get('/me/accessibility-profile').set('Authorization', await bearer('c1')).expect(200);
       expect(got.body).toMatchObject(profile);
@@ -264,7 +274,7 @@ describe('MOBI backend (e2e)', () => {
       const res = await put('c1', { mobilityMode: 'walking' });
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ mobilityMode: 'walking', stepFreeRequired: false, maxSlopePct: null, transferTimeFactor: 1 });
-      expect(await count('consent_record')).toBe(1);
+      expect(await count('users.consent_record')).toBe(1);
     });
 
     it('valida los campos', async () => {
@@ -273,7 +283,7 @@ describe('MOBI backend (e2e)', () => {
       expect((await put('c1', { ...base, maxSlopePct: 99 })).status).toBe(400);
       expect((await put('c1', { ...base, transferTimeFactor: 0.5 })).status).toBe(400);
       expect((await put('c1', { ...base, campoExtra: true })).status).toBe(400);
-      expect(await count('accessibility_profile')).toBe(0);
+      expect(await count('users.accessibility_profile')).toBe(0);
     });
 
     it('revocar borra el perfil, conserva el consentimiento con revoked_at y es idempotente', async () => {
@@ -281,8 +291,8 @@ describe('MOBI backend (e2e)', () => {
       const auth = await bearer('c1');
       await api().delete('/me/accessibility-profile').set('Authorization', auth).expect(204);
       await api().get('/me/accessibility-profile').set('Authorization', auth).expect(404);
-      expect(await count('accessibility_profile')).toBe(0);
-      const [consent] = await ds.query('SELECT revoked_at FROM consent_record');
+      expect(await count('users.accessibility_profile')).toBe(0);
+      const [consent] = await ds.query('SELECT revoked_at FROM users.consent_record');
       expect(consent.revoked_at).not.toBeNull();
       await api().delete('/me/accessibility-profile').set('Authorization', auth).expect(204);
     });
@@ -302,7 +312,7 @@ describe('MOBI backend (e2e)', () => {
       await withRole('adm', 'admin');
       expect((await put('rev', { ...profile, acceptedPolicyVersion: 1 })).status).toBe(403);
       expect((await put('adm', { ...profile, acceptedPolicyVersion: 1 })).status).toBe(403);
-      expect(await count('consent_record')).toBe(0);
+      expect(await count('users.consent_record')).toBe(0);
     });
 
     it('creaciones simultaneas dejan un solo consentimiento vigente', async () => {
@@ -310,8 +320,8 @@ describe('MOBI backend (e2e)', () => {
         Array.from({ length: 5 }, () => put('c1', { ...profile, acceptedPolicyVersion: 1 })),
       );
       expect(results.every((r) => r.status === 200)).toBe(true);
-      expect(await count('consent_record')).toBe(1);
-      expect(await count('accessibility_profile')).toBe(1);
+      expect(await count('users.consent_record')).toBe(1);
+      expect(await count('users.accessibility_profile')).toBe(1);
     });
 
     it('cada persona solo ve su propio perfil', async () => {
@@ -347,7 +357,7 @@ describe('MOBI backend (e2e)', () => {
       const res = await post('c1', LEGAL);
       expect(res.status).toBe(200);
       expect(res.body.registeredAt).not.toBeNull();
-      const rows = await ds.query('SELECT document, version FROM legal_acceptance ORDER BY document');
+      const rows = await ds.query('SELECT document, version FROM users.legal_acceptance ORDER BY document');
       expect(rows).toEqual([
         { document: 'personal_data_policy', version: 1 },
         { document: 'terms_of_service', version: 1 },
@@ -362,7 +372,7 @@ describe('MOBI backend (e2e)', () => {
         code: 'LEGAL_VERSION_MISMATCH',
         currentVersions: { termsOfService: 1, personalDataPolicy: 1 },
       });
-      expect(await count('legal_acceptance')).toBe(0);
+      expect(await count('users.legal_acceptance')).toBe(0);
       expect((await me('c1') as any).registeredAt).toBeNull();
     });
 
@@ -376,7 +386,7 @@ describe('MOBI backend (e2e)', () => {
       const results = await Promise.all(Array.from({ length: 5 }, () => post('c1', LEGAL)));
       expect(results.every((r) => r.status === 200)).toBe(true);
       expect(new Set(results.map((r) => r.body.registeredAt)).size).toBe(1);
-      expect(await count('legal_acceptance')).toBe(2);
+      expect(await count('users.legal_acceptance')).toBe(2);
     });
 
     it('el personal no pasa por el registro ciudadano', async () => {

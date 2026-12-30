@@ -1,7 +1,7 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { LegalDocument } from '../../../domain/value-objects/legal-document.vo';
 
-@Entity('legal_acceptance')
+@Entity({ name: 'legal_acceptance', schema: 'users' })
 export class LegalAcceptanceOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'acceptance_id' })
   acceptanceId: string;
