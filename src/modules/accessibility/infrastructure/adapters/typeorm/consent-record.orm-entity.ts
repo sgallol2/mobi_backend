@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-@Entity('consent_record')
+@Entity({ name: 'consent_record', schema: 'users' })
 export class ConsentRecordOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'consent_id' })
   consentId: string;

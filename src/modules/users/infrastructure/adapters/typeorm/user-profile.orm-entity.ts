@@ -2,7 +2,7 @@ import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateCol
 import { Role } from '../../../domain/value-objects/role.vo';
 
 /** Mapeo de la tabla user_profile. Es un detalle de infraestructura: el dominio usa User. */
-@Entity('user_profile')
+@Entity({ name: 'user_profile', schema: 'users' })
 export class UserProfileOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'user_id' })
   userId: string;
