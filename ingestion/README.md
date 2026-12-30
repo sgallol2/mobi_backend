@@ -115,7 +115,8 @@ la zona horaria de la fuente.
    regla de rutas del GTFS, flota accesible y caja de coordenadas validas. El `source_id` sale de
    la recepcion, nunca del contenido.
 2. Decodifica con el decodificador del formato: `mobi_json_v1`, `gtfs_rt` o `secretaria_json`.
-3. Aplica las reglas de calidad: coordenadas o instantes invalidos van a `telemetry.raw.rejected`
+3. Aplica las reglas de calidad: coordenadas o instantes invalidos, instantes mas de 5 minutos
+   posteriores a la recepcion e ids o placas de mas de 64 caracteres van a `telemetry.raw.rejected`
    con el original y su motivo; los repetidos dentro del lote se descartan; lo mas viejo que el
    ultimo instante del vehiculo se marca `OUT_OF_ORDER` (estado en memoria: cada fuente la procesa
    una sola instancia porque la clave es `source_id`).
@@ -123,7 +124,7 @@ la zona horaria de la fuente.
    `telemetry.raw`; si la publicacion falla, el proceso termina sin confirmar y Docker lo reinicia.
 
 Rechazos posibles: `UNKNOWN_SOURCE`, `INACTIVE_SOURCE`, `UNSUPPORTED_FORMAT`, `DECODE_ERROR`,
-`INVALID_RAW_ENVELOPE`, `INVALID_COORD`, `INVALID_TS`.
+`ENCODE_ERROR`, `INVALID_RAW_ENVELOPE`, `INVALID_COORD`, `INVALID_TS`, `FUTURE_TS`, `INVALID_ID`.
 
 ### Mapeo a GTFS-RT
 
@@ -131,7 +132,7 @@ Rechazos posibles: `UNKNOWN_SOURCE`, `INACTIVE_SOURCE`, `UNSUPPORTED_FORMAT`, `D
 |---|---|
 | `vehicle.id` / clave Kafka | `vehicle_key` (orden por vehiculo dentro de la particion) |
 | `vehicle.label`, `license_plate` | Placa |
-| `vehicle.wheelchair_accessible` | `WHEELCHAIR_ACCESSIBLE` si la placa esta en la flota accesible de la fuente; si no, `UNKNOWN` |
+| `vehicle.wheelchair_accessible` | `WHEELCHAIR_ACCESSIBLE` si la placa esta en la flota accesible de la fuente (sin distinguir mayusculas, espacios ni guiones); si no, `UNKNOWN` |
 | `trip.route_id`, `trip_id`, `direction_id` | Del GTFS: `route_short_name` = codigo de la fuente segun `gtfs_regla_codigo_ruta` (`"041 I"` -> `041` -> `90210`, `90210_CIRCULAR`) |
 | `trip.start_date`, `start_time` | Salida del despacho (en el replay, en reloj simulado): identifica la ejecucion de un viaje por frecuencias |
 | `position`, `timestamp` | Posicion, velocidad (m/s) e instante (en el replay, simulado) |

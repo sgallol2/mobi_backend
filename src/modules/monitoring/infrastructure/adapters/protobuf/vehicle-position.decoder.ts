@@ -19,6 +19,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const nz = (s: string | undefined | null): string | null => (s === undefined || s === null || s === '' ? null : s);
 
+/** Largo de las columnas de vehicle_state. Un valor mas largo haria fallar el lote completo en cada reentrega. */
+const MAX_LENGTH = {
+  vehicleKey: 128, sourceId: 64, sourceVehicleId: 64, label: 64, licensePlate: 64, routeId: 64, tripId: 128,
+  startDate: 8, startTime: 8, gtfsVersion: 64,
+} as const;
+
+function assertStorable(ev: VehiclePositionEvent): void {
+  for (const [field, max] of Object.entries(MAX_LENGTH)) {
+    const value = ev[field as keyof typeof MAX_LENGTH];
+    if (value && value.length > max) {
+      throw new InvalidEventError(`El evento ${ev.eventId} trae ${field} de mas de ${max} caracteres`);
+    }
+    // PostgreSQL no admite el caracter NUL en texto.
+    if (value?.includes('\0')) throw new InvalidEventError(`El evento ${ev.eventId} trae ${field} con un caracter NUL`);
+  }
+}
+
 /** EventEnvelope (bytes) -> VehiclePositionEvent. Lanza InvalidEventError si no cumple el contrato. */
 export function decodeVehiclePosition(contracts: ProtoContracts, bytes: Uint8Array, topic: string): VehiclePositionEvent {
   let o: any;
@@ -45,7 +62,7 @@ export function decodeVehiclePosition(contracts: ProtoContracts, bytes: Uint8Arr
   const ing = o.ingestion ?? {};
   const sourceId: string = ing.sourceId || vehicleKey.split(':')[0];
   const prefix = `${sourceId}:`;
-  return {
+  const event: VehiclePositionEvent = {
     eventId: o.eventId,
     topic,
     eventTs,
@@ -69,4 +86,6 @@ export function decodeVehiclePosition(contracts: ProtoContracts, bytes: Uint8Arr
     speedMps: vp.position.speed ?? null,
     qualityFlags: ing.qualityFlags ?? [],
   };
+  assertStorable(event);
+  return event;
 }

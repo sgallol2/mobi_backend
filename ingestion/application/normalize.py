@@ -4,7 +4,7 @@ Caso de uso: normalizar un lote de telemetry.raw (docs/eventos-kafka.md, seccion
 Por cada recepcion:
 1. Busca la fuente en el registro (el source_id viene de la recepcion, nunca del contenido).
 2. La decodifica con el decodificador de su formato a registros internos.
-3. Aplica las reglas de calidad: coordenadas e instantes invalidos van a telemetry.raw.rejected
+3. Aplica las reglas de calidad: coordenadas, instantes e ids invalidos van a telemetry.raw.rejected
    con su motivo; los repetidos dentro del lote se descartan; los fuera de orden se marcan.
 4. Empareja con el GTFS y codifica EventEnvelope{VehiclePosition} para telemetry.vehicle-position.
 
@@ -33,7 +33,13 @@ class Motivo:
     FUENTE_INACTIVA = "INACTIVE_SOURCE"
     FORMATO_NO_SOPORTADO = "UNSUPPORTED_FORMAT"
     NO_DECODIFICABLE = "DECODE_ERROR"
+    NO_CODIFICABLE = "ENCODE_ERROR"
     SOBRE_INVALIDO = "INVALID_RAW_ENVELOPE"
+
+
+def _codificable(texto: str) -> str:
+    """El motivo puede citar texto de la fuente que no es UTF-8 valido (surrogates de un JSON)."""
+    return texto.encode("utf-8", "replace").decode("utf-8")
 
 
 @dataclass
@@ -68,7 +74,8 @@ class Normalizador:
     def _rechazar(self, res: ResultadoLote, rec: Recepcion, motivo: str, detalle: str = "",
                   **atributos: str) -> None:
         razon = f"{motivo}: {detalle}" if detalle else motivo
-        rechazo = replace(rec, reject_reason=razon, attributes={**rec.attributes, **atributos})
+        rechazo = replace(rec, reject_reason=_codificable(razon), attributes={
+            **rec.attributes, **{k: _codificable(v) for k, v in atributos.items()}})
         res.mensajes.append(self._codificador_raw.codificar(rechazo, self._topic_rechazos))
         res.rechazados += 1
         res.rechazos_por_motivo[motivo] += 1
@@ -99,7 +106,7 @@ class Normalizador:
                 self._rechazar(res, rec, Motivo.NO_DECODIFICABLE, str(e)[:200])
                 continue
 
-            depurados = depurar(registros, fuente.caja_valida)
+            depurados = depurar(registros, fuente.caja_valida, rec.received_at)
             for r in depurados.cuarentena:
                 bloqueantes = [b for b in r.quality_flags if b in QualityFlag.BLOQUEANTES]
                 self._rechazar(res, rec, bloqueantes[0], ",".join(bloqueantes[1:]),
@@ -130,8 +137,15 @@ class Normalizador:
                 placas_accesibles=fuente.placas_accesibles)
             for r in nuevos:
                 ruta = referencia.resolver(r.source_route_code)
+                try:
+                    mensaje = self._codificador.codificar(r, ruta, ctx)
+                except (ValueError, TypeError) as e:
+                    # Un valor que no cabe en el contrato no debe detener el resto de la particion.
+                    self._rechazar(res, rec, Motivo.NO_CODIFICABLE, str(e)[:200],
+                                   source_record_ref=str(r.source_record_ref))
+                    continue
                 res.sin_ruta_gtfs += ruta is None
                 res.banderas.update(r.quality_flags)
-                res.mensajes.append(self._codificador.codificar(r, ruta, ctx))
+                res.mensajes.append(mensaje)
                 res.publicados += 1
         return res

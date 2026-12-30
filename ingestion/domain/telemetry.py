@@ -6,13 +6,24 @@ este modelo y el codificador, desde el.
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
+
+# Largo maximo del id del vehiculo y de la placa: el de sus columnas en vehicle_state.
+MAX_ID = 64
+
+
+def normalizar_placa(placa: str) -> str:
+    """Placa para comparar: "eqr 887" y "EQR-887" son EQR887."""
+    return re.sub(r"[\W_]", "", placa).upper()
 
 
 class QualityFlag:
     INVALID_COORD = "INVALID_COORD"      # fuera de la caja valida: va a cuarentena
     INVALID_TS = "INVALID_TS"            # sin instante valido: va a cuarentena
+    FUTURE_TS = "FUTURE_TS"              # posterior a su recepcion: va a cuarentena
+    INVALID_ID = "INVALID_ID"            # id o placa muy largos o ilegibles: va a cuarentena
     DUPLICATE = "DUPLICATE"              # repetido exacto en la fuente: se descarta
     OUT_OF_ORDER = "OUT_OF_ORDER"        # mas viejo que el ultimo publicado del vehiculo
     NO_DISPATCH = "NO_DISPATCH"          # el registro no cruza con un despacho conocido
@@ -21,7 +32,7 @@ class QualityFlag:
     LATE_SKIPPED = "LATE_SKIPPED"        # (solo conteo) omitido por superar el atraso maximo
 
     # Banderas que impiden publicar el registro como posicion.
-    BLOQUEANTES = frozenset({INVALID_COORD, INVALID_TS})
+    BLOQUEANTES = frozenset({INVALID_COORD, INVALID_TS, FUTURE_TS, INVALID_ID})
 
 
 @dataclass(frozen=True)

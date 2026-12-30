@@ -21,6 +21,9 @@ const UPSERT = `
   WHERE ${MONITORING_SCHEMA}.vehicle_state.event_ts < EXCLUDED.event_ts
   RETURNING vehicle_key`;
 
+/** Filas por sentencia de la purga: evita una transaccion larga mientras se procesa telemetria. */
+const PURGE_CHUNK = 10_000;
+
 @Injectable()
 export class TypeOrmVehicleStateRepository implements VehicleStateRepository {
   constructor(@InjectDataSource() private readonly ds: DataSource) {}
@@ -65,5 +68,20 @@ export class TypeOrmVehicleStateRepository implements VehicleStateRepository {
   async get(vehicleKey: string): Promise<VehicleState | null> {
     const e = await this.ds.getRepository(VehicleStateOrmEntity).findOneBy({ vehicleKey });
     return e ? toVehicleState(e) : null;
+  }
+
+  async purgeProcessedEvents(before: Date): Promise<number> {
+    let total = 0;
+    for (;;) {
+      // En un DELETE, TypeORM devuelve [filas, cantidad].
+      const [, deleted]: [unknown[], number] = await this.ds.query(
+        `DELETE FROM ${MONITORING_SCHEMA}.processed_event WHERE event_id IN (
+           SELECT event_id FROM ${MONITORING_SCHEMA}.processed_event WHERE processed_at < $1
+            ORDER BY processed_at LIMIT ${PURGE_CHUNK})`,
+        [before],
+      );
+      total += deleted;
+      if (deleted < PURGE_CHUNK) return total;
+    }
   }
 }

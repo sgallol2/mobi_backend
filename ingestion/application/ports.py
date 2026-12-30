@@ -94,7 +94,7 @@ class FuenteRegistrada:
     receptor: str = TipoReceptor.HTTP_PUSH   # por donde llega (el receptor HTTP lo exige)
     zona_horaria: str = "America/Bogota"
     gtfs_regla_codigo_ruta: str = r"^(\S+)"
-    placas_accesibles: frozenset[str] = field(default_factory=frozenset)
+    placas_accesibles: frozenset[str] = field(default_factory=frozenset)  # normalizar_placa
     caja_valida: CajaValida = CajaValida()
     activa: bool = True
     simulada: bool = False               # agencia simulada (replay): sus posiciones salen como REPLAY
@@ -138,7 +138,7 @@ class ContextoPublicacion:
     ingest_ts: datetime       # cuando el receptor lo recibio
     zona_horaria: str
     gtfs_version: str
-    placas_accesibles: frozenset[str] = field(default_factory=frozenset)
+    placas_accesibles: frozenset[str] = field(default_factory=frozenset)  # normalizar_placa
 
 
 class CodificadorEventos(Protocol):

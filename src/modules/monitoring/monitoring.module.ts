@@ -10,8 +10,10 @@ import { VEHICLE_STATE_REPOSITORY } from './application/ports/vehicle-state.repo
 import { GetVehiclePositionsFeedUseCase } from './application/use-cases/get-vehicle-positions-feed.use-case';
 import { GetVehicleStateUseCase } from './application/use-cases/get-vehicle-state.use-case';
 import { ListVehicleStatesUseCase } from './application/use-cases/list-vehicle-states.use-case';
+import { PurgeProcessedEventsUseCase } from './application/use-cases/purge-processed-events.use-case';
 import { ProcessVehiclePositionsUseCase } from './application/use-cases/process-vehicle-positions.use-case';
 import { DEFAULT_FRESHNESS } from './domain/value-objects/freshness.vo';
+import { ProcessedEventPurgeScheduler } from './infrastructure/adapters/scheduler/processed-event-purge.scheduler';
 import { VehiclePositionConsumer } from './infrastructure/adapters/kafka/vehicle-position.consumer';
 import { NetworkModuleCatalogAdapter } from './infrastructure/adapters/network/network-module-catalog.adapter';
 import { ProtobufFeedEncoder } from './infrastructure/adapters/protobuf/protobuf-feed.encoder';
@@ -53,8 +55,11 @@ import { MonitoringController } from './presentation/monitoring.controller';
     ListVehicleStatesUseCase,
     GetVehicleStateUseCase,
     GetVehiclePositionsFeedUseCase,
+    PurgeProcessedEventsUseCase,
     // adaptador de entrada (Kafka)
     VehiclePositionConsumer,
+    // tarea programada
+    ProcessedEventPurgeScheduler,
   ],
 })
 export class MonitoringModule {}

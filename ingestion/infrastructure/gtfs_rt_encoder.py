@@ -21,7 +21,7 @@ from google.protobuf.timestamp_pb2 import Timestamp
 
 from ..application.ports import ContextoPublicacion, Mensaje, RutaGtfs
 from .contracts import envelope, gtfs_rt
-from ..domain.telemetry import QualityFlag, TelemetryRecord
+from ..domain.telemetry import QualityFlag, TelemetryRecord, normalizar_placa
 
 EVENT_TYPE = "telemetry.vehicle-position"
 SCHEMA_VERSION = 1
@@ -57,7 +57,7 @@ class CodificadorGtfsRt:
             vp.vehicle.license_plate = registro.plate
             vp.vehicle.wheelchair_accessible = (
                 gtfs_rt.VehicleDescriptor.WHEELCHAIR_ACCESSIBLE
-                if registro.plate in ctx.placas_accesibles
+                if normalizar_placa(registro.plate) in ctx.placas_accesibles
                 else gtfs_rt.VehicleDescriptor.UNKNOWN)
         vp.position.latitude = registro.lat
         vp.position.longitude = registro.lon

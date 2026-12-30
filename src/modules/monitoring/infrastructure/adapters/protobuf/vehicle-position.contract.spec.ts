@@ -62,6 +62,18 @@ describe('contrato EventEnvelope{VehiclePosition}', () => {
     })).finish();
     expect(() => decodeVehiclePosition(contracts, sinUuid, TOPIC)).toThrow(/UUID/);
   });
+
+  it.each([['x'.repeat(65), /sourceVehicleId de mas de 64/], ['a\0b', /NUL/]])(
+    'rechaza un identificador que PostgreSQL no admite (%#)',
+    (id, reason) => {
+      const bytes = contracts.envelope.encode(contracts.envelope.fromObject({
+        eventId: '00000000-0000-5000-8000-000000000001', eventTs: { seconds: 1796817960 },
+        ingestion: { sourceId: 's' },
+        vehiclePosition: { vehicle: { id: `s:${id}` }, position: { latitude: 6.2, longitude: -75.5 } },
+      })).finish();
+      expect(() => decodeVehiclePosition(contracts, bytes, TOPIC)).toThrow(reason);
+    },
+  );
 });
 
 describe('GTFS de la ingesta como catalogo de la red (integracion network -> monitoring)', () => {
@@ -97,6 +109,7 @@ describe('GTFS de la ingesta como catalogo de la red (integracion network -> mon
       applyBatch: async (u: StateUpdate[]) => { saved.push(...u); return { applied: u.length, duplicates: 0, stale: 0 }; },
       list: async () => saved.map((u) => u.state),
       get: async () => null,
+      purgeProcessedEvents: async () => 0,
     };
     const process = new ProcessVehiclePositionsUseCase(repo, network, { shapeToleranceM: 50, freshS: 180, staleS: 900 });
     const base = decodeVehiclePosition(contracts, fixture('vehicle_position_041.bin'), TOPIC);

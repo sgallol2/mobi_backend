@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from .telemetry import QualityFlag, TelemetryRecord
+from .telemetry import MAX_ID, QualityFlag, TelemetryRecord
+
+# Desfase admitido entre el reloj de la fuente y el del receptor.
+TOLERANCIA_FUTURO = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -30,8 +33,18 @@ class ResultadoDepuracion:
     duplicados: int = 0
 
 
-def depurar(registros: Iterable[TelemetryRecord], caja: CajaValida) -> ResultadoDepuracion:
-    """Marca coordenadas e instantes invalidos (a cuarentena) y descarta duplicados exactos.
+def _id_valido(valor: str) -> bool:
+    """isprintable descarta lo que PostgreSQL o protobuf rechazan (NUL, surrogates sueltos)."""
+    return 0 < len(valor) <= MAX_ID and valor.isprintable()
+
+
+def depurar(registros: Iterable[TelemetryRecord], caja: CajaValida,
+            recibido: datetime | None = None) -> ResultadoDepuracion:
+    """Marca coordenadas, instantes e ids invalidos (a cuarentena) y descarta duplicados exactos.
+
+    Un instante posterior a `recibido` dejaria al vehiculo congelado: Monitoreo descartaria sus
+    posiciones reales por ser mas viejas. Se compara con la recepcion y no con la hora actual para
+    que volver a procesar telemetry.raw de el mismo resultado.
 
     Duplicado exacto: mismo vehiculo, mismo despacho, mismo instante y misma posicion.
     """
@@ -40,6 +53,10 @@ def depurar(registros: Iterable[TelemetryRecord], caja: CajaValida) -> Resultado
     for r in registros:
         if r.event_ts is None:
             r = r.con_bandera(QualityFlag.INVALID_TS)
+        elif recibido is not None and r.event_ts > recibido + TOLERANCIA_FUTURO:
+            r = r.con_bandera(QualityFlag.FUTURE_TS)
+        if not _id_valido(r.source_vehicle_id) or (r.plate and not _id_valido(r.plate)):
+            r = r.con_bandera(QualityFlag.INVALID_ID)
         if not caja.contiene(r.lat, r.lon):
             r = r.con_bandera(QualityFlag.INVALID_COORD)
         if not r.publicable:

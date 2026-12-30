@@ -29,6 +29,8 @@ export interface VehicleStateRepository {
   applyBatch(updates: StateUpdate[]): Promise<BatchOutcome>;
   list(filter: VehicleStateFilter): Promise<VehicleState[]>;
   get(vehicleKey: string): Promise<VehicleState | null>;
+  /** Olvida los event_id procesados antes de ese instante. Devuelve cuantos borro. */
+  purgeProcessedEvents(before: Date): Promise<number>;
 }
 
 export const VEHICLE_STATE_REPOSITORY = Symbol('VEHICLE_STATE_REPOSITORY');

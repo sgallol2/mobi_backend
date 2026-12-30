@@ -22,8 +22,8 @@ GET /monitoring/vehicles                  GET /monitoring/gtfs-rt/vehicle-positi
 | Capa | Archivos |
 |---|---|
 | `domain/` | `entities/vehicle-state.entity.ts` (construccion del estado, frescura al leer, politica del feed), `value-objects/` (evento, emparejamiento, frescura, banderas, vista de la red), `services/network-match.ts` y `services/vehicle-positions-feed.ts` |
-| `application/` | `use-cases/` (`process-vehicle-positions`, `list-vehicle-states`, `get-vehicle-state`, `get-vehicle-positions-feed`), `ports/` (`vehicle-state.repository`, `network-catalog.port`, `feed-encoder.port`), `monitoring-settings.token.ts` |
-| `infrastructure/adapters/` | `typeorm/` (tablas, SQL de deduplicacion y orden), `kafka/` (consumidor), `protobuf/` (decodificador del envelope, codificador GTFS-RT), `network/` (adaptador hacia el modulo network) |
+| `application/` | `use-cases/` (`process-vehicle-positions`, `list-vehicle-states`, `get-vehicle-state`, `get-vehicle-positions-feed`, `purge-processed-events`), `ports/` (`vehicle-state.repository`, `network-catalog.port`, `feed-encoder.port`), `monitoring-settings.token.ts` |
+| `infrastructure/adapters/` | `typeorm/` (tablas, SQL de deduplicacion y orden), `kafka/` (consumidor), `scheduler/` (purga diaria), `protobuf/` (decodificador del envelope, codificador GTFS-RT), `network/` (adaptador hacia el modulo network) |
 | `presentation/` | `monitoring.controller.ts`, `dto/` |
 
 El dominio no depende de NestJS ni de la base, y los casos de uso dependen de puertos
@@ -37,7 +37,12 @@ El dominio no depende de NestJS ni de la base, y los casos de uso dependen de pu
   (`WHERE vehicle_state.event_ts < EXCLUDED.event_ts`). Un evento viejo queda registrado y no
   sobrescribe.
 - **Offsets**: se confirman despues de guardar el lote. Si la base falla, el lote se reentrega.
-  Un mensaje que no cumple el contrato se registra en el log y se salta.
+  Un mensaje que no cumple el contrato, o trae un texto que no cabe en su columna, se registra en
+  el log y se salta.
+- **Instantes futuros**: una posicion mas de 5 minutos por delante del reloj se rechaza; si se
+  guardara, las reales se descartarian por viejas hasta esa fecha.
+- **Purga**: `processed_event` conserva 7 dias (Kafka retiene 72 h en AWS).
+  `ProcessedEventPurgeScheduler` la purga al arrancar y cada dia, con `APP_ROLE=all` o `worker`.
 - **Emparejamiento con el GTFS** (`match_status`):
 
   | Estado | Cuando | `trip_id` |
@@ -144,8 +149,7 @@ Las coordenadas viajan como `float` de 32 bits en GTFS-RT (precision ~1 m).
 ## Fuera de alcance por ahora
 
 Alertas (`active_alert`, `incident.report`), `trip_update`, outbox y
-`monitoring.operational-event`, homologacion de `vehicle_id` con la flota de Red, purga de
-`processed_event` y el consumidor historico a S3/Parquet.
+`monitoring.operational-event`, homologacion de `vehicle_id` con la flota de Red y el consumidor historico a S3/Parquet.
 
 ## Cambios al diagrama (por confirmar con el equipo)
 

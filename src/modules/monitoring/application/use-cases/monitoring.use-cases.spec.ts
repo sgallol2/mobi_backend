@@ -8,6 +8,7 @@ import { GetVehiclePositionsFeedUseCase } from './get-vehicle-positions-feed.use
 import { GetVehicleStateUseCase } from './get-vehicle-state.use-case';
 import { ListVehicleStatesUseCase } from './list-vehicle-states.use-case';
 import { ProcessVehiclePositionsUseCase } from './process-vehicle-positions.use-case';
+import { PurgeProcessedEventsUseCase } from './purge-processed-events.use-case';
 
 /** Repositorio en memoria con la misma semantica que el de PostgreSQL. */
 class InMemoryVehicleStateRepository implements VehicleStateRepository {
@@ -33,6 +34,7 @@ class InMemoryVehicleStateRepository implements VehicleStateRepository {
   }
   async list() { return [...this.states.values()]; }
   async get(k: string) { return this.states.get(k) ?? null; }
+  purgeProcessedEvents = jest.fn(async (_: Date) => 3);
 }
 
 const catalog: NetworkSnapshot = new Map([['90210', {
@@ -143,6 +145,17 @@ describe('ProcessVehiclePositionsUseCase', () => {
     const r = await process.execute([ev({ lat: 0, lon: 0 })], NOW);
     expect(r.rejected).toBe(1);
     expect(repo.states.size).toBe(0);
+  });
+
+  it('rechaza un instante futuro, que congelaria el vehiculo, y admite un desfase de reloj', async () => {
+    const future = ev({ eventTs: new Date('2027-12-09T12:09:00Z') });
+    expect(await process.execute([future], NOW)).toMatchObject({ rejected: 1, applied: 0 });
+    expect((await process.execute([ev({ eventTs: new Date('2026-12-09T12:14:00Z') })], NOW)).applied).toBe(1);
+  });
+
+  it('la purga olvida los eventos procesados hace mas de 7 dias', async () => {
+    expect(await new PurgeProcessedEventsUseCase(repo).execute(NOW)).toBe(3);
+    expect(repo.purgeProcessedEvents).toHaveBeenCalledWith(new Date('2026-12-02T12:10:00Z'));
   });
 
   it('si la base falla, el error sube (Kafka reentrega) y el reintento aplica el lote', async () => {

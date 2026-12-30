@@ -26,6 +26,7 @@ from collections.abc import Callable
 
 from ..application.ports import FuenteRegistrada, TipoReceptor
 from ..domain.quality import CajaValida
+from ..domain.telemetry import normalizar_placa
 
 
 class RegistroFuentesJson:
@@ -39,14 +40,14 @@ class RegistroFuentesJson:
                     raise ValueError("placas_accesibles_uri necesita un lector")
                 filas = csv.DictReader(io.StringIO(
                     leer(f["placas_accesibles_uri"]).decode("utf-8-sig")))
-                placas |= {r["placa"].strip() for r in filas if r.get("placa", "").strip()}
+                placas |= {r.get("placa") or "" for r in filas}
             self._fuentes[f["source_id"]] = FuenteRegistrada(
                 source_id=f["source_id"],
                 formato=f["formato"],
                 receptor=f.get("receptor", TipoReceptor.HTTP_PUSH),
                 zona_horaria=f.get("zona_horaria", "America/Bogota"),
                 gtfs_regla_codigo_ruta=f.get("gtfs_regla_codigo_ruta", r"^(\S+)"),
-                placas_accesibles=frozenset(placas),
+                placas_accesibles=frozenset(filter(None, map(normalizar_placa, placas))),
                 caja_valida=CajaValida(**f["caja_valida"]) if f.get("caja_valida") else CajaValida(),
                 activa=bool(f.get("activa", True)),
                 simulada=bool(f.get("simulada", False)),

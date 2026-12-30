@@ -3,11 +3,14 @@
 import json
 from datetime import datetime, timezone
 
+import pytest
+
 from ingestion.application.ports import Recepcion, TipoReceptor
-from ingestion.infrastructure.contracts import envelope, raw
+from ingestion.infrastructure.contracts import envelope, gtfs_rt, raw
 from ingestion.infrastructure.entrypoints.wiring import procesar_lote
 from ingestion.infrastructure.publishers import PublicadorMemoria
 from ingestion.infrastructure.raw_codec import CodificadorRaw
+from ingestion.infrastructure.sources_registry import RegistroFuentesJson
 
 UTC = timezone.utc
 RECIBIDO = datetime(2026, 12, 9, 12, 10, tzinfo=UTC)
@@ -122,3 +125,49 @@ def test_codec_raw_ida_y_vuelta():
     m = codec.codificar(rec, "telemetry.raw")
     assert m.clave == b"s"
     assert codec.decodificar(m.valor) == rec
+
+
+def test_instante_futuro_va_a_rejected_y_no_afecta_al_vehiculo(normalizador):
+    n = normalizador()
+    res = n.normalizar([recepcion([registro("2027-12-09T12:05:00+00:00", "futuro"),
+                                   registro("2026-12-09T12:14:00+00:00", "desfase admitido")])])
+    assert [r.attributes["source_record_ref"] for r in rechazos(res)] == ["futuro"]
+    assert rechazos(res)[0].reject_reason.startswith("FUTURE_TS")
+    (m,) = salida(res)
+    assert not envelope.EventEnvelope.FromString(m.valor).ingestion.quality_flags
+
+
+@pytest.mark.parametrize("campos", [{"vehiculo": "x" * 65}, {"vehiculo": "a\x00b"},
+                                    {"vehiculo": "a\ud800"}, {"plate": "P" * 65}])
+def test_ids_que_la_base_no_admite_van_a_rejected(normalizador, campos):
+    res = normalizador().normalizar([recepcion([
+        registro("2026-12-09T12:05:00+00:00", "malo", **campos),
+        registro("2026-12-09T12:06:00+00:00", "bueno", vehiculo="v" * 64)])])
+    assert len(salida(res)) == 1
+    assert rechazos(res)[0].reject_reason.startswith("INVALID_ID")
+
+
+@pytest.mark.parametrize("campos", [{"boarded": 10**12}, {"source_trip_ref": "\ud800"}])
+def test_un_valor_que_no_cabe_en_el_contrato_no_detiene_el_lote(normalizador, campos):
+    res = normalizador().normalizar([recepcion([
+        registro("2026-12-09T12:05:00+00:00", "malo", **campos),
+        registro("2026-12-09T12:06:00+00:00", "bueno")])])
+    assert len(salida(res)) == res.publicados == 1
+    assert rechazos(res)[0].reject_reason.startswith("ENCODE_ERROR")
+
+
+@pytest.mark.parametrize("placa, accesible", [("EQR887", True), ("eqr 887", True),
+                                              (" EQR-887 ", True), ("EQR888", False)])
+def test_la_placa_se_compara_sin_formato_y_se_publica_como_llega(normalizador, placa, accesible):
+    res = normalizador().normalizar([recepcion(registro("2026-12-09T12:05:00+00:00", plate=placa))])
+    v = envelope.EventEnvelope.FromString(salida(res)[0].valor).vehicle_position.vehicle
+    esperado = gtfs_rt.VehicleDescriptor
+    assert v.wheelchair_accessible == (esperado.WHEELCHAIR_ACCESSIBLE if accesible else esperado.UNKNOWN)
+    assert v.license_plate == placa
+
+
+def test_el_registro_normaliza_las_placas_del_csv():
+    fuente = {"source_id": "s", "formato": "gtfs_rt", "placas_accesibles_uri": "p.csv"}
+    registro_fuentes = RegistroFuentesJson(json.dumps({"fuentes": [fuente]}),
+                                           lambda _: b"placa\neqr-887\n  \nSTV 889\n")
+    assert registro_fuentes.obtener("s").placas_accesibles == {"EQR887", "STV889"}

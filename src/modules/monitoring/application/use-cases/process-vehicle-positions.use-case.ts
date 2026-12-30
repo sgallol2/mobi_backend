@@ -13,9 +13,12 @@ import {
 } from '../ports/vehicle-state.repository';
 
 export interface ProcessVehiclePositionsResult extends BatchOutcome {
-  /** Eventos descartados antes de persistir (coordenada invalida). */
+  /** Eventos descartados antes de persistir (coordenada invalida o instante futuro). */
   rejected: number;
 }
+
+/** Desfase de reloj admitido. Con un instante futuro el vehiculo quedaria congelado hasta esa fecha. */
+const MAX_FUTURE_MS = 5 * 60_000;
 
 /**
  * Aplica un lote de posiciones de la telemetria (flujo 6.3, paso 6). Idempotente por event_id y
@@ -41,7 +44,7 @@ export class ProcessVehiclePositionsUseCase {
     // Orden por instante: dentro del lote, el ultimo de cada vehiculo es el que queda.
     const ordered = [...events].sort((a, b) => a.eventTs.getTime() - b.eventTs.getTime());
     for (const ev of ordered) {
-      if (!isValidCoordinate(ev.lat, ev.lon)) {
+      if (!isValidCoordinate(ev.lat, ev.lon) || ev.eventTs.getTime() - now.getTime() > MAX_FUTURE_MS) {
         rejected++;
         continue;
       }
