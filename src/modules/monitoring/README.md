@@ -56,17 +56,24 @@ El dominio no depende de NestJS ni de la base, y los casos de uso dependen de pu
 
 ## Catalogo de la red
 
-Lo provee el modulo `network` (Gestion de la Red), que hoy lee el GTFS descomprimido de
-`NETWORK_GTFS_DIR` (el que genera `ingestion/tools/gtfs_alimentadoras`). Monitoreo no conoce su modelo: declara
-el puerto `NetworkCatalogPort` y `NetworkModuleCatalogAdapter` llama a
-`GetActiveNetworkCatalogUseCase`. Si Red pasa a gRPC o a una cache, solo cambia ese adaptador.
+Lo provee el modulo `network` (Gestion de la Red) desde la base. Monitoreo no conoce su modelo: declara el puerto
+`NetworkCatalogPort` y `NetworkModuleCatalogAdapter` llama a `GetRouteLinesUseCase` y `ListActiveFeedsUseCase`. Si Red
+pasa a gRPC o a una cache, solo cambia ese adaptador.
+
+- **Solo las rutas con telemetria**: cada ruta se pide la primera vez que llega un evento suyo y queda en memoria. No hay que
+  configurar cuales son.
+- **Version nueva**: cada minuto, como maximo, revisa las versiones vigentes y descarta las rutas del feed que cambio; se
+  vuelven a pedir con su siguiente evento. No hace falta reiniciar.
+- **Emparejamiento por trazado**: sin viaje conocido, compara la posicion una vez con cada trazado de la ruta, no con cada
+  viaje. En la linea 1 de Metroplus (2.006 viajes, 2 trazados) paso de 15 ms a 0,02 ms por posicion, con el mismo resultado.
 
 ## Configuracion
 
 Ver `.env.example`. Sin `KAFKA_BROKERS` el consumidor no arranca y el resto del backend funciona
 igual. Con `APP_ROLE=api` tampoco: el consumidor corre solo en los roles `all` y `worker`
-(ver `docs/architecture.md`, "Roles del proceso"). Sin `NETWORK_GTFS_DIR` (o el antiguo `MONITORING_GTFS_DIR`) todas las posiciones quedan
-`UNMATCHED` con `NETWORK_UNAVAILABLE`. Los umbrales `MONITORING_*` se validan al arrancar.
+(ver `docs/architecture.md`, "Roles del proceso"). Sin ningun GTFS cargado en la base
+(`npm run network:gtfs`, ver `src/modules/network/README.md`) todas las posiciones quedan `UNMATCHED` con
+`NETWORK_UNAVAILABLE`. Los umbrales `MONITORING_*` se validan al arrancar.
 
 ## Pruebas
 
@@ -75,12 +82,13 @@ npx jest src/modules/monitoring src/modules/network
 ```
 
 - `domain/services/network-match.spec.ts`, `domain/value-objects/freshness.vo.spec.ts`: emparejamiento y frescura.
+- `infrastructure/adapters/network/network-module-catalog.adapter.spec.ts`: carga de rutas y cambio de version.
 - `application/use-cases/monitoring.use-cases.spec.ts`: idempotencia, fuera de orden,
   reintento tras fallo de la base, red no disponible, consultas y feed.
 - `infrastructure/adapters/protobuf/vehicle-position.contract.spec.ts`: **prueba de contrato con la
   ingesta**. Decodifica los mensajes que produce el codificador de Python (`libs/contracts/fixtures`),
-  verifica que los 39 paraderos oficiales queden `MATCHED` contra el GTFS de la 041 (cargado por el
-  modulo network) y que el feed GTFS-RT se pueda volver a leer.
+  verifica que los 39 paraderos oficiales queden `MATCHED` contra el GTFS de la 041 (leido de
+  sus archivos) y que el feed GTFS-RT se pueda volver a leer.
 
 ## Prueba de punta a punta con Docker
 
@@ -101,8 +109,9 @@ Postgres del `docker-compose.yml` del backend y un Kafka de un nodo (KRaft) apar
 docker compose up -d
 docker run -d --name mobi-kafka -p 9092:9092 apache/kafka:3.9.1
 docker exec mobi-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic telemetry.vehicle-position --partitions 3
-rem Con DATABASE_URL, KAFKA_BROKERS y NETWORK_GTFS_DIR en .env (ver .env.example)
+rem Con DATABASE_URL y KAFKA_BROKERS en .env (ver .env.example)
 npm run migration:run
+rem Cargar las alimentadoras: ver "Cargar la red" en src/modules/network/README.md
 npm run build
 npm run start:prod
 rem En otra terminal: replay real de la 041 hacia Kafka (ventana que termine "ahora"). Con

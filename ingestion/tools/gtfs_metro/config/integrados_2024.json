@@ -4,7 +4,7 @@
   "fuente": {
     "gtfs_id": "metro-medellin-2024",
     "source_id": "datos_abiertos_metro_gtfs_2024",
-    "descripcion": "GTFS estatico oficial del Metro de Medellin 2024 (Datos Abiertos Metro de Medellin, ArcGIS), filtrado a las agencias MDO_MED y SAO_MED (45 rutas integradas). Las filas conservadas no se modifican. Sin licencia asignada: no redistribuir sin permiso."
+    "descripcion": "GTFS estatico oficial del Metro de Medellin 2024 (Datos Abiertos Metro de Medellin, ArcGIS), filtrado a las agencias MDO_MED y SAO_MED (45 rutas integradas). Las filas conservadas no se modifican, salvo lo de correcciones. Sin licencia asignada: no redistribuir sin permiso."
   },
 
   "filtro": {
@@ -13,10 +13,17 @@
 
   "feed": {
     "feed_id": "integrados",
-    "version": "integrados-2024-ext-2026.12.0",
+    "version": "integrados-2024-ext-2026.12.1",
     "publisher_name": "MOBI - plataforma de movilidad accesible (derivado del GTFS del Metro de Medellin)",
     "publisher_url": "https://www.metrodemedellin.gov.co",
     "lang": "es"
+  },
+
+  "correcciones": {
+    "cerrar_circulares": {
+      "rutas": ["C6011", "C6012", "C6012A"],
+      "motivo": "En el GTFS oficial ningun viaje repite parada, asi que estas rutas circulares pierden la ultima (la misma de inicio). El trazado oficial y el mapa de rutas del Metro (descargado el 2026-12-22) si vuelven a ella. El tiempo del tramo agregado es un supuesto: velocidad media del resto del viaje."
+    }
   },
 
   "extension_calendario": {

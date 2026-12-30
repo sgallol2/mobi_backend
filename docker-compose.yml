@@ -25,7 +25,8 @@ x-backend-image: &backend-image
 
 services:
   postgres:
-    image: postgres:16
+    # PostgreSQL 16 con PostGIS: el esquema network guarda trazados y paradas como geometry.
+    image: postgis/postgis:16-3.5
     environment:
       POSTGRES_USER: mobi
       POSTGRES_PASSWORD: mobi_dev
@@ -101,6 +102,32 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Red inicial: carga las alimentadoras si la base no tiene ninguna version activa de ese feed. Las demas
+  # se cargan a mano (src/modules/network/README.md).
+  network-init:
+    <<: *backend-image
+    environment:
+      DATABASE_URL: postgres://mobi:mobi_dev@postgres:5432/user_incidents
+      FEED: alimentadoras
+      VERSION: alimentadoras-2026.12.1
+    command:
+      - /bin/sh
+      - -c
+      - |
+        gtfs() { node dist/cli/network-gtfs "$$@"; }
+        estado=$$(gtfs estado --feed $$FEED) || { echo "$$estado"; exit 1; }
+        case "$$estado" in *'"isActive":true'*) echo "$$FEED ya tiene una version activa"; exit 0;; esac
+        gtfs registrar --feed $$FEED --zip gtfs/$$VERSION/gtfs.zip &&
+        gtfs validar --feed $$FEED --version $$VERSION &&
+        gtfs preparar --feed $$FEED --version $$VERSION &&
+        gtfs activar --feed $$FEED --version $$VERSION --aprobado-por docker-compose
+    volumes:
+      - ./ingestion/data/gtfs:/app/gtfs:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
   backend:
     <<: *backend-image
     environment: &backend-env
@@ -124,7 +151,6 @@ services:
       MONITORING_CONSUMER_GROUP: transport-monitoring
       # Si el backend arranca despues que la ingesta, igual procesa lo ya publicado (processed_event deduplica).
       MONITORING_FROM_BEGINNING: "true"
-      NETWORK_GTFS_DIR: /app/gtfs/alimentadoras-2026.12.1
       CONTRACTS_PROTO_DIR: libs/contracts/proto
       # Sin el perfil geocoding, /journeys/places/* responde 503.
       PHOTON_URL: http://photon:2322
@@ -135,7 +161,7 @@ services:
     volumes:
       - ./ingestion/data/gtfs:/app/gtfs:ro
     depends_on:
-      migrate:
+      network-init:
         condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
@@ -160,7 +186,7 @@ services:
     volumes:
       - ./ingestion/data/gtfs:/app/gtfs:ro
     depends_on:
-      migrate:
+      network-init:
         condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully

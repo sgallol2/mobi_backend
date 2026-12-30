@@ -76,6 +76,18 @@ unos USD 150 y 100.000 unos USD 450, sin contar el mapa web.
 
 Las consultas de transporte publico solo aceptan fechas entre 7 dias atras y 100 dias adelante.
 
+### Trafico en la zona piloto (2026-12-23)
+
+18 consultas en carro sobre cinco alimentadoras y la autopista ([resultado](../resultados/trafico-google.md)):
+
+- **Hay datos en vivo en las cinco vias**, con el estado por tramo (normal, lento, trancon).
+- **La prevision por hora casi no distingue pico de valle** en esas vias (en la autopista si): sirve para
+  "ahora", no para planear un viaje futuro. Se probo una sola fecha (13 de enero) y dos horas; lo de "ahora" es de un 23 de diciembre en la manana.
+- Es tiempo en carro: Google no aplica trafico al transporte publico, asi que no predice la llegada de un bus.
+
+**Propuesta:** mostrar la capa de trafico del mapa de Google (alternativa A), que no usa Routes, y no integrar
+Routes para trafico mientras MOBI no ofrezca tramos en carro o taxi.
+
 ### Por resolver
 
 1. **La planilla `revision-viajes.csv` tiene itinerarios de Google**: por eso es local y se borra al

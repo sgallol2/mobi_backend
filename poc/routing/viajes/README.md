@@ -96,7 +96,9 @@ superado; se recupera con `git show ed0b894:poc/routing/resultados/<archivo>`.
    dependen de la `130i`, que solo publica su operador; en V23 las rutas son las mismas y la causa
    probable es la velocidad (ellos suponen 18 km/h; la telemetria da unos 12).
 4. **Los horarios legales no cambian la cobertura.** Reemplazar el supuesto por el maximo legal en 14
-   rutas dejo los mismos viajes cubiertos y acorto V16, V23 (en silla) y V24 en 2 o 3 min.
+   rutas dejo los mismos viajes cubiertos y acorto V16, V23 (en silla) y V24 en 2 o 3 min. Con otras 13
+   rutas y la velocidad por calle en 3 (2026-12-28) tampoco cambia: 19/26 sin silla y 16/26 en silla con
+   reintento ([corrida](../resultados/viajes-piloto-piloto-ventana10-reintento60-actos-y-telemetria.md)).
 5. **Ningun feed cubre V09, V10, V12, V13 y V26 sin silla.** Faltan las integradas del sur,
    un bus de Bello y la 023 hacia el norte (posible limite de nuestro viaje modelo).
 6. **La consulta en silla con costos es lenta y no es por correr en local:** usa un solo nucleo al
@@ -112,8 +114,11 @@ superado; se recupera con `git show ed0b894:poc/routing/resultados/<archivo>`.
    13/26 con silla, p95 1,1 s ([informe](../resultados/viajes-oficial-costos-ventana10-2027-01-17.md)).
    Con menos frecuencia se pierden V07, V16 y V17 y aparece V03. V07 usaba el cable K, que el domingo abre
    a las 08:30. Con 30 min vuelve V17 (14/26 y 14/26), pero el p95 en silla sube a 6,2 s.
-10. **Pendiente:** la revision humana de `revision-viajes.csv` (15 sin consenso + 5 controles) y, si se
-   puede, 3 a 5 viajes en persona. La cobertura final sale despues de esa revision.
+10. **Revision con datos (no humana) del OTP de la aplicacion** ([informe](../resultados/revision-viajes.md)): encontro dos
+   errores en el GTFS del Metro, ya corregidos (linea A demasiado rapida; tres integradas sin parada final). Con eso y
+   un segundo intento de 60 min cuando no hay ruta, OTP sin silla pasa de 15 a **19/26**: 12 correctas, 7 dudosas y
+   ninguna incorrecta. En silla, 14 a 16/26, pero el segundo intento puede tardar mas de 10 s.
+11. **Pendiente:** que alguien de la zona responda 5 preguntas del informe. Si se puede, 3 a 5 viajes en persona.
 
 ## Rutas de bus por conseguir
 

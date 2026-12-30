@@ -26,6 +26,12 @@ npm run start:dev
 
 > `user_incidents_test` solo se crea la primera vez que se crea el volumen de Postgres. Si el
 > volumen ya existia: `docker compose exec postgres createdb -U mobi user_incidents_test`.
+>
+> Postgres usa la imagen `postgis/postgis:16-3.5` (el esquema `network` necesita PostGIS). Si el volumen se
+> creo con `postgres:16`, ver "Cambio a PostGIS" en `docs/motor-rutas-gtfs.md`, seccion 1.1.
+>
+> `npm run network:gtfs -- <paso>` carga los GTFS en la base (pasos y opciones en esa misma seccion). El mapa
+> (`GET /network/...`) y monitoring leen de ahi: sin cargar un GTFS no hay red. Ver `src/modules/network/README.md`.
 
 ## Entorno local con Docker
 
@@ -35,7 +41,7 @@ Kafka ni Python. Los servicios opcionales van en perfiles:
 | Comando | Que levanta |
 |---|---|
 | `npm run docker:infra` (`docker compose up -d`) | Postgres + Kafka (topics `telemetry.raw`, `telemetry.raw.rejected` y `telemetry.vehicle-position`, 3 particiones). El backend corre en el host con `npm run start:dev` y `KAFKA_BROKERS=localhost:9092` |
-| `npm run docker:full` | Lo anterior + `migrate` + `backend` (perfil `app`) + `ingestion-prepare`, `ingestion-receiver`, `ingestion-replay`, `ingestion-normalizer` e `ingestion-lake-sink` (perfil `ingestion`) |
+| `npm run docker:full` | Lo anterior + `migrate` + `network-init` + `backend` (perfil `app`) + `ingestion-prepare`, `ingestion-receiver`, `ingestion-replay`, `ingestion-normalizer` e `ingestion-lake-sink` (perfil `ingestion`) |
 | `docker compose --profile tools up -d kafka-ui` | Kafka UI en http://localhost:8080 (topics, mensajes, lag) |
 | `BACKEND_ROLE=api docker compose --profile app --profile worker up -d` | `backend` en rol `api` y `backend-worker` (puerto 3001, solo `/health`) consumiendo, separados como en AWS. En PowerShell: `$env:BACKEND_ROLE="api"` antes del comando |
 | `npm run docker:logs` / `npm run docker:down` | Logs del backend y la ingesta / detener todo (los volumenes se conservan) |
@@ -62,8 +68,8 @@ http://localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
   `docker compose run --rm ingestion-replay simular --config ingestion/config/replay_041.local.json --desde 2026-12-09T13:45:00-05:00 --hasta 2026-12-09T14:16:00-05:00 --salida kafka`
   (publica directo en `telemetry.raw`, sin el receptor; el normalizador lo traduce).
 - **Backend**: toma `COGNITO_*` del `.env` de la raiz; sin el, solo responden las rutas publicas
-  (`/health` y el feed). Compose fija `DATABASE_URL`, `KAFKA_BROKERS` y `NETWORK_GTFS_DIR` para la red
-  interna. Corre en el puerto `BACKEND_PORT` (3000 por defecto): no lo levante a la vez que
+  (`/health` y el feed). Compose fija `DATABASE_URL` y `KAFKA_BROKERS` para la red
+  interna, y `network-init` carga el GTFS de las alimentadoras si la base no lo tiene. Corre en el puerto `BACKEND_PORT` (3000 por defecto): no lo levante a la vez que
   `npm run start:dev`.
 - **Roles**: por defecto el backend corre con `APP_ROLE=all` (HTTP, consumidor y tareas en un solo
   proceso). `api` y `worker` reproducen la separacion de AWS; ver
@@ -140,11 +146,12 @@ protobuf) · `presentation/` (controllers, DTOs, guards).
 src/modules/auth/           validacion de access token (puerto TokenVerifier -> adaptador Cognito/jose), guards
 src/modules/users/          user_profile, /me, cambio de rol (solo admin)
 src/modules/accessibility/  accessibility_profile + consent_record
-src/modules/network/        Gestion de la Red: catalogo GTFS estatico vigente
+src/modules/network/        Gestion de la Red: catalogo GTFS estatico vigente y su carga en la base
 src/modules/transport/      flota y homologacion de vehiculos (frontera reservada: modelo y puerto)
 src/modules/monitoring/     Monitoreo del Transporte: consumidor Kafka, vehicle_state, feed GTFS-RT
 src/modules/incidents/      frontera reservada (sin logica)
 src/shared/                 DomainError + filtro HTTP, geometria, cargador de .proto, cliente Kafka
+src/cli/                    comandos del backend compilado (network-gtfs: carga del GTFS)
 src/database/migrations/    esquema (synchronize apagado)
 infra/otp/                  motor de rutas OTP (EC2 y docker-compose); como usarlo desde el backend en su README
 infra/cognito/              user pool y app client

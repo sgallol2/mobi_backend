@@ -1,7 +1,9 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { ProtoContracts } from '../../../../../shared/infrastructure/adapters/protobuf/proto-contracts';
-import { GetActiveNetworkCatalogUseCase } from '../../../../network/application/use-cases/get-active-network-catalog.use-case';
+import { NetworkRepository } from '../../../../network/application/ports/network.repository';
+import { GetRouteLinesUseCase } from '../../../../network/application/use-cases/get-route-lines.use-case';
+import { ListActiveFeedsUseCase } from '../../../../network/application/use-cases/list-active-feeds.use-case';
 import { parseCsv } from '../../../../network/infrastructure/adapters/gtfs-directory/csv-parser';
 import { GtfsDirectorySource } from '../../../../network/infrastructure/adapters/gtfs-directory/gtfs-directory.source';
 import { StateUpdate } from '../../../application/ports/vehicle-state.repository';
@@ -64,11 +66,23 @@ describe('contrato EventEnvelope{VehiclePosition}', () => {
 
 describe('GTFS de la ingesta como catalogo de la red (integracion network -> monitoring)', () => {
   const dir = resolve(BACKEND, 'ingestion/data/gtfs/alimentadoras-2026.12.1');
-  const getCatalog = new GetActiveNetworkCatalogUseCase(new GtfsDirectorySource(dir));
-  const network = new NetworkModuleCatalogAdapter(getCatalog);
+  const catalog = new GtfsDirectorySource(dir).current()!;
+  /** El GTFS de la ingesta detras del puerto que en produccion lee de la base. */
+  const repository = {
+    activeFeeds: async () => [{ feedId: 'alimentadoras', version: catalog.version }],
+    findRouteLines: async (ids: string[]) => ids.filter((id) => catalog.hasRoute(id)).map((routeId) => ({
+      routeId,
+      feedId: 'alimentadoras',
+      version: catalog.version,
+      shapes: new Map(catalog.routeMap(routeId)!.shapes.map((s) => [s.shapeId, s.points])),
+      trips: new Map(parseCsv(readFileSync(resolve(dir, 'trips.txt'), 'utf8'))
+        .filter((t) => t.route_id === routeId).map((t) => [t.trip_id, t.shape_id])),
+    })),
+  } as Partial<NetworkRepository> as NetworkRepository;
+  const network = new NetworkModuleCatalogAdapter(new GetRouteLinesUseCase(repository), new ListActiveFeedsUseCase(repository));
 
   it('carga rutas, viajes y trazados del feed generado', () => {
-    expect(getCatalog.execute()!.summary).toEqual({
+    expect(catalog.summary).toEqual({
       version: 'alimentadoras-2026.12.1', routes: 5, trips: 5, shapes: 5, stops: 238,
     });
   });

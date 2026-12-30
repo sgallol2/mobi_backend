@@ -31,6 +31,22 @@ export interface RouteFeatureCollection {
   features: (ShapeFeature | StopFeature)[];
 }
 
+/** Paradero en el mapa de toda la red: una sola vez, con las rutas que lo usan. */
+export interface NetworkStopFeature {
+  type: 'Feature';
+  id: string;
+  geometry: { type: 'Point'; coordinates: Position };
+  properties: Omit<Stop, 'lat' | 'lon'> & { kind: 'stop'; routeIds: string[] };
+}
+
+/** FeatureCollection de toda la red. `routes` y `bbox` son miembros extra, como en RouteFeatureCollection. */
+export interface NetworkFeatureCollection {
+  type: 'FeatureCollection';
+  routes: (RouteInfo & { gtfsVersion: string })[];
+  bbox?: BBox;
+  features: (ShapeFeature | NetworkStopFeature)[];
+}
+
 /** Redondeo a 6 decimales (~0,1 m): de sobra para un mapa y aligera la respuesta. */
 const round = (x: number) => Math.round(x * 1e6) / 1e6;
 
@@ -47,14 +63,19 @@ function bboxOf(positions: Position[]): BBox | undefined {
   return [minLon, minLat, maxLon, maxLat];
 }
 
-/** Convierte la ruta a GeoJSON. Ojo: GeoJSON va en [lon, lat], el dominio en [lat, lon]. */
-export function toRouteGeoJson(map: RouteMap): RouteFeatureCollection {
-  const shapes: ShapeFeature[] = map.shapes.map((s) => ({
+/** Ojo: GeoJSON va en [lon, lat], el dominio en [lat, lon]. */
+function shapeFeatures(map: RouteMap): ShapeFeature[] {
+  return map.shapes.map((s) => ({
     type: 'Feature',
     id: `shape:${s.shapeId}`,
     geometry: { type: 'LineString', coordinates: s.points.map(([lat, lon]) => [round(lon), round(lat)]) },
     properties: { kind: 'shape', shapeId: s.shapeId, routeId: map.route.routeId, color: map.route.color },
   }));
+}
+
+/** Convierte la ruta a GeoJSON. */
+export function toRouteGeoJson(map: RouteMap): RouteFeatureCollection {
+  const shapes = shapeFeatures(map);
   const stops: StopFeature[] = map.stops.map(({ lat, lon, ...stop }, i) => ({
     type: 'Feature',
     id: `stop:${stop.stopId}`,
@@ -68,5 +89,33 @@ export function toRouteGeoJson(map: RouteMap): RouteFeatureCollection {
     route: map.route,
     ...(bbox ? { bbox } : {}),
     features: [...shapes, ...stops],
+  };
+}
+
+/** Convierte todas las rutas a un solo GeoJSON: un trazado por ruta y cada paradero una vez. */
+export function toNetworkGeoJson(maps: RouteMap[]): NetworkFeatureCollection {
+  const shapes = maps.flatMap(shapeFeatures);
+  const stops = new Map<string, NetworkStopFeature>();
+  for (const { route, stops: ofRoute } of maps) {
+    for (const { lat, lon, ...stop } of ofRoute) {
+      const known = stops.get(stop.stopId);
+      if (known) known.properties.routeIds.push(route.routeId);
+      else {
+        stops.set(stop.stopId, {
+          type: 'Feature',
+          id: `stop:${stop.stopId}`,
+          geometry: { type: 'Point', coordinates: [round(lon), round(lat)] },
+          properties: { kind: 'stop', ...stop, routeIds: [route.routeId] },
+        });
+      }
+    }
+  }
+  const features = [...shapes, ...stops.values()];
+  const bbox = bboxOf([...shapes.flatMap((f) => f.geometry.coordinates), ...[...stops.values()].map((f) => f.geometry.coordinates)]);
+  return {
+    type: 'FeatureCollection',
+    routes: maps.map(({ route, version }) => ({ ...route, gtfsVersion: version })),
+    ...(bbox ? { bbox } : {}),
+    features,
   };
 }

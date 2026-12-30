@@ -1,12 +1,12 @@
 """
 Construye un GTFS de buses con recorridos y paraderos oficiales (capas de la Alcaldia de Medellin y
 del Metro) para las rutas que no estan en otro feed. La operacion es la observada con telemetria en
-las rutas de 'calibracion', el maximo legal en las de 'resoluciones' y supuesta en las demas.
+las rutas de 'calibracion', la de los actos en las de 'resoluciones' y 'fichas', y supuesta en las demas.
 
 Cada sentido de una ruta es un viaje por frecuencias. Los paraderos se ubican sobre el recorrido
 respetando su orden oficial (NRO_PARADA); la capa del Metro no trae orden y se usa la posicion mas
 cercana. Las horas salen de la distancia y de la velocidad (la observada: largo de los dos sentidos
-entre la mediana de la vuelta; o la supuesta).
+entre la mediana de la vuelta; la medida en las mismas calles; o la supuesta).
 
 Salidas en ingestion/data/gtfs/<version>/:
   gtfs.zip         zip determinista
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -195,11 +196,50 @@ def frecuencias_de_acto(dia: dict, franja: list[str]) -> list[dict]:
     return [{"start_time": a, "end_time": b, "headway_secs": imax[k] * 60} for a, b, k in tramos if a < b]
 
 
+def segundos(hora: str) -> int:
+    h, m, s = map(int, hora.split(":"))
+    return h * 3600 + m * 60 + s
+
+
+def dias_de_ficha(r: dict) -> dict:
+    """Horario e intervalo por tipo de dia de una ficha transcrita. Deduce lo que el acto no trae."""
+    if "dias" in r:
+        return r["dias"]
+    dias, ini = {}, segundos(r["inicio"])
+    for d, n in r["despachos"].items():
+        intervalo = r["intervalo_min"][d] if "intervalo_min" in r else math.ceil((segundos(r["fin"]) - ini) / 60 / n)
+        fin = r.get("fin") or hhmmss(ini + n * intervalo * 60)
+        dias[d] = {"inicio": r["inicio"], "fin": fin, "intervalo_max_min": {"valle_extremo": intervalo, "valle_meridiano": intervalo}}
+    return dias
+
+
+def cargar_actos(cfg: dict) -> dict:
+    """Actos extraidos y transcritos, con la misma forma: actos (acto, url) y rutas (id_ruta -> dias)."""
+    actos = json.loads((DATA_DIR / cfg["resoluciones"]).read_text(encoding="utf-8"))
+    for a in json.loads((DATA_DIR / cfg["fichas"]).read_text(encoding="utf-8"))["actos"]:
+        actos["actos"].append({"acto": a["acto"], "url": a["url"], "ficha": True})
+        for i, r in a["rutas"].items():
+            if i in actos["rutas"]:
+                raise ErrorDatos(f"{i} esta en {cfg['resoluciones']} y en {cfg['fichas']}")
+            actos["rutas"][i] = {**r, "acto": a["acto"], "dias": dias_de_ficha(r)}
+    return actos
+
+
+def tiempo_por_calle(calle: dict, m: np.ndarray, base: float) -> np.ndarray:
+    """Segundos desde el inicio del recorrido hasta cada metro m; base (s/m) donde no hay medicion."""
+    ritmo = np.array([base if r is None else r for r in calle["segundos_por_metro"]])
+    limites = np.linspace(0, calle["largo_m"], len(ritmo) + 1)
+    return np.interp(m, limites, np.r_[0, np.cumsum(ritmo * np.diff(limites))])
+
+
 def operar(sentidos: list[dict], cfg: dict) -> None:
     """Agrega a cada sentido sus frecuencias y el segundo de paso por cada paradero."""
     sup, cal = cfg["supuestos"], cfg["calibracion"]
     observadas = json.loads((DATA_DIR / cal["archivo"]).read_text(encoding="utf-8"))["rutas"]
-    actos = json.loads((DATA_DIR / cfg["resoluciones"]).read_text(encoding="utf-8"))
+    actos, vpc = cargar_actos(cfg), cfg["velocidad_por_calle"]
+    calles = json.loads((DATA_DIR / vpc["archivo"]).read_text(encoding="utf-8"))["rutas"]
+    calle_de = lambda s: calles[f"{s['route_id']}_{s['sentido']}"]  # noqa: E731
+    poco_medidas = {s["route_id"] for s in sentidos if calle_de(s)["cubierto"] < vpc["cubierto_min"]}
     for s in sentidos:
         s["acto"] = actos["rutas"].get(s["route_id"])
         s["obs"] = observadas[cal["rutas"][s["route_id"]]] if s["route_id"] in cal["rutas"] else None
@@ -214,10 +254,17 @@ def operar(sentidos: list[dict], cfg: dict) -> None:
                 s["servicios"] = {SERVICIOS[d][0]: frecuencias_de_acto(v, actos["franja_meridiana"]) for d, v in s["acto"]["dias"].items()}
             else:
                 s["clase"], s["servicios"] = "ASSUMED", {"DIARIO": sup["frecuencias"]["valor"]}
-        t = np.round((s["m"] - s["m"][0]) / velocidad_ms)
+        s["calle"] = None if s["obs"] or s["route_id"] in poco_medidas else calle_de(s)
+        t = (s["m"] - s["m"][0]) / velocidad_ms
+        if s["calle"]:
+            if abs(s["calle"]["largo_m"] - s["linea"].length) > 5:
+                raise ErrorDatos(f"{s['corto']}: el recorrido cambio; repetir velocidad_por_calle.py")
+            t = tiempo_por_calle(s["calle"], s["m"], 1 / velocidad_ms)
+            t = t - t[0]
+        t = np.round(t)
         for i in range(1, len(t)):   # dos paraderos en el mismo punto: al menos 1 s
             t[i] = max(t[i], t[i - 1] + 1)
-        s["t"], s["kmh"] = t, round(velocidad_ms * 3.6, 1)
+        s["t"], s["kmh"] = t, round(float((s["m"][-1] - s["m"][0]) / t[-1] * 3.6), 1)
 
 
 def viajes_de(s: dict) -> dict[str, str]:
@@ -314,14 +361,15 @@ def main() -> None:
                       "data_class": "ASSUMED", "method": "EXPERT_ESTIMATE", "confidence": "LOW",
                       "notes": "; ".join(f"{k}: {v['motivo']}" for k, v in sup.items())})
     aplica[pid] = [f"trip:{v}" for s in sentidos if s["clase"] != "OBSERVED" for v in viajes_de(s)]
-    actos = json.loads((DATA_DIR / cfg["resoluciones"]).read_text(encoding="utf-8"))
-    for acto in actos["actos"]:
+    for acto in cargar_actos(cfg)["actos"]:
         propios = [s for s in sentidos if s["clase"] == "OFFICIAL" and s["acto"]["acto"] == acto["acto"]]
         pid = str(uuid.uuid5(PROV_NS, f"{acto['acto']}|{feed['version']}"))
         dudosas = sorted({s["corto"] for s in propios if s["acto"]["equivalencia"] == "provisional"})
         registros.append({"provenance_id": pid, "source_id": "secretaria_movilidad_medellin_actos", "source_ref": f"{acto['acto']}: {acto['url']}",
                           "data_class": "OFFICIAL", "method": "OFFICIAL_SCHEDULE", "confidence": "MEDIUM",
-                          "notes": "Horario e intervalo maximo legal de despacho, no operacion observada; el tiempo de recorrido es supuesto"
+                          "notes": "Horario e intervalo legal de despacho, no operacion observada; el tiempo de recorrido no sale del acto"
+                                   + (". Transcrito a mano; el fin de servicio o el intervalo pueden estar deducidos de los despachos por dia "
+                                      "(operacion/fichas-transcritas.json)" if acto.get("ficha") else "")
                                    + (f". Equivalencia provisional de codigos: {', '.join(dudosas)}" if dudosas else "")})
         aplica[pid] = [f"trip:{v}" for s in propios for v in viajes_de(s)]
     cal = cfg["calibracion"]
@@ -331,6 +379,13 @@ def main() -> None:
                       "method": "CALIBRATED_FROM_AVL", "confidence": "MEDIUM",
                       "notes": "Horario, frecuencias y vuelta mediana de dias laborales de marzo de 2026; se usan todos los dias"})
     aplica[pid] = [f"trip:{v}" for s in sentidos if s["clase"] == "OBSERVED" for v in viajes_de(s)]
+    vpc = cfg["velocidad_por_calle"]
+    pid = str(uuid.uuid5(PROV_NS, f"velocidad_por_calle|{feed['version']}"))
+    registros.append({"provenance_id": pid, "source_id": "telemetria_secretaria_aranjuez",
+                      "source_ref": f"{vpc['archivo']} (sha256 {sha256(DATA_DIR / vpc['archivo'])})", "data_class": "ESTIMATED",
+                      "method": "CALIBRATED_FROM_AVL", "confidence": "MEDIUM",
+                      "notes": "Solo el tiempo de recorrido: ritmo de otras rutas en las mismas calles; donde no hay medicion, la velocidad supuesta"})
+    aplica[pid] = [f"trip:{v}" for s in sentidos if s["calle"] for v in viajes_de(s)]
     proveniencia = {"feed_version": {"feed_id": feed["feed_id"], "version": feed["version"], "checksum_sha256": checksum,
                                      "generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds")},
                     "data_provenance": registros, "aplica_a": aplica, "supuestos": sup}
@@ -340,6 +395,7 @@ def main() -> None:
                    "ruta": f"{s['corto']} {s['largo']}", "paraderos": len(s["paradas"]), "largo_km": round(s["linea"].length / 1000, 1),
                    "operacion": s["clase"],
                    **({"acto": f"{s['acto']['acto']}, {s['acto']['codigo']} ({s['acto']['equivalencia']})"} if s["acto"] else {}), "velocidad_kmh": s["kmh"],
+                   "velocidad": "observada" if s["obs"] else f"misma calle en {s['calle']['cubierto']:.0%}, resto supuesta" if s["calle"] else "supuesta",
                    "duracion_min": round(float(s["t"][-1]) / 60, 1), "paradero_a_recorrido_max_m": round(float(s["dist"].max()), 1),
                    "advertencias": s["avisos"]} for s in sentidos}}
     for nombre, contenido in (("provenance.json", proveniencia), ("reporte.json", reporte)):
@@ -357,7 +413,10 @@ def main() -> None:
         return
     if actual and not a.reemplazar:
         raise ErrorDatos(f"{feed['version']} ya esta registrado con otro SHA-256. Usa --reemplazar.")
-    entrada = {"id": feed["version"], "source": "ingestion/tools/gtfs_buses_oficiales (capas MR de la Alcaldia de Medellin, CC BY-SA, y de alimentadoras del Metro; operacion observada en 2 rutas, maximo legal de actos de 2025 en 14 y supuesta en 15)",
+    n = {c: len({s["route_id"] for s in sentidos if s["clase"] == c}) for c in ("OBSERVED", "OFFICIAL", "ASSUMED")}
+    entrada = {"id": feed["version"],
+               "source": "ingestion/tools/gtfs_buses_oficiales (capas MR de la Alcaldia de Medellin, CC BY-SA, y de alimentadoras del Metro; "
+                         f"operacion observada en {n['OBSERVED']} rutas, de actos de la Secretaria de Movilidad en {n['OFFICIAL']} y supuesta en {n['ASSUMED']})",
                "path": ruta_repo(zip_path), "sha256": checksum}
     if actual:
         actual.clear()

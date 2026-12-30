@@ -1,0 +1,27 @@
+{
+  "_comentario": "Configuracion de velocidad_por_calle.py. 'medidas': ID_GFLOTA de la telemetria -> recorrido oficial que siguen esos buses. El feed objetivo solo aporta los recorridos, que no cambian entre 2026.12.1 y 2026.12.2.",
+  "id": "velocidad-por-calle-2026-03",
+  "salida": "calibracion/velocidad-por-calle-2026-03.json",
+  "medidas": {
+    "121275": { "ruta": "041", "feed": "alimentadoras-2026.12.1", "shapes": ["90210_KML"] },
+    "111225": { "ruta": "022", "feed": "alimentadoras-2026.12.1", "shapes": ["90203_KML"] },
+    "111235": { "ruta": "023", "feed": "alimentadoras-2026.12.1", "shapes": ["90205_KML"] },
+    "111255": { "ruta": "024 Oriental", "feed": "alimentadoras-2026.12.1", "shapes": ["90207_KML"] },
+    "111285": { "ruta": "042", "feed": "alimentadoras-2026.12.1", "shapes": ["90211_KML"] },
+    "121265": { "ruta": "041D", "feed": "buses-oficiales-2026.12.1", "shapes": ["90209_0", "90209_1"] },
+    "111245": { "ruta": "24", "feed": "buses-oficiales-2026.12.1", "shapes": ["90206_0", "90206_1"] }
+  },
+  "feed_objetivo": "buses-oficiales-2026.12.1",
+  "tramo_m": 50,
+  "misma_calle_m": 25,
+  "coseno_rumbo_min": 0.7,
+  "registro_a_recorrido_max_m": 60,
+  "registros_min": 10,
+  "cobertura_min": 0.7,
+  "despachos_min": 20,
+  "recorte": 0.1,
+  "velocidad_supuesta_kmh": 12,
+  "validacion_trayecto_m": [2000, 3000, 5000],
+  "validacion_cubierto_min": 0.45,
+  "procesos": 4
+}

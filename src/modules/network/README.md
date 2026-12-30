@@ -1,47 +1,69 @@
 # Gestion de la Red (`network`)
 
-Catalogo GTFS estatico vigente: rutas, viajes, trazados y paraderos, con su version (`feed_info.feed_version`).
+La red de transporte vigente (rutas, trazados, paraderos y viajes del GTFS estatico): su carga en la base y su consulta.
 
 | Capa | Archivos |
 |---|---|
-| `domain/` | `entities/network-catalog.entity.ts` (indices de rutas, viajes, trazados y paraderos de una version; `routeMap()` para mapas) |
-| `application/` | `ports/gtfs-feed-source.port.ts` (`GTFS_FEED_SOURCE`), `use-cases/get-active-network-catalog.use-case.ts`, `list-routes`, `get-route-map` |
-| `infrastructure/adapters/` | `gtfs-directory/` (lee el GTFS descomprimido de disco; parser CSV RFC 4180) |
-| `presentation/` | `network.controller.ts`, `route-geojson.ts` (conversion a GeoJSON RFC 7946) |
+| `domain/` | `entities/` (`feed-version`, `network-feed`: lo que se guarda; `network-catalog`: tipos del mapa; `route-line`: lo que usa monitoring), `services/` (validar, agrupar en patrones, comparar versiones) |
+| `application/` | `ports/`, `use-cases/` (consulta: `list-routes`, `get-route-map`, `list-route-maps`, `get-route-lines`, `list-active-feeds`; carga: `*-feed-version`) |
+| `infrastructure/adapters/` | `postgres/` (consulta y carga), `gtfs-zip/` (lee `gtfs.zip`), `gtfs-directory/` (parser CSV RFC 4180 y lector de GTFS descomprimidos, solo para pruebas) |
+| `presentation/` | `network.controller.ts`, `route-geojson.ts` (GeoJSON RFC 7946), `cli/` (comando `network:gtfs`) |
 
-**API publica**: `NetworkModule` exporta solo `GetActiveNetworkCatalogUseCase`. Hoy lo usa
-`monitoring` a traves de su puerto `NetworkCatalogPort`.
+**Puertos**
 
-**Endpoints** (publicos, `Cache-Control: public, max-age=300`):
+| Puerto | Para que | Adaptador |
+|---|---|---|
+| `NetworkRepository` | Consultar la red vigente (mapa y monitoring) | `PostgresNetworkRepository` |
+| `FeedVersionRepository` | Registrar, preparar y activar versiones | `PostgresFeedVersionRepository` |
+| `GtfsArchiveSource` | Abrir un `gtfs.zip` | `GtfsZipSource` |
+
+**API publica**: `NetworkModule` exporta `GetRouteLinesUseCase` (trazados y viajes de las rutas pedidas) y
+`ListActiveFeedsUseCase` (version vigente de cada feed). Los usa `monitoring` a traves de su puerto `NetworkCatalogPort`.
+
+**Endpoints** (publicos, comprimidos, `Cache-Control: public, max-age=300`):
 
 | Ruta | Respuesta |
 |---|---|
-| `GET /network/routes` | `{ version, routes: [{ routeId, shortName, longName, type, color, textColor }] }`. Sin GTFS: `{ version: null, routes: [] }` |
-| `GET /network/routes/:routeId/geojson` | `application/geo+json`: `FeatureCollection` con un `LineString` por trazado (`kind: "shape"`) y un `Point` por paradero (`kind: "stop"`, `sequence`, `wheelchairBoarding` = `UNKNOWN`/`ACCESSIBLE`/`NOT_ACCESSIBLE`). Miembros extra: `gtfsVersion`, `route` y `bbox` (para encuadrar el mapa). `404` si la ruta no existe o no hay GTFS |
+| `GET /network/routes` | `{ version, feeds: [{ feedId, version }], routes: [{ routeId, shortName, longName, type, color, textColor }] }`. `version` une las versiones vigentes con `+`. Sin GTFS cargado: `{ version: null, feeds: [], routes: [] }` |
+| `GET /network/routes/:routeId/geojson` | `application/geo+json`: `FeatureCollection` con un `LineString` por trazado (`kind: "shape"`) y un `Point` por paradero (`kind: "stop"`, `sequence`, `wheelchairBoarding` = `UNKNOWN`/`ACCESSIBLE`/`NOT_ACCESSIBLE`). Miembros extra: `gtfsVersion` (la del feed de la ruta), `route` y `bbox` (para encuadrar el mapa). `404` si la ruta no existe |
+| `GET /network/routes/geojson` | Todas las rutas juntas. Los trazados llevan `routeId` y `color`; cada paradero sale una vez, con `routeIds` en vez de `sequence`. Miembros extra: `routes` (con su `gtfsVersion`) y `bbox` |
 
-Las coordenadas van en `[lon, lat]` (GeoJSON); el dominio usa `[lat, lon]`.
+Las coordenadas van en `[lon, lat]` (GeoJSON); el dominio usa `[lat, lon]`. Los paraderos van por sentido, primero los del
+recorrido con mas paradas.
 
-**Configuracion**: `NETWORK_GTFS_DIR` (se acepta `MONITORING_GTFS_DIR` por compatibilidad). Sin ella
-no hay catalogo y Monitoreo deja las posiciones `UNMATCHED`.
+Con los cuatro feeds (29 de diciembre de 2026, en local), todas las rutas juntas pesan 1,8 MB (0,3 MB comprimidas) y tardan
+unos 95 ms; una ruta, 8 ms.
 
-**Origen del GTFS**: hoy archivos, no la base. `GtfsDirectorySource` lee los `.txt` de
-`NETWORK_GTFS_DIR` al arrancar y el catalogo vive en memoria; cambiar de version exige reiniciar.
+## Cargar la red
 
-**Varios feeds**: la variable admite directorios separados por comas y junta sus filas. La version del
-catalogo es la del primero (dejar el de alimentadoras, que es el que usa la ingesta). Si dos feeds
-repiten un `route_id`, `trip_id`, `stop_id` o `shape_id`, el backend no arranca. Los feeds del Metro,
-integradas y buses no se versionan (licencia): cada persona los descomprime en una carpeta ignorada
-por git, por ejemplo `gtfs-otp/`. En `ingestion/data/gtfs` solo se ignoran sus `.zip`, no los `.txt`.
-Docker Compose sigue cargando solo las alimentadoras.
+El mapa y monitoring leen las tablas del esquema `network`: **sin cargar un GTFS, el mapa sale vacio y las posiciones
+quedan `UNMATCHED`**. Con las migraciones aplicadas, en la carpeta
+del backend:
 
-**Memoria**: `stop_times.txt` se lee por partes (solo viaje, parada y orden) y los viajes con las mismas
-paradas comparten una lista; el trazado sigue asignado por viaje. Con los cuatro feeds (27 de diciembre
-de 2026, equipo local) el pico de la carga bajo de ~950 a ~360 MB.
+```cmd
+npm run network:gtfs -- registrar --feed alimentadoras --zip ingestion/data/gtfs/alimentadoras-2026.12.1/gtfs.zip
+npm run network:gtfs -- validar --feed alimentadoras --version alimentadoras-2026.12.1
+npm run network:gtfs -- preparar --feed alimentadoras --version alimentadoras-2026.12.1
+npm run network:gtfs -- comparar --feed alimentadoras --version alimentadoras-2026.12.1
+npm run network:gtfs -- activar --feed alimentadoras --version alimentadoras-2026.12.1 --aprobado-por <nombre>
+```
 
-El diseno objetivo es la base (esquema `network`) como fuente de verdad, cargada por casos de uso
-(registrar, validar, cargar, comparar, activar), y un adaptador `GtfsPostgresSource` del mismo
-puerto que mantiene el catalogo en memoria y lo recarga al activar una version. Ver
+Con Docker Compose, el servicio `network-init` carga las alimentadoras si la base no tiene ninguna version activa de ese
+feed. Los demas se cargan dentro del contenedor, donde los GTFS estan en `gtfs/`: `docker compose exec backend node
+dist/cli/network-gtfs registrar --feed metro --zip gtfs/<version>/gtfs.zip`, y asi cada paso.
+
+Una version activada se ve sin reiniciar: el mapa, en la siguiente consulta; monitoring, en un minuto como maximo. Los GTFS del Metro, integradas y buses no se versionan (licencia): cada persona
+necesita sus zips. Detalle de los pasos en
 [motor-rutas-gtfs.md, seccion 1.1](../../../docs/motor-rutas-gtfs.md#11-carga-del-gtfs-en-el-backend).
 
-**Pendiente**: la carga en la base y el adaptador de arriba, y endpoints (`GET /network/version`,
-`/network/stops`, `/network/gtfs.zip`).
+## Memoria
+
+El backend no carga la red al arrancar. `monitoring` guarda solo las rutas con telemetria (ver su README). Medido con los
+cuatro feeds (29 de diciembre de 2026, en local, sin telemetria):
+
+| | Antes (catalogo en memoria) | Ahora |
+|---|---|---|
+| Memoria estable del proceso | 210 MB | 87 MB |
+| Pico al arrancar | 406 MB | 119 MB |
+
+**Pendiente**: endpoints `GET /network/version`, `/network/stops` y `/network/gtfs.zip`.

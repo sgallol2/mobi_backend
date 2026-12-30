@@ -45,6 +45,8 @@ Los scripts de descarga se niegan a cambiar una version ya fijada sin `--reempla
 | `registrar_gtfs.py` | Registra un GTFS descargado a mano (el del Metro no tiene descarga automatica): comprueba archivos obligatorios, lo copia a `raw/gtfs/<id>-<fecha>.zip` y guarda ruta y SHA-256. |
 | `otp_local.py` | Construye y sirve un grafo de OTP en Docker con la imagen y las entradas de `versions.json`, comprobadas por SHA-256. Un perfil dice que entra en el grafo (`infra/otp/perfiles/local.json`: OSM, DEM, Metro y alimentadoras; `poc/routing/fixtures/gtfs-t2/perfil-otp.json`: T2) y las variantes de `router-config`, que se eligen al servir sin reconstruir. El grafo queda en `ingestion/data/trabajo/otp/<perfil>/` y solo se reconstruye si cambian sus entradas. `construir`, `servir` (puerto 8090; 8080 es de docker-compose), `detener`. |
 | `grafo_compartido.py` | Grafo de la aplicacion (perfil `piloto`): `fijar` la version, `construir-aws` en una EC2 temporal, `descargar`, `construir-local` y `verificar` contra `infra/otp/grafo.json`. Lo sirven la EC2 y docker-compose ([guia](../../../infra/otp/README.md)). |
+| `inventario_rutas.py` | Escribe [`ingestion/data/rutas-por-gtfs.csv`](../../data/rutas-por-gtfs.csv): codigo, agencia, origen de cada dato y supuestos de todas las rutas de un perfil (defecto `piloto`). Repetir al cambiar un GTFS. |
+| `mapa_rutas.py` | Dibuja [`ingestion/data/mapa-rutas.png`](../../data/mapa-rutas.png): las rutas de un perfil, juntas y por GTFS, sobre comunas y municipios de OpenStreetMap. Usa el entorno de `gtfs_alimentadoras`. |
 | `verificar_versiones.py` | Compara cada archivo local con su SHA-256 en `versions.json`: `OK`, `PENDIENTE`, `FALTA` o `DIFERENTE`. Sale con 1 si algo falta o difiere (`--estricto`: tambien si hay pendientes). |
 
 ## Archivos
@@ -55,7 +57,7 @@ Los scripts de descarga se niegan a cambiar una version ya fijada sin `--reempla
 | DEM | `ingestion/data/raw/dem/<tesela>.tif` | Copernicus GLO-30 (DSM, geoide EGM2008, metros), `s3://copernicus-dem-30m` |
 | GTFS alimentadoras (041, 022, 023, 024, 042) | `ingestion/data/gtfs/alimentadoras-2026.12.1/gtfs.zip` (versionado) | `tools/gtfs_alimentadoras` |
 | GTFS Metro | `ingestion/data/raw/gtfs/metro-medellin-AAAA-AAAA-MM-DD.zip` | Datos Abiertos del Metro de Medellin (descarga manual, `registrar_gtfs.py`) |
-| GTFS Metro con calendario extendido | `ingestion/data/gtfs/metro-2025-ext-2026.12.0/gtfs.zip` (solo `provenance.json` y `reporte.json` versionados) | `tools/gtfs_metro` |
+| GTFS Metro con calendario extendido | `ingestion/data/gtfs/metro-2025-ext-2026.12.2/gtfs.zip` (solo `provenance.json` y `reporte.json` versionados) | `tools/gtfs_metro` |
 
 ## Efecto en el despliegue
 

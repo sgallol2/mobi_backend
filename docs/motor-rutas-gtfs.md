@@ -30,7 +30,7 @@ flowchart TB
 Reglas del proceso:
 
 - **IDs estables.** Las referencias de journeys, incidents, monitoring, transport y el lago dependen de que `route_id`, `stop_id`, `trip_id` y `pathway_id` no cambien entre versiones. Si el operador cambia IDs, el paso 4 lo detecta y hay que mapearlos antes de activar.
-- **Una sola version en las tablas.** Las tablas GTFS guardan solo la version activa. Las versiones anteriores quedan en S3 Raw (`feed_version.s3_uri`); los demas modulos conservan `gtfs_version` y los nombres snapshot.
+- **Una sola version en las tablas.** Las tablas GTFS guardan solo la version activa. Las versiones anteriores quedan en S3 Raw (`feed_version.source_uri`); los demas modulos conservan `gtfs_version` y los nombres snapshot.
 - **Extension huerfana.** Las filas de extension cuyo ID desaparece no se borran automaticamente: se listan en el reporte del paso 4 para que se reasignen o se den de baja.
 - **Pathways y levels.** Son archivos GTFS, pero si el zip del operador no los trae se construyen por levantamiento y se cargan como la extension; el paso 6 no debe borrarlos si la nueva version tampoco los trae.
 
@@ -48,43 +48,71 @@ Origen de los datos que no vienen en el zip:
 
 ### 1.1 Carga del GTFS en el backend
 
-**Estado actual (prueba de concepto).** El modulo network no usa la base de datos: el adaptador `GtfsDirectorySource` lee los `.txt` descomprimidos de las carpetas de `NETWORK_GTFS_DIR` (separadas por comas; por defecto `ingestion/data/gtfs/alimentadoras-2026.12.1`) una sola vez al arrancar y arma el `NetworkCatalog` en memoria. De ahi salen `GET /network/routes`, los mapas GeoJSON y el emparejamiento de monitoring. Cambiar de version exige cambiar la variable y reiniciar. El esquema `network` de [esquemas-datos.md](esquemas-datos.md) aun no esta en las migraciones.
+**Estado actual.** El comando `npm run network:gtfs` carga los GTFS en las tablas del esquema `network` (ver "Comando de carga"). El mapa (`GET /network/...`) y monitoring leen de ellas. El backend ya no carga archivos GTFS al arrancar ni usa `NETWORK_GTFS_DIR`.
 
-**Diseno objetivo: la base como fuente de verdad y el catalogo en memoria como cache.**
+**Diseno objetivo (actualizado el 29 de diciembre de 2026): la base como fuente de verdad; en memoria, solo lo que usa monitoring.**
 
 - Las tablas del esquema `network` guardan la version activa (diagramas 1A y 1B). Son la unica forma de referenciar el nucleo GTFS desde `stop_accessibility`, `equipment`, `pathway` y `data_provenance`, de combinar varios feeds (Metro y alimentadoras) y de que el compilador de exportacion (seccion 2) lea todo junto.
-- La lectura no va a la base: monitoring empareja cada posicion y los endpoints de red se consultan mucho, pero el GTFS solo cambia al activar una version. Un adaptador `GtfsPostgresSource` implementa el mismo puerto (`GTFS_FEED_SOURCE`, `current()`), carga el catalogo desde las tablas al arrancar y lo reemplaza al activar una version nueva, sin reiniciar.
-- El dominio, los casos de uso, monitoring y los endpoints no cambian. `GtfsDirectorySource` se conserva para pruebas y para correr sin base.
+- **Mapa:** los endpoints de red leen de la base. Son pocos datos y la app ya puede guardar la respuesta 5 minutos (`Cache-Control`).
+- **monitoring:** empareja cada posicion, asi que conserva en memoria los trazados y viajes de las rutas con telemetria, y no la red completa. Pide cada ruta con su primer evento y, cada minuto, revisa si se activo otra version.
+- **Sin horarios en la base:** `stop_times` (unas 882.000 filas en los 4 feeds) y los calendarios los usa OTP desde los zips. De `stop_times` solo se guarda el orden de las paradas, en `route_pattern`. Si el compilador de exportacion (seccion 2) los necesita, los lee del `gtfs.zip` de la version activa.
+- **Una version activa por feed** (metro, alimentadoras, integrados, buses), no una sola para todos.
+- `GtfsDirectorySource` (lee GTFS descomprimidos) se conserva solo para pruebas.
 
-**Implementacion de cada paso.** Cada paso del diagrama es un caso de uso de network (capa `application`), con adaptadores para S3, el validador y PostgreSQL. En el piloto se invocan con un comando del backend (p. ej. `npm run network:gtfs -- <paso> ...`); despues, desde el panel administrativo.
+**Comando de carga.** Un GTFS a la vez, desde la carpeta del backend y con `DATABASE_URL` en el entorno o en `.env`:
 
-| Paso | Caso de uso | Detalle |
+```cmd
+npm run network:gtfs -- registrar --feed metro --zip ingestion/data/gtfs/metro-2025-ext-2026.12.2/gtfs.zip
+npm run network:gtfs -- validar   --feed metro --version metro-2025-ext-2026.12.2
+npm run network:gtfs -- preparar  --feed metro --version metro-2025-ext-2026.12.2
+npm run network:gtfs -- comparar  --feed metro --version metro-2025-ext-2026.12.2
+npm run network:gtfs -- activar   --feed metro --version metro-2025-ext-2026.12.2 --aprobado-por <nombre>
+npm run network:gtfs -- estado
+```
+
+| Paso | Caso de uso | Que hace |
 |---|---|---|
-| 1. Registrar | `RegisterFeedVersion` | Sube el `gtfs.zip` a S3 Raw y crea `feed_version` inactiva con `checksum_sha256` (el mismo fijado en `infra/otp/versions.json`). Rechaza un checksum ya registrado |
-| 2. Validar | `ValidateFeedVersion` | Validador de MobilityData (imagen Docker `ghcr.io/mobilitydata/gtfs-validator`); guarda `validation_status` y el reporte en S3 (`validation_report_uri`). `FAILED` descarta la version |
-| 3. Cargar | `StageFeedVersion` | Ver "Carga en tablas temporales" |
-| 4. Comparar | `DiffFeedVersion` | Rutas, paradas y viajes nuevos o eliminados frente a la version activa; filas de extension cuyo ID desaparece; posibles cambios de ID (misma posicion o nombre con otro ID). Reporte en S3 |
-| 5. Revisar | — | Una persona aprueba o rechaza el reporte del paso 4 |
-| 6. Activar | `ActivateFeedVersion` | En una transaccion: reemplaza las tablas GTFS con las temporales y pasa `is_active` a la nueva version. No toca la extension. Al confirmar, recarga el catalogo en memoria |
-| 7-8. Exportar y desplegar | `ExportRoutingData` | Compilador y grafo (seccion 2), registrados en `routing_export` |
+| 1. registrar | `RegisterFeedVersion` | Crea `feed_version` inactiva con el checksum del zip. La version sale de `feed_info.txt` o de `--version`. Con `--sha256` exige ese checksum (el de `infra/otp/versions.json`). Rechaza el mismo zip con otro nombre y otro zip con la misma version |
+| 2. validar | `ValidateFeedVersion` | Revisa archivos, IDs, referencias, coordenadas y valores, y guarda `validation_status`. `FAILED` impide continuar; `WARNINGS`, no |
+| 3. preparar | `StageFeedVersion` | Carga la version en `network_staging` y agrupa los viajes en patrones. Reemplaza lo que ese feed tuviera preparado |
+| 4. comparar | `DiffFeedVersion` | Rutas y paradas nuevas, eliminadas o cambiadas frente a la version activa, e IDs que ya usa otro feed (`--limite`: cuantas se listan, 50 por defecto) |
+| 5. Revisar | — | Una persona aprueba o rechaza el resultado del paso 4 |
+| 6. activar | `ActivateFeedVersion` | Reemplaza las filas de ese feed en una transaccion y registra quien aprobo. Si falla, sigue la version anterior |
 
-**Carga en tablas temporales (paso 3).**
+Para volver a una version anterior: `preparar`, `comparar` y `activar` con esa version. Su zip debe seguir en la misma ruta.
 
-- Un esquema `network_staging` con las mismas tablas GTFS y la columna `feed_version_id`. Se vacia antes de cada carga.
-- Cada `.txt` del zip se lee en flujo y se inserta en bloque con `COPY` (`stop_times` es la tabla grande). Los archivos opcionales que no vengan quedan vacios, salvo `pathways` y `levels` (regla del proceso).
-- IDs prefijados por feed (`route_id`, `stop_id`, `trip_id`, `shape_id`, `service_id`), segun el diagrama 1A.
-- Generados en la carga: `frequency_id` y `transfer_id` (UUID), `stop.geom` (columna generada desde `stop_lat` y `stop_lon`) y `shape.geom` (`LineString` con los puntos de `shapes.txt` ordenados por `shape_pt_sequence`, mas `length_m`).
-- `data_provenance`: si el feed trae `provenance.json` (lo escriben `ingestion/tools/gtfs_alimentadoras` y `gtfs_metro`), se insertan sus registros, que ya tienen `provenance_id` estables (UUID v5), y su lista `aplica_a` llena `provenance_id` en `stop`, `shape`, `trip` y `frequency`. Un feed oficial sin ese archivo (p. ej. el del Metro tal como se descarga) recibe un solo registro `OFFICIAL` / `OFFICIAL_SCHEDULE` para todas sus filas.
-- `trip.fleet_type_id`: se copia de la version activa por `trip_id` o se aplica la regla por ruta.
-- Verificaciones antes de pasar al paso 4: referencias entre tablas resueltas y conteos iguales a los del zip.
+**Para automatizarlo (Airflow).** Cada paso es un proceso aparte que no pregunta nada y se puede repetir. En la imagen del backend es `node dist/cli/network-gtfs <paso> ...`.
 
-**Decisiones pendientes antes de implementarlo.**
+- La ultima linea de la salida es un objeto JSON con `ok` y el resultado o el `error`.
+- Codigos de salida: `0` correcto; `1` fallo tecnico u otra carga en curso (se puede reintentar); `2` parametros incorrectos; `3` rechazado por los datos o el estado de la version (reintentar no sirve).
+- Un bloqueo en PostgreSQL impide que dos procesos preparen o activen a la vez.
+- La aprobacion humana va entre `comparar` y `activar`. Las reglas quedan en el backend; Airflow solo ordena los pasos.
+- OTP y la base deben usar las mismas versiones: el comando no reconstruye el grafo.
 
-- **PostGIS.** Las columnas `geometry` lo requieren. El `docker-compose.yml` usa `postgres:16`, que no lo trae: cambiar a `postgis/postgis:16-3.x` y crear la extension en una migracion. RDS lo soporta como extension.
-- **Prefijo de IDs por feed.** Evita choques entre Metro y alimentadoras, pero cambia los IDs que hoy usan la ingesta (`RutaGtfs`), monitoring, los fixtures de contratos y las pruebas (`90210` pasaria a algo como `ALIM:90210`). Decidirlo antes de la primera carga: despues los IDs deben quedar estables entre versiones.
+**Donde esta el codigo.** Reglas en `src/modules/network/domain/services/`, casos de uso en `application/use-cases/`, zip y PostgreSQL en `infrastructure/adapters/{gtfs-zip,postgres}/`, parametros y JSON en `presentation/cli/`. `src/cli/` arranca el comando sin levantar el API, Kafka ni el catalogo en memoria.
+
+**Medido con los 4 feeds** (29 de diciembre de 2026, en local): 99.343 viajes en 202 patrones; los cinco pasos tardan entre 4 y 8 s por feed. Rutas, puntos de los trazados, paradas y viajes coinciden con el catalogo en memoria. Pico de memoria de `preparar`: 278 MB con el feed del Metro.
+
+**Pendiente del diseno.**
+
+- Zips en S3: otro adaptador del puerto `GtfsArchiveSource`.
+- Validador de MobilityData y su reporte (`validation_report_uri`), ademas de la validacion propia.
+- En la comparacion, filas de extension cuyo ID desaparece y posibles cambios de ID (misma posicion o nombre con otro ID).
+- `data_provenance` desde `provenance.json`, `trip.fleet_type_id`, `pathway`, `level` y `transfer`, cuando existan esas tablas.
+- `ExportRoutingData` (pasos 7 y 8): compilador y grafo (seccion 2).
+
+**Cambio a PostGIS en local.** `docker-compose.yml` usa `postgis/postgis:16-3.5`. Un volumen nuevo no necesita nada. Uno creado con `postgres:16` conserva los datos, pero la imagen trae otra version de glibc y hay que reconstruir los indices de texto una vez:
+
+```cmd
+docker compose up -d postgres
+docker compose exec postgres reindexdb -U mobi --all
+docker compose exec postgres psql -U mobi -d postgres -c "ALTER DATABASE user_incidents REFRESH COLLATION VERSION" -c "ALTER DATABASE user_incidents_test REFRESH COLLATION VERSION" -c "ALTER DATABASE postgres REFRESH COLLATION VERSION" -c "ALTER DATABASE template1 REFRESH COLLATION VERSION"
+npm run migration:run
+```
+
+**Decisiones pendientes.**
+
 - **Integridad con la extension.** Si `stop_accessibility`, `equipment` o `pathway` tienen clave foranea real hacia `stop`, el reemplazo del paso 6 falla cuando una parada desaparece. Opciones: referencias logicas validadas en el paso 4, o claves diferibles con los huerfanos resueltos antes de activar.
-- **Recarga entre procesos.** Con `APP_ROLE` `api` y `worker` en procesos separados, la activacion debe llegar a los dos (p. ej. `LISTEN/NOTIFY` de PostgreSQL o un evento por el outbox).
-- **Cuando hacerlo.** La prueba de concepto del motor no lo necesita: OTP lee los zips fijados en `versions.json`. Es necesario cuando empiece la exportacion con accesibilidad (seccion 2) o la carga del Metro en network.
 
 ## 2. Flujo: de las tablas de network y transport al calculo de rutas
 
@@ -180,7 +208,7 @@ Los GeoJSON de network quedan para mostrar rutas completas.
 2. Reunir los IDs de paradas, rutas, trips y equipos de todas las alternativas y hacer una sola consulta por modulo: network (`stop_accessibility`, `equipment`, proveniencia, con cache en memoria porque solo cambia al activar una version), monitoring (alertas activas sobre esos IDs y predicciones) y users (perfil de accesibilidad, una vez).
 3. Descartar las alternativas que violan una restriccion obligatoria: tramo no accesible (`trip.wheelchairAccessible` o parada `NOT_POSSIBLE`) si el perfil exige acceso sin escalones, equipo o parada con alerta activa, pendiente de algun tramo a pie por encima de `max_slope_pct` (calculada con la elevacion del tramo) o caminata por encima de `max_walk_m`. Incluye el itinerario solo a pie que el motor siempre agrega.
 4. Reordenar las restantes por criterios de preferencia (confianza de los datos, ocupacion, incertidumbre de llegada) y calcular `accessibility_score`, `accessibility_confidence` y `rank`.
-5. Si no queda ninguna: volver a consultar al motor excluyendo lo problematico (rutas o trips; la exclusion de paradas por solicitud esta por verificar); si aun asi no hay resultados, mostrar las mas cercanas con advertencias explicitas. Nunca se presenta como accesible algo que no lo es.
+5. Si no queda ninguna: volver a consultar al motor excluyendo las rutas que usaban la parada (OTP no excluye paradas), o con una ventana de 60 min y 50 itinerarios si el motor no dio ninguna que cumpla los limites (en silla, solo si la persona lo pide: puede pasar de 10 s); si aun asi no hay resultados, mostrar las mas cercanas con advertencias explicitas. Nunca se presenta como accesible algo que no lo es.
 
 **Regla: no se combinan tramos de itinerarios distintos.** Cada itinerario es una cadena coherente en lugar y tiempo; pegar tramos de alternativas distintas puede dejar transbordos imposibles (el siguiente vehiculo ya salio), tramos a pie sin calcular o cambios no accesibles dentro de una estacion. Cuando la primera parte de un itinerario sirve y la segunda no, se pide al motor una ruta nueva desde el punto de empalme, a la hora de llegada a ese punto y con las exclusiones necesarias, y se une a la primera parte. Es el mismo mecanismo del recalculo de un viaje activo (`ROUTE_RECALCULATED`): se conservan los tramos ya hechos y se planifica desde la posicion actual.
 
@@ -194,7 +222,7 @@ Los GeoJSON de network quedan para mostrar rutas completas.
 | Vehiculo concreto no accesible (`vehicle_accessibility` o alerta) | Durante el viaje, cuando monitoring conoce el vehiculo del trip: aviso al usuario | Bajo |
 | Viaje activo afectado por una alerta nueva | journeys recibe `ALERT_ACTIVATED` por puerto desde el publicador de monitoring y recalcula ([eventos-kafka.md](eventos-kafka.md)) | Una consulta por viaje afectado |
 
-**Por decidir:**
+**Por decidir** (propuesta en la [conclusion de la PoC](../poc/routing/CONCLUSION.md): una sola instancia y pendiente en el post-proceso):
 
 - Pendiente maxima personal: post-proceso con una sola instancia o una instancia por rango de pendiente (0,9 a 1,7 GB cada una). MOTIS 2.11.4 no sirve para esto: solo usa la pendiente en bicicleta ([revision](../poc/routing/documentos/README.md)).
 - Prefijo de ids: OTP devuelve `feed:id` (`metro:LA`); si network usa el mismo formato, journeys no traduce ids.
@@ -202,7 +230,10 @@ Los GeoJSON de network quedan para mostrar rutas completas.
 **Por validar en la prueba de concepto:**
 
 - Tiempo del motor segun el numero de alternativas pedidas, tiempo del post-proceso y frecuencia de la segunda consulta. Meta propuesta: p95 del tiempo total de planificacion por debajo de 3 s.
-- Excluir paradas por solicitud y planificar con punto intermedio: `planConnection` acepta `via` pero solo excluye rutas y agencias; la API Transmodel excluye paradas pero no aplica la silla al transporte. Falta probarlo.
+- ~~Excluir paradas por solicitud y planificar con punto intermedio.~~ Probado el 2026-12-23 ([resultado](../poc/routing/resultados/via-exclusion.md)):
+  - **Puntos intermedios: funcionan**, tambien en silla: subir o bajar en una parada, solo pasar por ella, varios en orden y una coordenada con tiempo de parada. OTP pone esa espera en la parada donde se sigue el viaje, no en el punto: la app debe explicarlo. Con dos puntos en silla la consulta tarda unos 6 s, frente a 1,6 s sin ellos.
+  - **Excluir paradas: no se puede** en ninguna de las dos API (en Transmodel el campo existe, pero esta sin implementar y se ignora). Si se pueden excluir rutas y agencias, y viajes concretos solo en Transmodel.
+  - **El descarte con segunda consulta (pasos 3 y 5) alcanza en 9 de cada 10 cierres simulados.** Limite: al cerrar una estacion se excluye la linea completa, aunque sirviera subir en la estacion vecina. Sin probar: marcar la parada como omitida con GTFS-RT, que la cerraria para todos los usuarios; no serviria para un ascensor danado, que solo afecta a algunos.
 - ~~Que parametros de accesibilidad acepta OTP por solicitud y cuales son globales del servidor.~~ Respondido por T1 (tabla de arriba).
 
 ## 4. Fases posteriores
