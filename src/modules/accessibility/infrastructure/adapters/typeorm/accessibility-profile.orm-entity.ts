@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
-@Entity('accessibility_profile')
+@Entity({ name: 'accessibility_profile', schema: 'users' })
 export class AccessibilityProfileOrmEntity {
   @PrimaryColumn({ name: 'user_id', type: 'uuid' })
   userId: string;

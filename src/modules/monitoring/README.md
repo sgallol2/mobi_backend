@@ -2,8 +2,8 @@
 
 Paso 6 del flujo de ingesta 6.3: consume `telemetry.vehicle-position` y mantiene en PostgreSQL
 el estado operacional mas reciente de cada vehiculo (seccion 3.3). Modulo hexagonal del monolito
-(ver `docs/architecture.md`) con esquema propio (`transport_monitoring`, nombre historico que se
-conserva junto con el consumer group `transport-monitoring`).
+(ver `docs/architecture.md`) con esquema propio (`monitoring`). El consumer group conserva el nombre
+historico `transport-monitoring`.
 
 ```
 Kafka telemetry.vehicle-position ──► VehiclePositionConsumer (lotes por particion)
@@ -12,7 +12,7 @@ Kafka telemetry.vehicle-position ──► VehiclePositionConsumer (lotes por pa
                          ProcessVehiclePositionsUseCase ◄── NetworkCatalogPort ◄── modulo network
                            valida coordenadas, empareja con el GTFS, calcula frescura
                                          ▼
-                         PostgreSQL transport_monitoring
+                         PostgreSQL monitoring
                            processed_event (idempotencia) + vehicle_state (1 fila por vehiculo)
                                          ▼
 GET /monitoring/vehicles                  GET /monitoring/gtfs-rt/vehicle-positions
@@ -101,7 +101,7 @@ npx jest src/modules/monitoring src/modules/network
 npm run docker:full
 rem Tras 1-2 minutos (primer tick del replay y su paso por el normalizador):
 curl localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
-docker compose exec postgres psql -U mobi -d user_incidents -c "select match_status, count(*) from transport_monitoring.vehicle_state group by 1"
+docker compose exec postgres psql -U mobi -d user_incidents -c "select match_status, count(*) from monitoring.vehicle_state group by 1"
 ```
 
 La seccion siguiente es la variante manual (backend en el host y Kafka aparte).

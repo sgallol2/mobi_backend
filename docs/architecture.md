@@ -79,7 +79,7 @@ users ──ProvisionUserUseCase──▶ auth ──guards/decoradores──▶
 ```
 
 - Los errores de dominio (`NotFound`, `Forbidden`, `Conflict`, `Unprocessable`) los traduce a HTTP un filtro global (`shared/presentation/domain-error.filter.ts`); los casos de uso no conocen HTTP.
-- Transacciones y bloqueos (rol: ns 1002; consentimiento por usuario: ns 1001; idempotencia de
+- Transacciones y bloqueos (rol: ns 1002; consentimiento por usuario: ns 1001; expiracion de viajes: ns 1003; idempotencia de
   telemetria: `processed_event`) viven en los adaptadores; la regla de negocio queda en dominio/aplicacion.
 - Las reglas las impone `src/architecture.spec.ts` (corre con `npm test`): direccion de dependencias,
   pureza del dominio, ningun import a la infraestructura o los puertos de otro modulo, ningun archivo

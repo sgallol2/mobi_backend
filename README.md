@@ -52,7 +52,7 @@ ingestion-replay ──tick cada 60 s, POST──► ingestion-receiver :8081 �
                                                                                 │
 ingestion-normalizer ◄──────────────────────────────────────────────────────────┘ ──► telemetry.vehicle-position (y telemetry.raw.rejected)
                                                     │
-backend (MonitoringModule) ◄────────────────────────┘ ──► postgres transport_monitoring.vehicle_state
+backend (MonitoringModule) ◄────────────────────────┘ ──► postgres monitoring.vehicle_state
 ingestion-lake-sink ◄── los tres topics ──► ingestion/data/lago (raw/ en JSONL.gz, trusted/ en Parquet)
 http://localhost:3000/monitoring/gtfs-rt/vehicle-positions.json
 ```

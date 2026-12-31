@@ -17,7 +17,7 @@ export class JourneysController {
     private readonly planJourney: PlanJourneyUseCase,
   ) {}
 
-  /** POST para que las ubicaciones no queden en la URL (ni en los logs de acceso). No guarda nada. */
+  /** POST para que las ubicaciones no queden en la URL (ni en los logs de acceso). Guarda el viaje como PLANNED. */
   @Post('plan')
   @HttpCode(200)
   plan(@CurrentUser() user: User, @Body() dto: PlanJourneyDto): Promise<JourneyPlan> {

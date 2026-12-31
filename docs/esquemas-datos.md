@@ -12,16 +12,16 @@ Los diagramas de los modulos solo incluyen lo que entra en el piloto (este o no 
 |---|---|---|---|---|
 | network | Existe. Lee el GTFS de un directorio; aun sin tablas | `network` | GTFS de referencia, accesibilidad de infraestructura, proveniencia, versiones y exportaciones al motor | No publica ni consume; exporta snapshot a S3 Raw |
 | transport | Existe. Solo dominio y puertos; aun sin tablas | `transport` | Identidad de vehiculos, flota y su accesibilidad, homologacion de IDs de telemetria con GTFS | No |
-| monitoring | Existe. `vehicle_state` y `processed_event` en el esquema `transport_monitoring`, por renombrar a `monitoring` | `monitoring` | Ultimo estado por vehiculo, alertas consolidadas, predicciones (TripUpdate) | Consume `telemetry.*`; publica `monitoring.operational-event` para el lago. Recibe los eventos de incidents por puerto |
-| journeys | Existe, solo con la busqueda de origen y destino; sin tablas | `journeys` | Viaje, itinerarios, progreso del viaje activo y eventos del ciclo de vida | Publica `journey.lifecycle` para el lago. Recibe los eventos de monitoring por puerto |
-| users | Existe, con tablas en `public`. El perfil de accesibilidad todavia esta en el modulo `accessibility`, por fusionar en users | `users` | Perfil de aplicacion, vinculo con Cognito, rol, preferencias de notificacion y de interfaz, consentimientos y perfil de accesibilidad (dato sensible) | No; el perfil de accesibilidad nunca sale por Kafka ni llega a S3 |
+| monitoring | Existe. `vehicle_state` y `processed_event` en el esquema `monitoring` | `monitoring` | Ultimo estado por vehiculo, alertas consolidadas, predicciones (TripUpdate) | Consume `telemetry.*`; publica `monitoring.operational-event` para el lago. Recibe los eventos de incidents por puerto |
+| journeys | Existe, con busqueda de origen y destino y planificacion; tablas `journey`, `journey_constraint_snapshot` e `itinerary` | `journeys` | Viaje, itinerarios, progreso del viaje activo y eventos del ciclo de vida | Publica `journey.lifecycle` para el lago. Recibe los eventos de monitoring por puerto |
+| users | Existe, con tablas en `users`. El perfil de accesibilidad y su consentimiento todavia estan en el modulo `accessibility`, por fusionar en users | `users` | Perfil de aplicacion, vinculo con Cognito, rol, preferencias de notificacion y de interfaz, consentimientos y perfil de accesibilidad (dato sensible) | No; el perfil de accesibilidad nunca sale por Kafka ni llega a S3 |
 | incidents | Existe como frontera reservada, sin logica | `incidents` | Reportes ciudadanos y su historial de estados | Publica `incident.report` para el lago |
 | auth | Existe | sin esquema | Ninguno: valida JWT de Cognito, sin estado | No |
 | analytics | No es un modulo del backend: lago de datos | sin esquema (lago S3 + Glue + Athena) | Tablas del lago en Raw, Trusted y Refined | No consume Kafka; lee S3 con Athena |
 
 ### 0.2 Decisiones de delimitacion
 
-- **Nombre del esquema = nombre del modulo (acordado).** Un modulo solo puede leer y escribir el esquema con su mismo nombre; las pruebas automaticas de arquitectura lo verifican.
+- **Nombre del esquema = nombre del modulo (acordado).** Un modulo solo puede leer y escribir el esquema con su mismo nombre; Las pruebas automaticas de arquitectura aun no lo verifican (por implementar). Mientras no se fusione, el modulo `accessibility` usa el esquema `users`.
 
 ### 0.3 Convenciones comunes
 
@@ -30,7 +30,7 @@ Los diagramas de los modulos solo incluyen lo que entra en el piloto (este o no 
 - `processed_event`: en los modulos que reciben eventos (monitoring, journeys), por Kafka o por puerto, para descartar duplicados por `event_id`.
 - Identificadores GTFS (`route_id`, `stop_id`, `trip_id`) se guardan como texto prefijado por feed; las referencias a datos de red llevan `gtfs_version` cuando importa con que version se validaron.
 - Ningun payload de Kafka incluye restricciones de accesibilidad; lake-sink pseudonimiza `user_id` antes de escribir en Trusted.
-- Cada esquema tiene su propio rol de base de datos con permisos solo sobre ese esquema, y sus propias migraciones dentro del modulo.
+- Cada esquema tiene su propio rol de base de datos con permisos solo sobre ese esquema, y sus propias migraciones dentro del modulo. Por implementar: hoy la aplicacion usa un solo rol y las migraciones estan en `src/database/migrations/`.
 
 ### 0.3.1 Regla de propiedad: que necesita cada modulo de los demas
 
@@ -556,6 +556,19 @@ erDiagram
 
 ## 4. Modulo journeys: esquema `journeys`
 
+**Implementado en parte** (migracion `InitJourneys`): `journey`, `journey_constraint_snapshot` e `itinerary`. El
+diagrama es el diseño completo. Lo que cambia en lo ya creado:
+
+- **Guardar al buscar, desarmar al iniciar.** `itinerary.detail` (JSONB) y `detail_version` guardan cada
+  alternativa completa. Al iniciar el viaje, solo la elegida pasa a `itinerary_leg` y sus tablas, y se borran los
+  demas `detail` (por implementar).
+- **`journey.gtfs_versions`** (JSONB, version vigente por feed) en lugar de `gtfs_version`. Sin `routing_export_id`
+  mientras no exista `routing_export`.
+- **Origen y destino admiten nulo**, para borrarlos cuando un viaje no iniciado expire. Vence 24 horas despues de lo mas tardio entre `created_at` y
+  `requested_time`; se borran tambien `detail` y `journey_constraint_snapshot` (migracion `IndexPlannedJourneys`).
+- En `itinerary` faltan los campos de re-ranking y tiempo real; `journey_constraint_snapshot` no tiene aun
+  `max_transfers` ni `avoid_crowding`, que el perfil no declara.
+
 ```mermaid
 erDiagram
     journey ||--o| journey_constraint_snapshot : "aplica"
@@ -699,6 +712,10 @@ erDiagram
 
 ## 5. Modulo users: esquema `users`
 
+**Implementado en parte** (migraciones `InitUsers`, `UserRegistration` y `ModuleSchemas`): `user_profile`, `legal_acceptance`,
+`consent_record` y `accessibility_profile`. El diagrama es el diseño completo; las columnas de las tablas ya creadas
+aun difieren en algunos campos (ver las migraciones).
+
 Incluye la cuenta de aplicacion, las preferencias y el perfil de accesibilidad (en el codigo todavia es el modulo `accessibility`, por fusionar; ver 0.1).
 
 Tratamiento del perfil de accesibilidad (`accessibility_profile`), dato sensible:
@@ -713,6 +730,7 @@ erDiagram
     user_profile ||--o| notification_preference : "configura"
     user_profile ||--o| display_preference : "configura"
     user_profile ||--o{ consent_record : "consiente"
+    user_profile ||--o{ legal_acceptance : "acepta"
     user_profile ||--o| accessibility_profile : "declara, opcional"
 
     user_profile {
@@ -724,8 +742,16 @@ erDiagram
         string status "ACTIVE | DELETION_REQUESTED | ANONYMIZED"
         timestamp role_updated_at
         uuid role_updated_by "user_id de quien cambio el rol"
+        timestamp registered_at "nulo hasta completar el registro"
         timestamp created_at
         timestamp updated_at
+    }
+    legal_acceptance {
+        uuid acceptance_id PK
+        uuid user_id FK "UK con document y version"
+        string document "terms_of_service | personal_data_policy"
+        int version
+        timestamp accepted_at
     }
     notification_preference {
         uuid user_id PK, FK

@@ -275,7 +275,7 @@ Verificacion (16 de diciembre de 2026):
 - 27 pruebas de la ingesta (`test_tick.py` adaptado, `test_normalize.py` nuevo) y 28 de
   Monitoreo, incluida la de contrato con los fixtures regenerados (solo cambio el `event_id`).
 - Punta a punta con `npm run docker:full`: replay -> `telemetry.raw` -> normalizador ->
-  Monitoreo aplica las posiciones en `transport_monitoring.vehicle_state`. Con el normalizador
+  Monitoreo aplica las posiciones en `monitoring.vehicle_state`. Con el normalizador
   detenido un minuto, lo recibido quedo en `telemetry.raw`; al reiniciarlo proceso el lote
   pendiente y el lag volvio a 0.
 - Terraform: `terraform validate` correcto; falta desplegarlo en el Learner Lab.
